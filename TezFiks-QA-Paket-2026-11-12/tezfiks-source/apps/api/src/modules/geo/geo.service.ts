@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { latLngToCell } from 'h3-js';
 import {
@@ -31,7 +32,19 @@ export const ROUTES_FIELD_MASK = 'routes.duration,routes.distanceMeters,routes.p
 export const AUTOCOMPLETE_FIELD_MASK =
   'suggestions.placePrediction.placeId,suggestions.placePrediction.text.text,suggestions.placePrediction.structuredFormat';
 
+export const MAPBOX_SUGGEST_URL = 'https://api.mapbox.com/search/searchbox/v1/suggest';
+export const MAPBOX_RETRIEVE_URL = 'https://api.mapbox.com/search/searchbox/v1/retrieve/';
+/** Place ids of Mapbox results carry this prefix, so place() knows which provider resolves them. */
+export const MAPBOX_PLACE_PREFIX = 'mapbox:';
+export const MAPBOX_SUGGEST_LIMIT = 8;
+/** Search Box has no Azerbaijani: without a language it answers with the local (Azerbaijani) names. */
+const MAPBOX_LANGUAGE: Record<Locale, string | null> = { az: null, ru: 'ru', en: 'en' };
+/** Suggestions that resolve to one point (not categories, brands, countries or regions). */
+const MAPBOX_SUGGESTION_TYPES = new Set(['poi', 'address', 'street', 'neighborhood', 'locality', 'place']);
+
 export type GeoSource = 'google' | 'fallback';
+/** Who answered an address search or a place lookup. */
+export type PlaceSource = GeoSource | 'mapbox';
 
 export interface AutocompleteItem {
   placeId: string;
@@ -41,7 +54,32 @@ export interface AutocompleteItem {
 
 export interface AutocompleteResult {
   items: AutocompleteItem[];
-  source: GeoSource;
+  source: PlaceSource;
+}
+
+interface MapboxSuggestion {
+  mapbox_id?: string;
+  name?: string;
+  feature_type?: string;
+  place_formatted?: string;
+  full_address?: string;
+  /** Metres from `origin` (sent as the bias point). */
+  distance?: number;
+}
+
+interface MapboxFeature {
+  geometry?: { coordinates?: unknown };
+  properties?: {
+    mapbox_id?: string;
+    name?: string;
+    feature_type?: string;
+    place_formatted?: string;
+    full_address?: string;
+    context?: {
+      street?: { name?: string };
+      address?: { address_number?: string; street_name?: string };
+    };
+  };
 }
 
 export interface RouteResult {
@@ -93,7 +131,28 @@ function pickComponents(components: Array<{ name: string; types: string[] }>): A
   return { district: find(DISTRICT_TYPES), street: find(['route']), building: find(['street_number', 'premise']) };
 }
 
-/** Geocoding, Places autocomplete/details and Routes via Google with deterministic fallbacks; H3 helpers. */
+/** Mapbox sends some street names in lower case ("azadliq ave" -> "Azadliq Ave"); names with capitals stay as they are. */
+function capitalizeLowercase(value: string | null | undefined, locale: Locale): string | null {
+  const v = value?.trim();
+  if (!v) return null;
+  if (v !== v.toLocaleLowerCase(locale)) return v;
+  return v
+    .split(/\s+/)
+    .map((w) => w.charAt(0).toLocaleUpperCase(locale) + w.slice(1))
+    .join(' ');
+}
+
+/** "28 Mall, Baku, AZ1014, Azerbaijan": the place name, then where it is. */
+function mapboxFormatted(name: string | null, placeFormatted: string | undefined, fullAddress: string | undefined): string | null {
+  const where = placeFormatted?.trim();
+  if (name && where) return where.toLowerCase().startsWith(name.toLowerCase()) ? where : `${name}, ${where}`;
+  return name || fullAddress?.trim() || null;
+}
+
+/**
+ * Geocoding, Places autocomplete/details and Routes via Google with deterministic fallbacks; without a Google key the
+ * address search (autocomplete + place) uses Mapbox Search Box when MAPBOX_SEARCH_TOKEN is set. H3 helpers.
+ */
 @Injectable()
 export class GeoService {
   private readonly log = new Logger('GeoService');
@@ -152,10 +211,13 @@ export class GeoService {
     return this.fallbackAddress(lat, lng, locale);
   }
 
-  /** Places (New) autocomplete restricted to Azerbaijan, biased to a 30 km circle (default: Baku centre). */
+  /**
+   * Places (New) autocomplete restricted to Azerbaijan, biased to a 30 km circle (default: Baku centre). Without a
+   * Google key: Mapbox Search Box (if configured), else an empty "fallback" list.
+   */
   async autocomplete(q: string, sessionToken: string, bias: LatLng | null | undefined, locale: Locale): Promise<AutocompleteResult> {
     const key = this.env.GOOGLE_MAPS_SERVER_KEY;
-    if (!key) return { items: [], source: 'fallback' };
+    if (!key) return this.mapboxAutocomplete(q, sessionToken, bias, locale);
     const center = bias ?? BAKU_CENTER;
     try {
       const body = await this.getJson(GOOGLE_AUTOCOMPLETE_URL, {
@@ -191,8 +253,12 @@ export class GeoService {
     }
   }
 
-  /** Place Details (New). Without maps (no key / provider error) the place cannot be resolved -> NOT_FOUND. */
+  /**
+   * Place Details (New), or Mapbox retrieve for "mapbox:" ids. Without the provider (no key / provider error) the place
+   * cannot be resolved -> NOT_FOUND.
+   */
   async place(placeId: string, sessionToken: string | null | undefined, locale: Locale): Promise<GeoAddress> {
+    if (placeId.startsWith(MAPBOX_PLACE_PREFIX)) return this.mapboxPlace(placeId.slice(MAPBOX_PLACE_PREFIX.length), sessionToken, locale);
     const key = this.env.GOOGLE_MAPS_SERVER_KEY;
     if (!key) throw new ApiException('NOT_FOUND', { entity: 'place', reason: 'maps_unavailable' });
     const qs = new URLSearchParams({ languageCode: locale });
@@ -315,6 +381,80 @@ export class GeoService {
     for (let i = bestIdx + 1; i < segLens.length; i++) remaining += segLens[i]!;
     const remainingSec = total > 0 ? Math.round((Math.max(0, totalDurationSec) * remaining) / total) : 0;
     return { remainingDistanceM: Math.round(remaining), remainingSec, offRouteM: Math.round(bestDist) };
+  }
+
+  /**
+   * Mapbox Search Box suggestions in Azerbaijan near the bias point (default: Baku centre). Mapbox weighs the bias
+   * lightly ("Nizami" puts a village 100 km away first), so suggestions further than the bias radius go after the
+   * nearby ones, each group in Mapbox's order.
+   */
+  private async mapboxAutocomplete(q: string, sessionToken: string, bias: LatLng | null | undefined, locale: Locale): Promise<AutocompleteResult> {
+    const token = this.env.MAPBOX_SEARCH_TOKEN;
+    if (!token) return { items: [], source: 'fallback' };
+    const center = bias ?? BAKU_CENTER;
+    const point = `${center.lng},${center.lat}`;
+    const qs = new URLSearchParams({
+      q,
+      country: 'az',
+      proximity: point,
+      origin: point,
+      limit: String(MAPBOX_SUGGEST_LIMIT),
+      session_token: sessionToken,
+      access_token: token,
+    });
+    const language = MAPBOX_LANGUAGE[locale];
+    if (language) qs.set('language', language);
+    try {
+      const body = await this.getJson(`${MAPBOX_SUGGEST_URL}?${qs.toString()}`, { method: 'GET' });
+      const near: AutocompleteItem[] = [];
+      const far: AutocompleteItem[] = [];
+      for (const s of (body?.suggestions ?? []) as MapboxSuggestion[]) {
+        const primary = s.name?.trim();
+        if (!s.mapbox_id || !primary || !MAPBOX_SUGGESTION_TYPES.has(s.feature_type ?? '')) continue;
+        const item = { placeId: `${MAPBOX_PLACE_PREFIX}${s.mapbox_id}`, primary, secondary: s.place_formatted?.trim() || s.full_address?.trim() || null };
+        (typeof s.distance === 'number' && s.distance > AUTOCOMPLETE_BIAS_RADIUS_M ? far : near).push(item);
+      }
+      return { items: [...near, ...far], source: 'mapbox' };
+    } catch (e) {
+      // The URL holds the token: log the error only.
+      this.log.warn(`mapbox suggest failed: ${(e as Error).message}`);
+      return { items: [], source: 'fallback' };
+    }
+  }
+
+  /** Mapbox Search Box retrieve: coordinates, a display text, the street/number when Mapbox knows them, the district table. */
+  private async mapboxPlace(mapboxId: string, sessionToken: string | null | undefined, locale: Locale): Promise<GeoAddress> {
+    const token = this.env.MAPBOX_SEARCH_TOKEN;
+    if (!token || !mapboxId) throw new ApiException('NOT_FOUND', { entity: 'place', reason: 'maps_unavailable' });
+    const qs = new URLSearchParams({ session_token: sessionToken || randomUUID(), access_token: token });
+    const language = MAPBOX_LANGUAGE[locale];
+    if (language) qs.set('language', language);
+    let body: Record<string, unknown> | null;
+    try {
+      body = await this.getJson(`${MAPBOX_RETRIEVE_URL}${encodeURIComponent(mapboxId)}?${qs.toString()}`, { method: 'GET' });
+    } catch (e) {
+      this.log.warn(`mapbox retrieve failed: ${(e as Error).message}`);
+      throw new ApiException('NOT_FOUND', { entity: 'place', reason: 'maps_unavailable' });
+    }
+    const feature = ((body?.features ?? []) as MapboxFeature[])[0];
+    const coords = feature?.geometry?.coordinates;
+    if (!feature || !Array.isArray(coords) || typeof coords[0] !== 'number' || typeof coords[1] !== 'number') {
+      throw new ApiException('NOT_FOUND', { entity: 'place' });
+    }
+    const [lng, lat] = coords as [number, number];
+    const p = feature.properties ?? {};
+    const name = p.name?.trim() || null;
+    const street = p.feature_type === 'street' ? name : capitalizeLowercase(p.context?.street?.name ?? p.context?.address?.street_name, locale);
+    return {
+      lat,
+      lng,
+      formatted: mapboxFormatted(name, p.place_formatted, p.full_address) ?? coordinatesText(lat, lng),
+      placeId: `${MAPBOX_PLACE_PREFIX}${p.mapbox_id ?? mapboxId}`,
+      district: this.fallbackDistrict(lat, lng, locale),
+      street,
+      building: p.context?.address?.address_number?.trim() || null,
+      source: 'mapbox',
+    };
   }
 
   private fallbackDistrict(lat: number, lng: number, locale: Locale): string | null {

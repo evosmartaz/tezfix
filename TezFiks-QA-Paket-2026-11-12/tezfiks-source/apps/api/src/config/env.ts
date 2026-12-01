@@ -69,6 +69,8 @@ export const EnvSchema = z.object({
   OTP_WEBHOOK_URL: optStr,
   OTP_WEBHOOK_SECRET: optStr,
   GOOGLE_MAPS_SERVER_KEY: optStr,
+  /** Address search (Mapbox Search Box) when there is no Google key; the app's public pk.* token works. */
+  MAPBOX_SEARCH_TOKEN: optStr,
   ANTHROPIC_API_KEY: optStr,
   ANTHROPIC_MODEL: z.string().default('claude-haiku-5-5'),
   PUSH_PROVIDER: z.enum(['log', 'expo', 'fcm']).default('log'),

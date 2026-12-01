@@ -9,7 +9,8 @@ export const GeoAddressSchema = z.object({
   district: z.string().nullable(),
   street: z.string().nullable(),
   building: z.string().nullable(),
-  source: z.enum(['google', 'fallback']),
+  /** mapbox: a place from the Mapbox address search (used when the server has no Google key). */
+  source: z.enum(['google', 'fallback', 'mapbox']),
 });
 export type GeoAddress = z.infer<typeof GeoAddressSchema>;
 
@@ -34,7 +35,8 @@ export const geoEndpoints = {
     }),
     response: z.object({
       items: z.array(z.object({ placeId: z.string(), primary: z.string(), secondary: z.string().nullable() })),
-      source: z.enum(['google', 'fallback']),
+      /** fallback: no address search right now (no provider configured, or the provider failed). */
+      source: z.enum(['google', 'fallback', 'mapbox']),
     }),
   }),
   place: endpoint({
