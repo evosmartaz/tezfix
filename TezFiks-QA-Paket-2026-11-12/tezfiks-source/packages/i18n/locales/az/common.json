@@ -1,7 +1,7 @@
 {
   "brand": {
     "name": "TezFiks",
-    "tagline": "Lazım olan anda usta — ev və avto üçün"
+    "tagline": "Lazım olan anda usta"
   },
   "login": {
     "codeViaWhatsApp": "Təsdiq kodunu WhatsApp-a göndərəcəyik"
@@ -45,7 +45,10 @@
     "copy": "Kopyala",
     "copied": "Kopyalandı",
     "topUp": "Balansı artır",
-    "openSettings": "Ayarları aç"
+    "openSettings": "Ayarları aç",
+    "expand": "Genişləndir",
+    "collapse": "Yığ",
+    "recenter": "Xəritəni mərkəzə qaytar"
   },
   "states": {
     "loading": "Yüklənir...",
@@ -53,7 +56,8 @@
     "error": "Xəta baş verdi",
     "offline": "İnternet bağlantısı yoxdur",
     "reconnecting": "Bağlantı bərpa olunur...",
-    "saved": "Yadda saxlanıldı"
+    "saved": "Yadda saxlanıldı",
+    "mapUnavailable": "Xəritə əlçatan deyil"
   },
   "units": {
     "minutes_one": "{{count}} dəq",
@@ -124,6 +128,10 @@
     "NOW": "İndi",
     "SCHEDULED": "Planla",
     "EMERGENCY": "Təcili"
+  },
+  "timeline": {
+    "now": "İndi",
+    "pending": "gözlənilir"
   },
   "verificationStatus": {
     "DRAFT": "Qaralama",

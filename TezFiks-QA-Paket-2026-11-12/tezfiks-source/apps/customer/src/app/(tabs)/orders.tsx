@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Button, EmptyState, ErrorState, Header, LoadingState, Screen, Segmented, colors, spacing, useT } from '@tezfiks/mobile';
+import { AppText, Button, EmptyState, ErrorState, Header, LoadingState, Screen, Segmented, colors, radii, spacing, useT } from '@tezfiks/mobile';
 import { RequestCard } from '../../components/RequestCard';
 import { useRequestList, type RequestScope } from '../../data/queries';
 import { mergePages, requestHref } from '../../lib/orders';
@@ -13,14 +13,25 @@ export default function CustomerOrders() {
   const [scope, setScope] = useState<RequestScope>('active');
   const list = useRequestList(scope);
   const items = mergePages(list.data?.pages);
+  const refreshing = list.isRefetching && !list.isFetchingNextPage;
 
   return (
     <Screen edges={['top']} testID="orders-screen">
       <Header
         title={t('tabs.orders')}
         right={
-          <Pressable onPress={() => router.push('/projects' as never)} hitSlop={8} style={styles.business} accessibilityRole="link" accessibilityLabel={t('profile.projects')} testID="orders-business">
-            <Ionicons name="briefcase-outline" size={18} color={colors.primaryDark} />
+          // UX-C19: a labelled 48 dp button instead of a bare briefcase icon.
+          <Pressable
+            onPress={() => router.push('/projects' as never)}
+            style={({ pressed }) => [styles.business, pressed && styles.businessPressed]}
+            accessibilityRole="link"
+            accessibilityLabel={t('profile.projects')}
+            testID="orders-business"
+          >
+            <Ionicons name="briefcase-outline" size={18} color={colors.text} />
+            <AppText variant="bodyStrong" numberOfLines={1} style={styles.businessText}>
+              {t('profile.projects')}
+            </AppText>
           </Pressable>
         }
       />
@@ -47,16 +58,21 @@ export default function CustomerOrders() {
             if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage();
           }}
           onEndReachedThreshold={0.4}
-          refreshControl={<RefreshControl refreshing={list.isRefetching && !list.isFetchingNextPage} onRefresh={() => void list.refetch()} tintColor={colors.primary} />}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={() => void list.refetch()} colors={[colors.primary]} tintColor={colors.primary} />
+          }
           ListFooterComponent={list.isFetchingNextPage ? <ActivityIndicator color={colors.primary} style={styles.more} /> : undefined}
+          // UX-C20: no "nothing here" while a refresh is still loading.
           ListEmptyComponent={
-            <EmptyState
-              icon="receipt-outline"
-              title={t(scope === 'active' ? 'orders.emptyActive' : 'orders.emptyHistory')}
-              message={t('orders.emptyHint')}
-              action={<Button title={t('request.submit')} onPress={() => router.push('/')} fullWidth={false} testID="orders-new" />}
-              testID="orders-empty"
-            />
+            refreshing ? undefined : (
+              <EmptyState
+                icon="receipt-outline"
+                title={t(scope === 'active' ? 'orders.emptyActive' : 'orders.emptyHistory')}
+                message={t('orders.emptyHint')}
+                action={<Button title={t('request.submit')} onPress={() => router.push('/')} fullWidth={false} testID="orders-new" />}
+                testID="orders-empty"
+              />
+            )
           }
           contentContainerStyle={styles.list}
           testID="orders-list"
@@ -68,7 +84,19 @@ export default function CustomerOrders() {
 
 const styles = StyleSheet.create({
   gap: { height: spacing.md },
-  business: { padding: spacing.xs },
+  business: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 48,
+    maxWidth: 200,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  businessPressed: { backgroundColor: colors.surfaceMuted },
+  businessText: { marginLeft: spacing.xs, flexShrink: 1 },
   list: { paddingBottom: spacing.xxl, flexGrow: 1 },
   more: { marginVertical: spacing.md },
 });

@@ -26,18 +26,19 @@ const VARIANTS: Record<ButtonVariant, { bg: string; fg: string; border?: string;
   dark: { bg: colors.dark, fg: colors.textInverse, pressed: colors.darkSoft, filled: true },
   outline: { bg: colors.surface, fg: colors.text, border: colors.border, pressed: colors.background, filled: false },
   ghost: { bg: 'transparent', fg: colors.primary, pressed: colors.primarySoft, filled: false },
-  danger: { bg: colors.danger, fg: colors.textInverse, pressed: '#A92B39', filled: true },
+  danger: { bg: colors.danger, fg: colors.textInverse, pressed: '#B80500', filled: true },
   /** Red outline ("Sifarişi ləğv et", UX-C07). */
   dangerOutline: { bg: colors.surface, fg: colors.danger, border: colors.danger, pressed: colors.dangerSoft, filled: false },
   /** Red text action without a frame (pro "Sifarişi ləğv et", UX-P07). */
   dangerText: { bg: 'transparent', fg: colors.danger, pressed: colors.dangerSoft, filled: false },
-  accent: { bg: colors.accent, fg: colors.dark, pressed: '#D98A06', filled: true },
+  /** Dark-grey "Vurğu" button (tip, top-up). */
+  accent: { bg: colors.accent, fg: colors.textInverse, pressed: colors.darkSoft, filled: true },
 };
 
 const HEIGHTS: Record<ButtonSize, number> = { sm: 40, md: 52, lg: 56 };
 
 /**
- * Rounded button (blue primary "Davam et", navy "Naviqasiyanı aç", outline "İmtina et"). A disabled filled button
+ * Rounded button (black primary "Davam et", black "Naviqasiyanı aç", outline "İmtina et", soft red "Davam et"). A disabled filled button
  * turns grey with a muted label instead of fading, so it keeps >= 3:1 contrast (UX-C15).
  */
 export function Button({
@@ -66,9 +67,13 @@ export function Button({
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: !!inactive, busy: !!loading }}
       testID={testID}
+      // A small (40 dp) button still gets a 48 dp touch target (UX-C09, UX-P09).
+      hitSlop={size === 'sm' ? 4 : undefined}
       style={({ pressed }) => [
         styles.base,
-        { height: HEIGHTS[size], backgroundColor: pressed && !inactive ? v.pressed : v.bg },
+        // minHeight, not height: a two-line label at a large font size makes the button taller instead of being cut
+        // (components board "Button: minHeight 52, 2 sətir", UX-C08, BUG-006).
+        { minHeight: HEIGHTS[size], backgroundColor: pressed && !inactive ? v.pressed : v.bg },
         v.border ? { borderWidth: 1, borderColor: v.border } : null,
         fullWidth ? styles.full : styles.inline,
         disabled && !loading && !greyedOut ? styles.disabled : null,

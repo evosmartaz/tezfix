@@ -32,7 +32,8 @@ describe('i18n', () => {
     expect(i18n.t('auth.otpTitle')).toBe('Təsdiq kodu');
     expect(i18n.t('actions.continue')).toBe('Davam et');
     expect(i18n.t('common:errors.OTP_INVALID')).toBe('Kod yanlışdır');
-    expect(i18n.t('auth.resendIn', { time: '00:42' })).toBe('Kodu yenidən göndər (00:42)');
+    // App UI.02 A2 writes the timer after a middle dot.
+    expect(i18n.t('auth.resendIn', { time: '00:42' })).toBe('Kodu yenidən göndər · 00:42');
   });
 
   it('switches language and pluralizes Russian with Intl.PluralRules', async () => {

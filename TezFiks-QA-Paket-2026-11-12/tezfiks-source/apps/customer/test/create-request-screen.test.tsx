@@ -2,7 +2,7 @@ import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-li
 import { act } from '@testing-library/react-native';
 import path from 'node:path';
 import { IDS, account, detail } from './fixtures';
-import { fail, flush, ok, on, resetApp, signedInCustomer } from './screen-helpers';
+import { fail, flush, mapSettledAt, ok, on, resetApp, signedInCustomer } from './screen-helpers';
 
 const APP_DIR = path.join(__dirname, '..', 'src', 'app');
 const GEO = { lat: 40.4093, lng: 49.8671, formatted: 'Atatürk pr. 45, Bakı', placeId: null, district: 'Nərimanov', street: 'Atatürk pr.', building: '45', source: 'fallback' };
@@ -203,22 +203,25 @@ describe('create request (board 02 B3)', () => {
 
     await fireEvent.press(screen.getByTestId('request-address'));
     await waitFor(() => expect(screen.getByTestId('address-picker')).toBeTruthy());
-    await fireEvent(screen.getByTestId('tf-map'), 'regionChangeComplete', { latitude: 40.3801, longitude: 49.9002, latitudeDelta: 0.01, longitudeDelta: 0.01 });
-    await waitFor(() => expect(screen.getByTestId('address-formatted').props.value).toBe('Şəhriyar küç. 7, Xətai'), { timeout: 3000 });
+    await fireEvent(screen.getByTestId('tf-map'), 'regionDidChange', mapSettledAt(40.3801, 49.9002));
+    await waitFor(() => expect(screen.getByTestId('address-current-text').props.children).toBe('Şəhriyar küç. 7, Xətai'), { timeout: 3000 });
+    // 2026-12-02: the map step keeps only the flat and the floor (no street/building/entrance fields, by request).
+    expect(screen.queryByTestId('address-street')).toBeNull();
+    expect(screen.queryByTestId('address-entrance')).toBeNull();
     await fireEvent.changeText(screen.getByTestId('address-apartment'), '12');
-    await fireEvent.changeText(screen.getByTestId('address-entrance'), '3');
+    await fireEvent.changeText(screen.getByTestId('address-floor'), '4');
     await fireEvent(screen.getByTestId('address-save-toggle'), 'valueChange', true);
     await fireEvent.changeText(screen.getByTestId('address-label'), 'Ev');
     await fireEvent.press(screen.getByTestId('address-confirm'));
     await waitFor(() => expect(screen.getByTestId('request-address-text').props.children).toBe('Şəhriyar küç. 7, Xətai'));
-    expect(screen.getByText('giriş 3, mənzil 12')).toBeTruthy();
+    expect(screen.getByText('mərtəbə 4, mənzil 12')).toBeTruthy();
 
     // Reopening the picker: the map reports its initial region (the current pin); that must not re-geocode and
     // overwrite the confirmed fields.
     const reverseCalls = api.find('GET', '/geo/reverse').length;
     await fireEvent.press(screen.getByTestId('request-address'));
     await waitFor(() => expect(screen.getByTestId('address-picker')).toBeTruthy());
-    await fireEvent(screen.getByTestId('tf-map'), 'regionChangeComplete', { latitude: 40.380100000001, longitude: 49.9002, latitudeDelta: 0.01, longitudeDelta: 0.01 });
+    await fireEvent(screen.getByTestId('tf-map'), 'regionDidChange', mapSettledAt(40.380100000001, 49.9002));
     await flush(1000);
     expect(api.find('GET', '/geo/reverse')).toHaveLength(reverseCalls);
     expect(screen.getByTestId('address-apartment').props.value).toBe('12');
@@ -227,9 +230,44 @@ describe('create request (board 02 B3)', () => {
     await fireEvent.press(screen.getByTestId('request-submit'));
     await waitFor(() => expect(api.find('POST', '/requests')).toHaveLength(1));
     expect(api.find('POST', '/requests')[0].body).toMatchObject({
-      address: { lat: 40.3801, lng: 49.9002, formatted: 'Şəhriyar küç. 7, Xətai', district: 'Xətai', street: 'Şəhriyar küç.', building: '7', entrance: '3', apartment: '12' },
+      address: { lat: 40.3801, lng: 49.9002, formatted: 'Şəhriyar küç. 7, Xətai', district: 'Xətai', street: 'Şəhriyar küç.', building: '7', floor: '4', apartment: '12' },
       saveAddressLabel: 'Ev',
     });
+  });
+
+  it('a tap on the map puts the pin there (Bolt-style), glides the map to it keeping the zoom and geocodes the tapped point', async () => {
+    const Location = require('expo-location') as { requestForegroundPermissionsAsync: jest.Mock };
+    Location.requestForegroundPermissionsAsync.mockResolvedValueOnce({ granted: false, status: 'denied', canAskAgain: true });
+    const { easeTo } = jest.requireMock('@maplibre/maplibre-react-native').mapCamera as { easeTo: jest.Mock };
+    easeTo.mockClear();
+    const api = signedInCustomer({
+      extra: [
+        on('GET', '/geo/reverse', (c) => ok({ ...GEO, lat: Number(c.query.lat), lng: Number(c.query.lng), formatted: 'Şəhriyar küç. 7, Xətai', district: 'Xətai', street: 'Şəhriyar küç.', building: '7' })),
+        on('POST', '/requests', () => ok(detail())),
+        on('GET', '/requests/:id', () => ok(detail())),
+      ],
+    });
+    await openForm();
+    await flush(10);
+    await fireEvent.changeText(screen.getByTestId('request-description'), 'Kran damcılayır');
+    await fireEvent.press(screen.getByTestId('request-address'));
+    await waitFor(() => expect(screen.getByTestId('address-picker')).toBeTruthy());
+
+    await fireEvent(screen.getByTestId('tf-map'), 'press', { nativeEvent: { lngLat: [49.9002, 40.3801], point: [180, 320] } });
+    expect(easeTo).toHaveBeenCalledWith({ center: [49.9002, 40.3801], duration: 400 });
+    await waitFor(() => expect(screen.getByTestId('address-current-text').props.children).toBe('Şəhriyar küç. 7, Xətai'), { timeout: 3000 });
+
+    // The glide ends with the map settled on the tapped point: that is the same pin, so no second geocode.
+    const reverseCalls = api.find('GET', '/geo/reverse').length;
+    await fireEvent(screen.getByTestId('tf-map'), 'regionDidChange', mapSettledAt(40.3801, 49.9002));
+    await flush(1000);
+    expect(api.find('GET', '/geo/reverse')).toHaveLength(reverseCalls);
+
+    await fireEvent.press(screen.getByTestId('address-confirm'));
+    await waitFor(() => expect(screen.getByTestId('request-address-text').props.children).toBe('Şəhriyar küç. 7, Xətai'));
+    await fireEvent.press(screen.getByTestId('request-submit'));
+    await waitFor(() => expect(api.find('POST', '/requests')).toHaveLength(1));
+    expect(api.find('POST', '/requests')[0].body).toMatchObject({ address: { lat: 40.3801, lng: 49.9002, formatted: 'Şəhriyar küç. 7, Xətai' } });
   });
 
   it('photos are resized, uploaded as REQUEST_PHOTO and sent as file ids; a failed upload can be retried or removed', async () => {
@@ -286,5 +324,114 @@ describe('create request (board 02 B3)', () => {
     await openForm(IDS.brigade);
     await waitFor(() => expect(screen.getByTestId('request-quote-only')).toBeTruthy());
     expect(screen.getByTestId('request-submit')).toBeDisabled();
+  });
+});
+
+describe('address confirm step (board B3a, UX-C02)', () => {
+  beforeEach(() => resetApp());
+
+  /** The API fallback when Google finds no street: coordinates as the text, a district, no street. */
+  const NO_STREET = { ...GEO, formatted: '40.40930, 49.86710', street: null, building: null };
+
+  it('no street found: no coordinates as the address; the customer types the street and it becomes the address', async () => {
+    const api = signedInCustomer({
+      extra: [
+        on('GET', '/geo/reverse', () => ok(NO_STREET)),
+        on('POST', '/requests', () => ok(detail())),
+        on('GET', '/requests/:id', () => ok(detail())),
+      ],
+    });
+    await openForm();
+    await waitFor(() => expect(screen.getByTestId('request-address-text').props.children).toBe('Ünvanı təsdiqləyin'));
+    expect(screen.getByTestId('request-address-confirm')).toBeTruthy();
+    expect(screen.queryByText(/40\.40930/)).toBeNull();
+
+    // Submitting without a street is refused with a clear message (not a silent failure).
+    await fireEvent.changeText(screen.getByTestId('request-description'), 'Kran damcılayır');
+    await fireEvent.press(screen.getByTestId('request-submit'));
+    expect(screen.getAllByText('Ünvanı təsdiqləyin: küçə və binanı yazın').length).toBeGreaterThan(0);
+    expect(api.find('POST', '/requests')).toHaveLength(0);
+
+    // The picker opens on the "Ünvanı təsdiqləyin" step with the info text and the picked point.
+    await fireEvent.press(screen.getByTestId('request-address'));
+    await waitFor(() => expect(screen.getByTestId('address-street-step')).toBeTruthy());
+    expect(
+      screen.getByText('Küçə ünvanı tapılmadı. Xəritədə seçilmiş nöqtə göstərilir — ustanın düz gəlməsi üçün ünvanı yazın və təsdiqləyin.'),
+    ).toBeTruthy();
+    expect(screen.getByText('Küçə və bina')).toBeTruthy();
+    expect(screen.getByText('Mənzil / mərtəbə')).toBeTruthy();
+    expect(screen.getByText('istəyə bağlı')).toBeTruthy();
+    expect(screen.getByTestId('address-street-input').props.placeholder).toBe('Məs.: Atatürk pr. 45');
+    expect(screen.getByTestId('address-street-coords').props.children).toBe('Xəritədə seçilmiş nöqtə: 40.40930, 49.86710');
+    // The street is required.
+    await fireEvent.press(screen.getByTestId('address-street-confirm'));
+    expect(screen.getByText('Küçə və binanı yazın')).toBeTruthy();
+
+    await fireEvent.changeText(screen.getByTestId('address-street-input'), 'Atatürk pr. 45');
+    await fireEvent.changeText(screen.getByTestId('address-street-apartment'), '12');
+    await fireEvent.changeText(screen.getByTestId('address-street-floor'), '4');
+    await fireEvent.press(screen.getByTestId('address-street-confirm'));
+    await waitFor(() => expect(screen.getByTestId('request-address-text').props.children).toBe('Atatürk pr. 45, Nərimanov'));
+    expect(screen.queryByTestId('request-address-confirm')).toBeNull();
+    expect(screen.getByText('mərtəbə 4, mənzil 12')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('request-submit'));
+    await waitFor(() => expect(api.find('POST', '/requests')).toHaveLength(1));
+    expect(api.find('POST', '/requests')[0].body).toMatchObject({
+      address: { lat: 40.4093, lng: 49.8671, formatted: 'Atatürk pr. 45, Nərimanov', district: 'Nərimanov', street: 'Atatürk pr. 45', floor: '4', apartment: '12' },
+    });
+  });
+
+  it('a failed reverse geocode also leads to the confirm step; from the map step "Ünvanı təsdiqlə" opens it again', async () => {
+    signedInCustomer({ extra: [on('GET', '/geo/reverse', () => fail(503, 'INTERNAL'))] });
+    await openForm();
+    await waitFor(() => expect(screen.getByTestId('request-address-text').props.children).toBe('Ünvanı təsdiqləyin'));
+    await fireEvent.press(screen.getByTestId('request-address'));
+    await waitFor(() => expect(screen.getByTestId('address-street-step')).toBeTruthy());
+    // Back to the map: the address card has no address (no coordinates) and says why.
+    const backs = screen.getAllByTestId('header-back');
+    await fireEvent.press(backs[backs.length - 1]);
+    await waitFor(() => expect(screen.getByTestId('address-current-text')).toBeTruthy());
+    expect(screen.getByTestId('address-current-text').props.children).toBe('Ünvanı seçin');
+    expect(screen.getByTestId('address-street-hint')).toBeTruthy();
+    // Said on the form's address card and under the picker's address card.
+    expect(screen.getAllByText('Küçə ünvanı tapılmadı')).toHaveLength(2);
+    await fireEvent.press(screen.getByTestId('address-confirm'));
+    await waitFor(() => expect(screen.getByTestId('address-street-step')).toBeTruthy());
+  });
+
+  // BUG-008 (2026-12-02): the picker opened on the confirm step with the map covered, so dragging it did nothing.
+  it('BUG-008: on the confirm step the map stays live; a drag or a tap goes back to the map step and moves the pin', async () => {
+    const api = signedInCustomer({ extra: [on('GET', '/geo/reverse', (c) => ok({ ...NO_STREET, lat: Number(c.query.lat), lng: Number(c.query.lng) }))] });
+    await openForm();
+    await waitFor(() => expect(screen.getByTestId('request-address-text').props.children).toBe('Ünvanı təsdiqləyin'));
+    await fireEvent.press(screen.getByTestId('request-address'));
+    await waitFor(() => expect(screen.getByTestId('address-street-step')).toBeTruthy());
+    // Nothing covers the map, and "Mənim yerim" is there on this step too.
+    expect(screen.queryByTestId('address-map-locked')).toBeNull();
+    expect(screen.getByTestId('address-locate')).toBeTruthy();
+
+    // A camera animation (not a finger) keeps the confirm step.
+    await fireEvent(screen.getByTestId('tf-map'), 'regionWillChange', { nativeEvent: { userInteraction: false } });
+    expect(screen.getByTestId('address-street-step')).toBeTruthy();
+
+    // A finger drag goes back to the map step; where the map settles becomes the pin, and that point is geocoded.
+    const before = api.find('GET', '/geo/reverse').length;
+    await fireEvent(screen.getByTestId('tf-map'), 'regionWillChange', { nativeEvent: { userInteraction: true } });
+    await waitFor(() => expect(screen.queryByTestId('address-street-step')).toBeNull());
+    expect(screen.getByTestId('address-current')).toBeTruthy();
+    await fireEvent(screen.getByTestId('tf-map'), 'regionDidChange', mapSettledAt(40.3801, 49.9002));
+    await waitFor(() => expect(api.find('GET', '/geo/reverse')).toHaveLength(before + 1), { timeout: 3000 });
+    expect(api.find('GET', '/geo/reverse').at(-1)?.query).toMatchObject({ lat: '40.3801', lng: '49.9002' });
+
+    // Still no street: "Ünvanı təsdiqlə" opens the confirm step again, now for the new point.
+    await waitFor(() => expect(screen.getByTestId('address-confirm')).not.toBeDisabled());
+    await fireEvent.press(screen.getByTestId('address-confirm'));
+    await waitFor(() => expect(screen.getByTestId('address-street-coords').props.children).toBe('Xəritədə seçilmiş nöqtə: 40.38010, 49.90020'));
+
+    // A tap on the map from the confirm step also goes back to the map step and puts the pin there.
+    await fireEvent(screen.getByTestId('tf-map'), 'press', { nativeEvent: { lngLat: [49.8352, 40.3707], point: [100, 200] } });
+    await waitFor(() => expect(screen.queryByTestId('address-street-step')).toBeNull());
+    await waitFor(() => expect(api.find('GET', '/geo/reverse').at(-1)?.query).toMatchObject({ lat: '40.3707', lng: '49.8352' }), { timeout: 3000 });
   });
 });

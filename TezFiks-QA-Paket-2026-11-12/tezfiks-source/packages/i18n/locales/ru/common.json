@@ -1,7 +1,7 @@
 {
   "brand": {
     "name": "TezFiks",
-    "tagline": "Мастер, когда он нужен — для дома и авто"
+    "tagline": "Мастер, когда он нужен"
   },
   "login": {
     "codeViaWhatsApp": "Мы отправим код подтверждения в WhatsApp"
@@ -45,7 +45,10 @@
     "copy": "Копировать",
     "copied": "Скопировано",
     "topUp": "Пополнить баланс",
-    "openSettings": "Открыть настройки"
+    "openSettings": "Открыть настройки",
+    "expand": "Развернуть",
+    "collapse": "Свернуть",
+    "recenter": "Вернуть карту к центру"
   },
   "states": {
     "loading": "Загрузка...",
@@ -53,7 +56,8 @@
     "error": "Произошла ошибка",
     "offline": "Нет подключения к интернету",
     "reconnecting": "Восстанавливаем соединение...",
-    "saved": "Сохранено"
+    "saved": "Сохранено",
+    "mapUnavailable": "Карта недоступна"
   },
   "units": {
     "minutes_one": "{{count}} минута",
@@ -132,6 +136,10 @@
     "NOW": "Сейчас",
     "SCHEDULED": "Запланировать",
     "EMERGENCY": "Срочно"
+  },
+  "timeline": {
+    "now": "Сейчас",
+    "pending": "ожидается"
   },
   "verificationStatus": {
     "DRAFT": "Черновик",

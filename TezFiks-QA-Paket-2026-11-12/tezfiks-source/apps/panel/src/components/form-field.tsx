@@ -8,6 +8,7 @@ import {
   type Path,
   type RegisterOptions,
 } from 'react-hook-form';
+import { AlertTriangle } from 'lucide-react';
 import { Input, Label, Textarea } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
@@ -21,14 +22,15 @@ export interface FormFieldProps {
   children: ReactNode;
 }
 
-/** Label + control + hint/error layout used by every panel form. */
+/** Label + control + hint/error layout used by every panel form (UX-W16: the error sits right under its field). */
 export function FormField({ label, htmlFor, error, hint, className, children }: FormFieldProps) {
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
       <Label htmlFor={htmlFor}>{label}</Label>
       {children}
       {error ? (
-        <p id={`${htmlFor}-error`} role="alert" className="text-xs text-danger">
+        <p id={`${htmlFor}-error`} role="alert" className="flex items-start gap-1.5 text-xs font-medium text-danger">
+          <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden />
           {error}
         </p>
       ) : hint ? (
@@ -101,7 +103,7 @@ export function FormError({ message }: { message?: ReactNode }) {
   return (
     <div
       role="alert"
-      className="rounded-md border border-danger/30 bg-danger/8 px-3 py-2 text-sm text-danger"
+      className="rounded-xl border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger"
     >
       {message}
     </div>

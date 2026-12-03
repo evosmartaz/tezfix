@@ -6,6 +6,7 @@ import { formatPhone, formatPhoneAsYouType, normalizeAzMobile } from '@tezfiks/s
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FormError, FormField } from '@/components/form-field';
+import { cn } from '@/lib/utils';
 import { companyOtpRequestAction, companyOtpVerifyAction, type OtpChallenge } from '@/lib/actions/auth';
 
 function useCountdown(seconds: number, key: string | null): number {
@@ -32,19 +33,24 @@ export function CompanyLoginForm({ next, notice }: { next?: string; notice?: str
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [challenge, setChallenge] = useState<OtpChallenge | null>(null);
+  // `notice` (e.g. "session expired") stays on top; phone problems sit under the phone field (UX-W16).
   const [error, setError] = useState<string | undefined>(notice);
+  const [phoneError, setPhoneError] = useState<string | undefined>();
   const resendLeft = useCountdown(challenge?.resendAfterSec ?? 0, challenge?.challengeId ?? null);
 
   function requestCode() {
     setError(undefined);
+    setPhoneError(undefined);
     if (!normalizeAzMobile(phone)) {
-      setError(tc('errors.PHONE_INVALID'));
+      setPhoneError(tc('errors.PHONE_INVALID'));
       return;
     }
     startTransition(async () => {
       const result = await companyOtpRequestAction({ phone });
       if (!result.ok) {
-        setError(result.message);
+        // On the code step a failed resend is shown with the code field; on the phone step under the phone.
+        if (challenge) setError(result.message);
+        else setPhoneError(result.message);
         return;
       }
       setCode('');
@@ -76,19 +82,33 @@ export function CompanyLoginForm({ next, notice }: { next?: string; notice?: str
         }}
       >
         <FormError message={error} />
-        <FormField label={tc('fields.phone')} htmlFor="phone">
-          <div className="flex items-stretch gap-2">
-            <span className="inline-flex items-center rounded-md border border-input bg-muted px-3 text-sm font-semibold">
+        <FormField label={tc('fields.phone')} htmlFor="phone" error={phoneError}>
+          <div
+            className={cn(
+              'flex h-12 items-center gap-2 rounded-xl border bg-surface px-3.5 transition-colors',
+              phoneError
+                ? 'border-danger ring-2 ring-danger/15'
+                : 'border-input focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/10',
+            )}
+          >
+            <span className="text-[15px] font-bold text-foreground" aria-hidden>
               +994
             </span>
-            <Input
+            <span className="h-5 w-px bg-border" aria-hidden />
+            <input
               id="phone"
               type="tel"
               inputMode="tel"
               autoComplete="tel-national"
               placeholder={t('phonePlaceholder')}
               value={phone}
-              onChange={(e) => setPhone(formatPhoneAsYouType(e.target.value))}
+              aria-invalid={phoneError ? true : undefined}
+              aria-describedby={phoneError ? 'phone-error' : undefined}
+              onChange={(e) => {
+                setPhone(formatPhoneAsYouType(e.target.value));
+                if (phoneError) setPhoneError(undefined);
+              }}
+              className="h-full min-w-0 flex-1 bg-transparent text-[15px] text-foreground outline-none placeholder:text-muted-foreground"
             />
           </div>
         </FormField>
@@ -112,7 +132,7 @@ export function CompanyLoginForm({ next, notice }: { next?: string; notice?: str
         {t('codeSentTo', { phone: formatPhone(challenge.phone, 'international') })}
       </p>
       {challenge.devCode ? (
-        <div className="rounded-md border border-accent/40 bg-accent/10 px-3 py-2 text-sm font-medium text-accent-strong">
+        <div className="rounded-xl border border-border bg-muted px-3 py-2 text-sm font-semibold text-foreground">
           {t('devCodeHint', { code: challenge.devCode })}
         </div>
       ) : null}
@@ -143,6 +163,7 @@ export function CompanyLoginForm({ next, notice }: { next?: string; notice?: str
           onClick={() => {
             setChallenge(null);
             setError(undefined);
+            setPhoneError(undefined);
           }}
         >
           {t('changePhone')}
@@ -152,7 +173,7 @@ export function CompanyLoginForm({ next, notice }: { next?: string; notice?: str
         ) : (
           <button
             type="button"
-            className="font-semibold text-primary hover:underline"
+            className="font-semibold text-foreground underline underline-offset-4 hover:no-underline"
             onClick={requestCode}
             disabled={pending}
           >

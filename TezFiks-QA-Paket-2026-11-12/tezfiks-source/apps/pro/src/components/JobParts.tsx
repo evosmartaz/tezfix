@@ -19,28 +19,48 @@ import {
   spacing,
   useT,
 } from '@tezfiks/mobile';
-import { addressDetails, cancelInfo, navigationTargets, statusTone, type JobVisibility } from '../lib/jobs';
+import { addressDetails, addressLine, cancelInfo, navigationTargets, statusTone, type JobVisibility } from '../lib/jobs';
 
-/** Status pill of an assignment ("Yoldadır", "Tamamlandı" ...). */
-export function JobStatusBadge({ job, testID = 'job-status' }: { job: Pick<ProAssignment, 'status'>; testID?: string }) {
+/** Whose job the viewer looks at: their own ("Yoldayam", 1st person, UX-P14) or a company worker's (manager views). */
+export type StatusPerspective = 'self' | 'manager';
+
+/** Status label of an assignment: 1st person for the handyman's own job, 3rd person ("Usta yolda") for a manager. */
+export function jobStatusLabel(t: (key: string) => string, status: ProAssignment['status'], perspective: StatusPerspective = 'self'): string {
+  return perspective === 'manager' ? t(`common:assignmentStatus.${status}`) : t(`job.status.${status}`);
+}
+
+/** Status pill of an assignment ("Yoldayam", "İşi tamamladım" ...; "Usta yolda" for a manager). */
+export function JobStatusBadge({
+  job,
+  perspective = 'self',
+  testID = 'job-status',
+}: {
+  job: Pick<ProAssignment, 'status'>;
+  perspective?: StatusPerspective;
+  testID?: string;
+}) {
   const { t } = useT();
-  return <Badge label={t(`common:assignmentStatus.${job.status}`)} tone={statusTone(job.status)} testID={testID} />;
+  return <Badge label={jobStatusLabel(t, job.status, perspective)} tone={statusTone(job.status)} testID={testID} />;
 }
 
 /**
- * Customer card (board 03 B3): photo + first name and initial; rating, phone and chat only where the viewer may see
- * them (spec 4.4). Before contact unlock the phone/chat row explains when it opens.
+ * Customer card (board U-B3): photo, first name and initial, the address lines and an outlined 48 dp chat button;
+ * rating, phone and chat only where the viewer may see them (spec 4.4). Before contact unlock a line explains when
+ * they open. A company worker's card (limited) shows only the name and photo.
  */
 export function CustomerCard({
   job,
   visibility,
   limited,
   onChat,
+  withAddress,
 }: {
   job: ProAssignment;
   visibility: JobVisibility;
   limited: boolean;
   onChat?: () => void;
+  /** Shows the address under the name (U-B3), so it is not repeated in a card of its own. */
+  withAddress?: boolean;
 }) {
   const { t } = useT();
   const c = job.customer;
@@ -49,15 +69,18 @@ export function CustomerCard({
     .filter(Boolean)
     .join(' • ');
   const phone = visibility.customerPhone ? job.customerPhone : null;
+  const chat = !limited && visibility.chat && onChat ? onChat : null;
   return (
     <Card style={styles.block} testID="job-customer">
       <View style={styles.row}>
         <Avatar uri={c.photo?.url} firstName={c.firstName} lastName={c.lastInitial} size={48} />
         <View style={styles.flexText}>
-          <AppText variant="caption" color="textMuted">
-            {t('job.customer')}
-          </AppText>
-          <AppText variant="bodyStrong" testID="job-customer-name">
+          {limited ? (
+            <AppText variant="caption" color="textMuted">
+              {t('job.customer')}
+            </AppText>
+          ) : null}
+          <AppText variant="h3" testID="job-customer-name">
             {name}
           </AppText>
           {sub ? (
@@ -65,7 +88,24 @@ export function CustomerCard({
               {sub}
             </AppText>
           ) : null}
+          {withAddress ? (
+            <View style={styles.lineXs}>
+              <AddressBlock job={job} caption={false} />
+            </View>
+          ) : null}
         </View>
+        {chat ? (
+          <Pressable
+            onPress={chat}
+            style={({ pressed }) => [styles.iconButton, pressed ? styles.iconButtonPressed : null]}
+            accessibilityRole="button"
+            accessibilityLabel={t('job.openChat')}
+            hitSlop={4}
+            testID="job-chat"
+          >
+            <Ionicons name="chatbox-outline" size={22} color={colors.text} />
+          </Pressable>
+        ) : null}
       </View>
       {!limited && phone ? (
         // The number on a line of its own: inside the call button it was cut off ("Zəng et · 050 1…").
@@ -81,25 +121,18 @@ export function CustomerCard({
           </View>
         </View>
       ) : null}
-      {limited ? null : phone || visibility.chat ? (
-        <View style={[styles.row, styles.actions]}>
-          {phone ? (
-            <Button
-              variant="secondary"
-              size="sm"
-              title={t('job.call')}
-              onPress={() => void Linking.openURL(`tel:${phone}`)}
-              fullWidth={false}
-              style={styles.action}
-              accessibilityHint={formatPhone(phone)}
-              testID="job-call"
-            />
-          ) : null}
-          {visibility.chat && onChat ? (
-            <Button variant="outline" size="sm" title={t('job.openChat')} onPress={onChat} fullWidth={false} style={styles.action} testID="job-chat" />
-          ) : null}
+      {limited ? null : phone ? (
+        <View style={styles.actions}>
+          <Button
+            variant="secondary"
+            size="sm"
+            title={t('job.call')}
+            onPress={() => void Linking.openURL(`tel:${phone}`)}
+            accessibilityHint={formatPhone(phone)}
+            testID="job-call"
+          />
         </View>
-      ) : (
+      ) : visibility.chat ? null : (
         <AppText variant="small" color="textMuted" style={styles.line} testID="job-contact-locked">
           {t('job.contactLocked')}
         </AppText>
@@ -108,8 +141,11 @@ export function CustomerCard({
   );
 }
 
-/** Address with flat details (after acceptance the provider sees the full address, spec 4.4). */
-export function AddressBlock({ job, testID = 'job-address' }: { job: ProAssignment; testID?: string }) {
+/**
+ * Address after acceptance (spec 4.4): the same "district · street" line the offer showed (UX-P06), then the flat
+ * details line and the customer's note.
+ */
+export function AddressBlock({ job, testID = 'job-address', caption = true }: { job: ProAssignment; testID?: string; caption?: boolean }) {
   const { t } = useT();
   const details = addressDetails(job.address, {
     block: t('job.addressParts.block'),
@@ -120,11 +156,13 @@ export function AddressBlock({ job, testID = 'job-address' }: { job: ProAssignme
   });
   return (
     <View>
-      <AppText variant="caption" color="textMuted">
-        {t('job.address')}
-      </AppText>
+      {caption ? (
+        <AppText variant="caption" color="textMuted">
+          {t('job.address')}
+        </AppText>
+      ) : null}
       <AppText variant="bodyStrong" testID={testID}>
-        {job.address.formatted}
+        {addressLine(job.address)}
       </AppText>
       {details ? (
         <AppText variant="small" testID={`${testID}-details`}>
@@ -145,9 +183,9 @@ export function NavButtons({ job, title }: { job: ProAssignment; title?: string 
   const { t } = useT();
   const n = navigationTargets(job.address, title);
   const items: Array<{ key: string; label: string; icon: React.ComponentProps<typeof Ionicons>['name']; onPress: () => void }> = [
-    { key: 'google', label: t('job.nav.google'), icon: 'navigate-outline', onPress: () => void openNavigation(job.address.lat, job.address.lng) },
-    { key: 'waze', label: t('job.nav.waze'), icon: 'car-outline', onPress: () => void openWaze(job.address.lat, job.address.lng).catch(() => Linking.openURL(n.web)) },
-    { key: 'share', label: t('job.nav.share'), icon: 'share-outline', onPress: () => void Share.share({ message: n.shareMessage }).catch(() => undefined) },
+    { key: 'google', label: t('job.nav.google'), icon: 'location-outline', onPress: () => void openNavigation(job.address.lat, job.address.lng) },
+    { key: 'waze', label: t('job.nav.waze'), icon: 'navigate-outline', onPress: () => void openWaze(job.address.lat, job.address.lng).catch(() => Linking.openURL(n.web)) },
+    { key: 'share', label: t('job.nav.share'), icon: 'arrow-redo-outline', onPress: () => void Share.share({ message: n.shareMessage }).catch(() => undefined) },
   ];
   return (
     <View style={[styles.row, styles.block]} testID="job-nav">
@@ -233,9 +271,13 @@ export function MoneyBlock({ job, visibility }: { job: ProAssignment; visibility
         </View>
       ) : null}
       {fee ? (
-        <AppText variant="small" color="textMuted" style={price ? styles.line : undefined} testID="job-fee">
-          {`${t('job.fee', { amount: formatMoney(fee.amount, locale, { compact: true }) })} · ${t(`job.feeState.${feeState}`)}`}
-        </AppText>
+        // Board U-B3: a grey info row with an (i) icon, not a red/coloured line.
+        <View style={[styles.feeRow, price ? styles.line : null]}>
+          <Ionicons name="information-circle-outline" size={18} color={colors.textMuted} />
+          <AppText variant="small" color="textMuted" style={styles.feeText} testID="job-fee">
+            {`${t('job.fee', { amount: formatMoney(fee.amount, locale, { compact: true }) })} · ${t(`job.feeState.${feeState}`)}`}
+          </AppText>
+        </View>
       ) : null}
     </Card>
   );
@@ -263,9 +305,7 @@ export function CancelSection({
   if (!info.allowed) return null;
   return (
     <View style={styles.block} testID="job-cancel-section">
-      <AppText variant="small" color={info.free ? 'textMuted' : 'danger'} testID="job-cancel-info">
-        {info.free ? t('job.cancel.free', { time: formatCountdown(info.freeSecondsLeft) }) : t('job.cancel.paid')}
-      </AppText>
+      {/* Board U-B3: the red text button first, the free-window line under it. */}
       <Button
         variant="dangerText"
         title={t('job.cancel.button')}
@@ -275,6 +315,9 @@ export function CancelSection({
         }}
         testID="job-cancel"
       />
+      <AppText variant="small" color={info.free ? 'textMuted' : 'danger'} align="center" testID="job-cancel-info">
+        {info.free ? t('job.cancel.free', { time: formatCountdown(info.freeSecondsLeft) }) : t('job.cancel.paid')}
+      </AppText>
       <BottomSheet visible={open} onClose={() => setOpen(false)} title={t('job.cancel.title')} testID="job-cancel-sheet">
         <AppText variant="body" testID="job-cancel-body">
           {info.free ? t('job.cancel.bodyFree') : t('job.cancel.bodyPaid')}
@@ -320,6 +363,27 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   flex: { flex: 1 },
   flexText: { flex: 1, marginLeft: spacing.md },
+  lineXs: { marginTop: spacing.xs },
+  iconButton: {
+    width: 48,
+    height: 48,
+    marginLeft: spacing.sm,
+    borderRadius: radii.md,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconButtonPressed: { backgroundColor: colors.surfaceMuted },
+  feeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: spacing.sm,
+    borderRadius: radii.md,
+    backgroundColor: colors.surfaceMuted,
+  },
+  feeText: { flex: 1, marginLeft: spacing.xs },
   actions: { marginTop: spacing.md },
   action: { flex: 1, marginHorizontal: spacing.xs },
   phoneRow: { marginTop: spacing.md },

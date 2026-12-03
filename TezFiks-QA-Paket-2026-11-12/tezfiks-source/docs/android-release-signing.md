@@ -65,7 +65,7 @@ The four values come from environment variables or from Gradle properties (`~/.g
 ```bash
 cd apps/customer                                   # then the same for apps/pro
 export EXPO_PUBLIC_API_URL=https://evosmart.az/tezfix/api
-export GOOGLE_MAPS_ANDROID_KEY=...                 # the Android Maps key (see step 3)
+export EXPO_PUBLIC_MAPBOX_TOKEN=pk...              # map tiles (see step 3)
 export TEZFIKS_RELEASE_STORE_FILE=~/.tezfiks-signing/tezfiks-release.jks TEZFIKS_RELEASE_KEY_ALIAS=tezfiks-release
 read -rs TEZFIKS_RELEASE_STORE_PASSWORD && export TEZFIKS_RELEASE_STORE_PASSWORD TEZFIKS_RELEASE_KEY_PASSWORD=$TEZFIKS_RELEASE_STORE_PASSWORD
 npx expo prebuild --platform android --clean
@@ -81,9 +81,13 @@ apksigner verify --print-certs app-release.apk     # the SHA-1/SHA-256 must be t
 aapt2 dump badging app-release.apk | head -1       # package name, versionCode, versionName
 ```
 
-## 3. Google Cloud (Maps key owner)
+## 3. Maps
 
-In the Google Cloud project that owns the key used as `GOOGLE_MAPS_ANDROID_KEY` (the 0.1.0 APKs carried `AIzaSyC7…vrjEg`):
+Since 0.1.2 the apps draw the map with MapLibre and Mapbox tiles (`EXPO_PUBLIC_MAPBOX_TOKEN`), so the APKs need no
+Google Maps Android key and no SHA-1 registration (BUG-003: with a placeholder key the Google Maps SDK showed a black
+map). The server key `GOOGLE_MAPS_SERVER_KEY` (address search, street names, ETAs) is still separate and still needed.
+
+The steps below applied to builds up to 0.1.1 only. In the Google Cloud project that owns the key used as `GOOGLE_MAPS_ANDROID_KEY` (the 0.1.0 APKs carried `AIzaSyC7…vrjEg`):
 
 1. **APIs & Services → Library → Maps SDK for Android → Enable.** Billing must be active on the project.
 2. **APIs & Services → Credentials →** the Android key → **Application restrictions: Android apps**. Add:

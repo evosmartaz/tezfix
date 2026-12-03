@@ -1,19 +1,20 @@
 'use client';
 
-import { useId, useMemo, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { CreditCard, ExternalLink, Wallet } from 'lucide-react';
+import { AlertTriangle, ChevronDown, CreditCard, ExternalLink, Receipt, Wallet } from 'lucide-react';
 import type { LedgerTxView, PayoutMethodType, PayoutMethodView } from '@tezfiks/shared';
-import { DataTable, dataTableColumns, type CursorPage } from '@/components/data-table';
+import type { CursorPage } from '@/components/data-table';
 import { DateTime } from '@/components/date-time';
 import { FormError, FormField } from '@/components/form-field';
 import { Money } from '@/components/money';
+import { EmptyState } from '@/components/states';
 import { toast } from '@/components/toaster';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/features/admin/components/ui';
-import { moneyText } from '@/lib/format';
+import { dateTimeText, moneyText } from '@/lib/format';
 import { useSocketEvent } from '@/lib/realtime/realtime-provider';
 import { cn } from '@/lib/utils';
 import { listTransactionsAction, setPayoutMethodAction, topupAction } from '../actions';
@@ -24,14 +25,16 @@ import { newKey } from './ui';
 // ---------------------------------------------------------------------------------------------- top-up ---
 
 /**
- * "+ Balansı artır": creates a test-mode payment intent and opens its checkout in a new tab. The tab is opened
- * synchronously on click (popup blockers), then pointed at the checkout URL; when the browser blocked it, a link is shown.
+ * Top-up on the black "Şirkət balansı" card (App UI.02 W5): preset chips 20 ₼ / 50 ₼ / 100 ₼ / Digər (UX-W10), the amount
+ * field, then a test-mode checkout in a new tab. The tab is opened synchronously on click (popup blockers), then pointed
+ * at the checkout URL; when the browser blocked it, a link is shown.
  */
 export function TopupForm({ companyId }: { companyId: string }) {
   const t = useTranslations('panel.company.balance.topup');
   const locale = useLocale();
   const router = useRouter();
   const id = useId();
+  const amountRef = useRef<HTMLInputElement>(null);
   const [amount, setAmount] = useState('');
   const [invalid, setInvalid] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,6 +46,8 @@ export function TopupForm({ companyId }: { companyId: string }) {
   useSocketEvent('wallet:updated', (p) => {
     if (isCompanyWalletEvent(p, companyId)) router.refresh();
   });
+
+  const preset = TOPUP_PRESETS.find((p) => amount === String(p / 100)) ?? null;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -81,35 +86,71 @@ export function TopupForm({ companyId }: { companyId: string }) {
     }
   }
 
+  const chip = 'h-11 rounded-xl text-sm font-semibold transition-colors';
   return (
     <form onSubmit={submit} className="flex flex-col gap-3" noValidate>
-      <FormError message={error} />
-      <div className="flex flex-wrap gap-2">
+      {error ? (
+        <p role="alert" className="rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">
+          {error}
+        </p>
+      ) : null}
+      <div className="grid grid-cols-4 gap-2">
         {TOPUP_PRESETS.map((p) => (
           <button
             key={p}
             type="button"
-            onClick={() => setAmount(String(p / 100))}
-            className={cn(
-              'rounded-full border border-border px-3 py-1 text-xs font-semibold hover:border-primary',
-              amount === String(p / 100) && 'border-primary bg-primary/10 text-primary-strong',
-            )}
+            aria-pressed={preset === p}
+            onClick={() => {
+              setAmount(String(p / 100));
+              setInvalid(false);
+            }}
+            className={cn(chip, preset === p ? 'bg-white text-black' : 'bg-ink-soft text-white hover:bg-white/15')}
           >
             {moneyText(p, locale, { compact: true })}
           </button>
         ))}
+        <button
+          type="button"
+          aria-pressed={amount !== '' && preset === null}
+          onClick={() => {
+            if (preset !== null) setAmount('');
+            amountRef.current?.focus();
+          }}
+          className={cn(chip, amount !== '' && preset === null ? 'bg-white text-black' : 'bg-ink-soft text-white hover:bg-white/15')}
+        >
+          {t('other')}
+        </button>
       </div>
-      <FormField label={t('amount')} htmlFor={`${id}-amount`} error={invalid ? t('amountError') : undefined} hint={t('amountHint')}>
-        <Input
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={`${id}-amount`} className="text-xs font-medium text-white/70">
+          {t('amount')}
+        </label>
+        <input
+          ref={amountRef}
           id={`${id}-amount`}
           inputMode="decimal"
-          placeholder="50"
+          placeholder="0,00"
           value={amount}
           aria-invalid={invalid || undefined}
+          aria-describedby={invalid ? `${id}-amount-error` : `${id}-amount-hint`}
           onChange={(e) => setAmount(e.target.value)}
+          className={cn(
+            'h-11 w-full rounded-xl border bg-ink-soft px-3 text-sm text-white placeholder:text-white/40 focus-visible:outline-none',
+            invalid ? 'border-danger ring-2 ring-danger/30' : 'border-white/10 focus-visible:border-white/60',
+          )}
         />
-      </FormField>
-      <Button type="submit" loading={busy}>
+        {invalid ? (
+          <p id={`${id}-amount-error`} role="alert" className="flex items-start gap-1.5 text-xs font-medium text-[#ff6b63]">
+            <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden />
+            {t('amountError')}
+          </p>
+        ) : (
+          <p id={`${id}-amount-hint`} className="text-xs text-white/55">
+            {t('amountHint')}
+          </p>
+        )}
+      </div>
+      <Button type="submit" size="lg" loading={busy} className="w-full bg-white text-black hover:bg-white/85">
         <Wallet />
         {t('submit')}
       </Button>
@@ -118,7 +159,7 @@ export function TopupForm({ companyId }: { companyId: string }) {
           href={checkout}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
+          className="inline-flex items-center gap-1 text-sm font-semibold text-white underline underline-offset-4 hover:no-underline"
         >
           <ExternalLink className="size-4" aria-hidden />
           {t('openCheckout')}
@@ -130,51 +171,119 @@ export function TopupForm({ companyId }: { companyId: string }) {
 
 // ------------------------------------------------------------------------------------------ transactions ---
 
-export function TransactionsTable({
-  companyId,
-  initialPage,
-}: {
-  companyId: string;
-  initialPage?: CursorPage<LedgerTxView>;
-}) {
+/** "12.11" chip of a history row (Baku date). */
+function dayChip(iso: string): string {
+  return dateTimeText(iso, 'date').slice(0, 5);
+}
+
+function TransactionRow({ tx }: { tx: LedgerTxView }) {
   const t = useTranslations('panel.company.balance.transactions');
   const tc = useTranslations('common');
-  const columns = useMemo(() => {
-    const col = dataTableColumns<LedgerTxView>();
-    return [
-      col.accessor('createdAt', { header: () => t('columns.date'), cell: (c) => <DateTime value={c.getValue()} /> }),
-      col.accessor('kind', {
-        header: () => t('columns.kind'),
-        cell: (c) => (
-          <div>
-            <div>{tc.has(`ledgerTxKind.${c.getValue()}`) ? tc(`ledgerTxKind.${c.getValue()}`) : c.getValue()}</div>
-            {c.row.original.memo ? <div className="text-xs text-muted-foreground">{c.row.original.memo}</div> : null}
-          </div>
-        ),
-      }),
-      col.accessor((tx) => tx.requestNumber ?? tx.projectNumber, {
-        id: 'ref',
-        header: () => t('columns.ref'),
-        cell: (c) =>
-          c.row.original.requestNumber !== null
-            ? requestNo(c.row.original.requestNumber)
-            : c.row.original.projectNumber !== null
-              ? t('project', { number: c.row.original.projectNumber })
-              : '—',
-      }),
-      col.accessor('amount', { header: () => t('columns.amount'), cell: (c) => <Money minor={c.getValue()} colored sign /> }),
-      col.accessor('balanceAfter', { header: () => t('columns.balanceAfter'), cell: (c) => <Money minor={c.getValue()} /> }),
-    ];
-  }, [t, tc]);
+  const locale = useLocale();
+  const [open, setOpen] = useState(false);
+  const kind = tc.has(`ledgerTxKind.${tx.kind}`) ? tc(`ledgerTxKind.${tx.kind}`) : tx.kind;
+  const title =
+    tx.requestNumber !== null
+      ? t('orderTitle', { number: requestNo(tx.requestNumber), value: kind })
+      : tx.projectNumber !== null
+        ? t('projectTitle', { number: tx.projectNumber, value: kind })
+        : kind;
+  const detailsId = `tx-${tx.id}`;
   return (
-    <DataTable
-      columns={columns}
-      queryKey={['company', companyId, 'transactions', pageVersion(initialPage, (tx) => tx.id)]}
-      fetchPage={(cursor) => listTransactionsAction(companyId, { limit: 20, ...(cursor ? { cursor } : {}) })}
-      initialPage={initialPage}
-      getRowId={(tx) => tx.id}
-      emptyTitle={t('empty')}
-    />
+    <li className="border-b border-border last:border-0" data-tx-id={tx.id}>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-controls={detailsId}
+        className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted/60 md:px-5"
+      >
+        <span className="shrink-0 rounded-md bg-muted px-2 py-1 text-xs font-semibold text-muted-foreground tabular-nums">
+          {dayChip(tx.createdAt)}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className={cn('block font-semibold', open ? 'break-words' : 'truncate')}>{title}</span>
+          <span className="block text-xs text-muted-foreground">
+            {t('balanceAfter', { amount: moneyText(tx.balanceAfter, locale) })}
+          </span>
+        </span>
+        {/* UX-W02: the amount is never cut; the title gives way instead. */}
+        <Money minor={tx.amount} colored sign className="shrink-0 text-sm font-bold" />
+        <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')} aria-hidden />
+      </button>
+      {open ? (
+        <dl id={detailsId} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 px-4 pb-3 pl-[4.25rem] text-sm md:px-5 md:pl-[4.75rem]">
+          <dt className="text-muted-foreground">{t('columns.date')}</dt>
+          <dd>
+            <DateTime value={tx.createdAt} />
+          </dd>
+          <dt className="text-muted-foreground">{t('columns.kind')}</dt>
+          <dd className="break-words">{kind}</dd>
+          {tx.memo ? (
+            <>
+              <dt className="text-muted-foreground">{t('memo')}</dt>
+              <dd className="break-words whitespace-pre-line">{tx.memo}</dd>
+            </>
+          ) : null}
+        </dl>
+      ) : null}
+    </li>
+  );
+}
+
+/**
+ * Əməliyyat tarixçəsi (App UI.02 W5, UX-W02/W11): newest first; each row is date chip · title · "Qalıq" · amount, and
+ * opens to the full date, the translated operation and the note. Older pages load with "Daha çox göstər".
+ */
+export function TransactionsList({ companyId, initialPage }: { companyId: string; initialPage: CursorPage<LedgerTxView> }) {
+  const t = useTranslations('panel.company.balance.transactions');
+  const [items, setItems] = useState<LedgerTxView[]>(initialPage.items);
+  const [cursor, setCursor] = useState<string | null>(initialPage.nextCursor);
+  const [busy, setBusy] = useState(false);
+  // A live refresh (wallet:updated) brings a new first page: start over from it.
+  const version = pageVersion(initialPage, (tx) => tx.id);
+  const [shown, setShown] = useState(version);
+  if (shown !== version) {
+    setShown(version);
+    setItems(initialPage.items);
+    setCursor(initialPage.nextCursor);
+  }
+
+  async function more() {
+    if (!cursor) return;
+    setBusy(true);
+    try {
+      const r = await listTransactionsAction(companyId, { limit: 20, cursor });
+      if (r.ok) {
+        setItems((prev) => {
+          const seen = new Set(prev.map((x) => x.id));
+          return [...prev, ...r.data.items.filter((x) => !seen.has(x.id))];
+        });
+        setCursor(r.data.nextCursor);
+      } else {
+        toast.error(r.message);
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (items.length === 0) return <EmptyState icon={<Receipt />} title={t('empty')} />;
+  return (
+    <div className="flex flex-col">
+      <ul data-testid="transactions">
+        {items.map((tx) => (
+          <TransactionRow key={tx.id} tx={tx} />
+        ))}
+      </ul>
+      {cursor ? (
+        <div className="border-t border-border p-3 text-center">
+          <Button variant="ghost" size="sm" onClick={more} loading={busy}>
+            {t('more')}
+          </Button>
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -216,7 +325,7 @@ export function PayoutMethodFormView({ companyId, current }: { companyId: string
   return (
     <form onSubmit={submit} className="flex flex-col gap-3" noValidate>
       {current ? (
-        <p className="flex items-center gap-2 rounded-md bg-muted px-3 py-2 text-sm" data-testid="payout-current">
+        <p className="flex items-center gap-2 rounded-xl bg-muted px-3 py-2 text-sm" data-testid="payout-current">
           <CreditCard className="size-4" aria-hidden />
           {t(`type.${current.type}`)} {current.maskedNumber} · {current.holderName}
         </p>
@@ -241,7 +350,8 @@ export function PayoutMethodFormView({ companyId, current }: { companyId: string
             id={`${id}-number`}
             inputMode={form.type === 'CARD' ? 'numeric' : 'text'}
             autoComplete="off"
-            placeholder={form.type === 'CARD' ? '4169 7388 1234 5670' : 'AZ21 NABZ 0000 0000 1370 1000 1944'}
+            // UX-W10: format placeholders, never a realistic-looking number.
+            placeholder={form.type === 'CARD' ? '0000 0000 0000 0000' : 'AZ00 XXXX 0000 0000 0000 0000 0000'}
             value={form.number}
             aria-invalid={field === 'number' || undefined}
             onChange={(e) => setForm({ ...form, number: e.target.value })}

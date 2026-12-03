@@ -116,6 +116,19 @@ export class PaymentsService {
     return db.paymentIntent.findUnique({ where: { id: intentId } });
   }
 
+  /** What the payment is for, by number, for the checkout page row "Sifariş #2847 | 45,00 ₼" (board C1b). */
+  async orderRefOf(intent: PaymentIntent, db: Db = this.prisma): Promise<{ kind: 'order' | 'invoice'; number: string } | null> {
+    if (intent.assignmentId) {
+      const a = await db.assignment.findUnique({ where: { id: intent.assignmentId }, select: { request: { select: { number: true } } } });
+      return a ? { kind: 'order', number: String(a.request.number) } : null;
+    }
+    if (intent.invoiceId) {
+      const inv = await db.invoice.findUnique({ where: { id: intent.invoiceId }, select: { number: true } });
+      return inv ? { kind: 'invoice', number: inv.number } : null;
+    }
+    return null;
+  }
+
   /**
    * Moves a CREATED intent to its final status. Idempotent: an intent that already left CREATED is returned unchanged.
    * SUCCEEDED posts EXTERNAL -> credit account; afterwards (post-commit) emits payment.succeeded / payment.failed,

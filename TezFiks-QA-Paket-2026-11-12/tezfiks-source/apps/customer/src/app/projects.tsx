@@ -14,6 +14,7 @@ export default function ProjectsRoute() {
   const [scope, setScope] = useState<RequestScope>('active');
   const list = useProjectList(scope);
   const items = mergePages(list.data?.pages);
+  const refreshing = list.isRefetching && !list.isFetchingNextPage;
   return (
     <Screen edges={['top', 'bottom']} testID="projects-screen" footer={<Button title={t('project.new')} onPress={() => router.push('/project/new' as never)} testID="projects-new" />}>
       <Header title={t('project.listTitle')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
@@ -39,9 +40,16 @@ export default function ProjectsRoute() {
           onEndReached={() => {
             if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage();
           }}
-          refreshControl={<RefreshControl refreshing={list.isRefetching && !list.isFetchingNextPage} onRefresh={() => void list.refetch()} tintColor={colors.primary} />}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={() => void list.refetch()} colors={[colors.primary]} tintColor={colors.primary} />
+          }
           ListFooterComponent={list.isFetchingNextPage ? <ActivityIndicator color={colors.primary} /> : undefined}
-          ListEmptyComponent={<EmptyState icon="briefcase-outline" title={t(scope === 'active' ? 'project.emptyActive' : 'project.emptyHistory')} testID="projects-empty" />}
+          // UX-C20: no empty state while a refresh is still loading.
+          ListEmptyComponent={
+            refreshing ? undefined : (
+              <EmptyState icon="briefcase-outline" title={t(scope === 'active' ? 'project.emptyActive' : 'project.emptyHistory')} testID="projects-empty" />
+            )
+          }
           contentContainerStyle={styles.list}
         />
       )}

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, etaMinutes, formatDateTime, formatPhone, type ProAssignment } from '@tezfiks/shared';
 import {
@@ -36,7 +37,7 @@ import { useJob } from '../hooks/useJob';
 import { beginRoute, useJobRouteTracking } from '../hooks/useRouteTracking';
 import { qk } from '../hooks/queries';
 import { currentFix } from '../online/tracking';
-import { AddressBlock, CancelSection, CustomerCard, DescriptionBlock, JobStatusBadge, MoneyBlock, NavButtons } from './JobParts';
+import { AddressBlock, CancelSection, CustomerCard, DescriptionBlock, JobStatusBadge, MoneyBlock, NavButtons, jobStatusLabel } from './JobParts';
 
 /** Re-renders every second while `enabled` (free-window countdown). */
 function useTick(enabled: boolean): number {
@@ -84,6 +85,9 @@ type Actions = ReturnType<typeof useJobActions>;
 /** Steps that are one button: they sit in the pinned footer so the next action is always in reach (UX-P02). */
 const FOOTER_STEPS: readonly JobStep[] = ['enRoute', 'arrived', 'enterPrice'];
 
+/** Job states in which a company worker can still call the manager about the job. */
+const WORKER_CALL_STATUSES: readonly ProAssignment['status'][] = ['ACCEPTED', 'EN_ROUTE', 'ARRIVED', 'PRICE_PROPOSED'];
+
 function LoadedJob({ job, data }: { job: ProAssignment; data: Data }) {
   const { t } = useT();
   const actions = useJobActions(job, data);
@@ -91,13 +95,34 @@ function LoadedJob({ job, data }: { job: ProAssignment; data: Data }) {
   const pinned = FOOTER_STEPS.includes(step);
   const cancellable = job.status === 'ACCEPTED' || job.status === 'EN_ROUTE';
   const showNavigate = data.role === 'solo' && cancellable;
+  // Board P3 / UX-P11: a company worker calls the manager who assigned the job (the API sends that phone only to them).
+  const managerPhone =
+    data.role === 'worker' && WORKER_CALL_STATUSES.includes(job.status) ? (job.company?.managerPhone ?? null) : null;
+  const callManager = managerPhone ? (
+    <Button
+      variant="outline"
+      title={t('job.limited.callManager')}
+      icon={<Ionicons name="call-outline" size={18} color={colors.text} />}
+      onPress={() => void Linking.openURL(`tel:${managerPhone}`)}
+      testID="job-call-manager"
+    />
+  ) : null;
   const footer =
-    pinned || showNavigate ? (
+    pinned || showNavigate || callManager ? (
       <View>
         {showNavigate ? (
           <Button variant="dark" title={t('job.navigate')} onPress={() => void openNavigation(job.address.lat, job.address.lng)} testID="job-navigate" />
         ) : null}
-        {pinned ? (
+        {callManager && pinned ? (
+          <View style={styles.footerRow}>
+            <View style={styles.footerHalf}>{callManager}</View>
+            <View style={styles.footerHalf}>
+              <StepArea job={job} data={data} step={step} actions={actions} />
+            </View>
+          </View>
+        ) : callManager ? (
+          callManager
+        ) : pinned ? (
           <View style={showNavigate ? styles.footerGap : null}>
             <StepArea job={job} data={data} step={step} actions={actions} />
           </View>
@@ -107,7 +132,18 @@ function LoadedJob({ job, data }: { job: ProAssignment; data: Data }) {
 
   return (
     <Screen scroll testID="job-screen" onRefresh={() => void data.refetch()} refreshing={data.isRefetching} footer={footer}>
-      <Header title={t('job.title', { number: job.requestNumber })} onBack={back} />
+      {/* Board U-B3: "Sifariş #2847" with the status pill on the right of the header. */}
+      <Header
+        title={t('job.header', { number: job.requestNumber })}
+        onBack={back}
+        right={
+          data.role === 'worker' ? undefined : (
+            <View style={styles.headerPill}>
+              <JobStatusBadge job={job} perspective={data.role === 'manager' ? 'manager' : 'self'} />
+            </View>
+          )
+        }
+      />
       {data.role === 'worker' ? (
         <WorkerJob job={job} data={data} actions={actions} step={step} pinned={pinned} />
       ) : (
@@ -215,10 +251,16 @@ function StepArea({ job, data, step, actions }: { job: ProAssignment; data: Data
     case 'done':
       return <Banner tone="success" message={t('job.state.done')} testID="job-state-done" />;
     case 'followWorker':
-      return <Banner tone="info" message={t('job.state.followWorker', { status: t(`common:assignmentStatus.${job.status}`) })} testID="job-state-follow" />;
+      return <Banner tone="info" message={t('job.state.followWorker', { status: jobStatusLabel(t, job.status, 'manager') })} testID="job-state-follow" />;
     case 'cancelled':
     default:
-      return <Banner tone="neutral" message={t('job.state.cancelled', { status: t(`common:assignmentStatus.${job.status}`) })} testID="job-state-cancelled" />;
+      return (
+        <Banner
+          tone="neutral"
+          message={t('job.state.cancelled', { status: jobStatusLabel(t, job.status, data.role === 'manager' ? 'manager' : 'self') })}
+          testID="job-state-cancelled"
+        />
+      );
   }
 }
 
@@ -259,11 +301,17 @@ function ArrivedStep({ actions }: { actions: ReturnType<typeof useJobActions> })
   );
 }
 
-function JobTimeline({ job }: { job: ProAssignment }) {
+/** Assignment status that completes each timeline step (manager labels: "Usta yolda", "Usta ünvana çatdı"). */
+const TIMELINE_STATUS = { accepted: 'ACCEPTED', enRoute: 'EN_ROUTE', arrived: 'ARRIVED', completed: 'COMPLETED' } as const;
+
+/** 1st person for the handyman's own job ("Sifarişi qəbul etdim → Yola çıxdım …", UX-P14); 3rd person for a manager. */
+function JobTimeline({ job, role }: { job: ProAssignment; role: Data['role'] }) {
   const { t } = useT();
+  const label = (key: keyof typeof TIMELINE_STATUS) =>
+    role === 'manager' ? jobStatusLabel(t, TIMELINE_STATUS[key], 'manager') : t(`job.timeline.${key}`);
   return (
     <Card style={styles.block}>
-      <Timeline steps={timelineSteps(job).map((s) => ({ key: s.key, label: t(`job.timeline.${s.key}`), time: s.time, state: s.state }))} testID="job-timeline" />
+      <Timeline steps={timelineSteps(job).map((s) => ({ key: s.key, label: label(s.key), time: s.time, state: s.state }))} testID="job-timeline" />
     </Card>
   );
 }
@@ -284,29 +332,28 @@ function FullJob({ job, data, actions, step, pinned }: { job: ProAssignment; dat
 
   return (
     <View testID="job-full">
-      <View style={styles.row}>
-        <JobStatusBadge job={job} />
-        {job.isEmergency ? <AppText variant="caption" color="danger" style={styles.tag}>{t('job.emergency')}</AppText> : null}
-        {job.isGuaranteeFix ? <AppText variant="caption" color="primary" style={styles.tag}>{t('job.guaranteeFix')}</AppText> : null}
-        {job.status === 'EN_ROUTE' && eta !== null ? (
-          <AppText variant="small" color="textMuted" style={styles.tag} testID="job-eta">
-            {t('job.eta', { min: eta })}
-          </AppText>
-        ) : null}
-      </View>
-      <JobTimeline job={job} />
+      {job.isEmergency || job.isGuaranteeFix || (job.status === 'EN_ROUTE' && eta !== null) ? (
+        <View style={styles.row}>
+          {job.isEmergency ? <AppText variant="caption" color="danger" style={styles.tag}>{t('job.emergency')}</AppText> : null}
+          {job.isGuaranteeFix ? <AppText variant="caption" style={styles.tag}>{t('job.guaranteeFix')}</AppText> : null}
+          {job.status === 'EN_ROUTE' && eta !== null ? (
+            <AppText variant="small" color="textMuted" style={styles.tag} testID="job-eta">
+              {t('job.eta', { min: eta })}
+            </AppText>
+          ) : null}
+        </View>
+      ) : null}
+      <JobTimeline job={job} role={data.role} />
       {visibility.worker ? <WorkerCard job={job} /> : null}
-      <CustomerCard job={job} visibility={visibility} limited={false} onChat={() => router.push(chatHref(job, data.companyId) as never)} />
+      {/* Board U-B3: the address sits in the customer card, next to the chat button. */}
+      <CustomerCard job={job} visibility={visibility} limited={false} withAddress onChat={() => router.push(chatHref(job, data.companyId) as never)} />
       <Card style={styles.block}>
         <AppText variant="h3">{job.category.name}</AppText>
         {job.scheduledAt ? (
-          <AppText variant="small" color="primary" style={styles.line}>
+          <AppText variant="small" style={styles.line}>
             {t('job.scheduledAt', { time: formatDateTime(job.scheduledAt) })}
           </AppText>
         ) : null}
-        <View style={styles.line}>
-          <AddressBlock job={job} />
-        </View>
         {visibility.description ? <DescriptionBlock job={job} /> : null}
       </Card>
       <MoneyBlock job={job} visibility={visibility} />
@@ -415,28 +462,34 @@ function WorkerJob({ job, data, actions, step, pinned }: { job: ProAssignment; d
         <TfMapView style={styles.map} region={region}>
           <MapPin coordinate={{ latitude: job.address.lat, longitude: job.address.lng }} kind="target" />
         </TfMapView>
-        <View style={styles.chip}>
-          <AppText variant="caption" color="textInverse" numberOfLines={2} testID="job-assigned-by">
-            {t('job.limited.assignedBy', { number: job.requestNumber, company: job.company?.name ?? '' })}
-          </AppText>
+        {/* Board P3: a centred black pill "#2851 · FixPro MMC tərəfindən təyin edildi" over the map. */}
+        <View style={styles.chipRow} pointerEvents="none">
+          <View style={styles.chip}>
+            <AppText variant="caption" color="textInverse" numberOfLines={2} align="center" testID="job-assigned-by">
+              {t('job.limited.assignedBy', { number: job.requestNumber, company: job.company?.name ?? '' })}
+            </AppText>
+          </View>
         </View>
       </View>
       <Card style={styles.block} testID="job-location-card">
         <AppText variant="h3">{t('job.limited.location')}</AppText>
         <View style={styles.locationBox}>
-          <AddressBlock job={job} />
-          <AppText variant="bodyStrong" style={styles.line} testID="job-category">
+          <AddressBlock job={job} caption={false} />
+          <AppText variant="small" color="textMuted" style={styles.lineXs} testID="job-category">
             {job.category.name}
           </AppText>
           {job.scheduledAt ? (
-            <AppText variant="small" color="primary" style={styles.line}>
+            <AppText variant="small" style={styles.line}>
               {t('job.scheduledAt', { time: formatDateTime(job.scheduledAt) })}
             </AppText>
           ) : null}
         </View>
-        <AppText variant="small" color="textMuted" style={styles.line} testID="job-limited-note">
-          {t('job.limited.note')}
-        </AppText>
+        <View style={styles.noteRow}>
+          <Ionicons name="information-circle-outline" size={18} color={colors.textMuted} />
+          <AppText variant="small" color="textMuted" style={styles.noteText} testID="job-limited-note">
+            {t('job.limited.note')}
+          </AppText>
+        </View>
         <NavButtons job={job} title={t('job.title', { number: job.requestNumber })} />
       </Card>
       {!pinned ? (
@@ -444,7 +497,7 @@ function WorkerJob({ job, data, actions, step, pinned }: { job: ProAssignment; d
           <StepArea job={job} data={data} step={step} actions={actions} />
         </View>
       ) : null}
-      <JobTimeline job={job} />
+      <JobTimeline job={job} role={data.role} />
       <CustomerCard job={job} visibility={visibility} limited />
     </View>
   );
@@ -453,22 +506,26 @@ function WorkerJob({ job, data, actions, step, pinned }: { job: ProAssignment; d
 const styles = StyleSheet.create({
   block: { marginTop: spacing.md },
   footerGap: { marginTop: spacing.sm },
+  footerRow: { flexDirection: 'row', alignItems: 'stretch', marginHorizontal: -spacing.xs },
+  footerHalf: { flex: 1, marginHorizontal: spacing.xs },
   line: { marginTop: spacing.sm },
-  row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
+  lineXs: { marginTop: spacing.xs },
+  row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', marginLeft: -spacing.sm },
+  headerPill: { alignSelf: 'center', marginLeft: spacing.sm },
   sheetAction: { flex: 1, marginHorizontal: spacing.xs },
   tag: { marginLeft: spacing.sm },
   flexText: { flex: 1, marginLeft: spacing.md },
-  mapBox: { height: 220, borderRadius: radii.lg, overflow: 'hidden' },
+  mapBox: { height: 260, borderRadius: radii.lg, overflow: 'hidden' },
   map: { flex: 1 },
+  chipRow: { position: 'absolute', top: spacing.md, left: spacing.md, right: spacing.md, alignItems: 'center' },
   chip: {
-    position: 'absolute',
-    top: spacing.md,
-    left: spacing.md,
-    right: spacing.md,
+    maxWidth: '100%',
     backgroundColor: colors.dark,
     borderRadius: radii.pill,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
   },
   locationBox: { marginTop: spacing.md, backgroundColor: colors.background, borderRadius: radii.md, padding: spacing.md },
+  noteRow: { flexDirection: 'row', alignItems: 'flex-start', marginTop: spacing.md },
+  noteText: { flex: 1, marginLeft: spacing.xs },
 });

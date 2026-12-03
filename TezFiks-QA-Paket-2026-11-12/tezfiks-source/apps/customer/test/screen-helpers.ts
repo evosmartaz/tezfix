@@ -136,3 +136,11 @@ export function resetApp(): void {
   const io = (require('socket.io-client') as { io: jest.Mock }).io;
   io.mockClear();
 }
+
+/** MapLibre's "region did change" event for a map that settled with its centre at (lat, lng). */
+export function mapSettledAt(lat: number, lng: number, delta = 0.01) {
+  const half = delta / 2;
+  return {
+    nativeEvent: { center: [lng, lat], bounds: [lng - half, lat - half, lng + half, lat + half], zoom: 15, bearing: 0, pitch: 0, animated: false, userInteraction: true },
+  };
+}

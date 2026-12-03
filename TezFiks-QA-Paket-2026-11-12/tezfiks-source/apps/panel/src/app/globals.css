@@ -1,35 +1,45 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
-/* TezFiks design tokens ("TezFiks — App UI (editable)" v2 brand board and the company panel v2 board). */
+/*
+ * TezFiks design tokens: "TezFiks — App UI.02" brand board (02-1) and the company web panel board (02-4).
+ * Monochrome, Uber-like: black primary, light-grey canvas, white cards (r16), r12 controls. Red only for errors,
+ * danger actions and cancelled states.
+ */
 @theme {
-  --color-primary: #2f5bff;
-  --color-primary-strong: #2246d8;
+  --color-primary: #111111;
+  --color-primary-strong: #000000;
   --color-primary-foreground: #ffffff;
-  --color-primary-soft: #edf1ff;
-  --color-ink: #0b1a5c;
-  --color-ink-soft: #1b2b70;
-  --color-mint: #d4f53c;
-  --color-accent: #f59e0b;
-  --color-accent-strong: #b45309;
-  --color-danger: #c83746;
-  --color-info: #2f5bff;
-  --color-background: #f5f7fc;
+  --color-primary-soft: #f1f1f1;
+  /* Sidebar (black) and its active nav pill (dark grey). */
+  --color-ink: #000000;
+  --color-ink-soft: #1c1c1c;
+  /* "mint on dark" is plain white in the monochrome brand. */
+  --color-mint: #ffffff;
+  --color-accent: #4a4a4a;
+  --color-accent-strong: #2b2b2b;
+  --color-danger: #e10600;
+  --color-danger-soft: #fdecec;
+  --color-info: #111111;
+  --color-background: #f5f5f5;
   --color-surface: #ffffff;
-  --color-foreground: #0f1729;
-  --color-border: #dfe4ef;
-  --color-input: #d3d9e6;
-  --color-muted: #eef1f8;
-  --color-muted-foreground: #5f6b7d;
-  --color-ring: #2f5bff;
+  --color-foreground: #111111;
+  --color-border: #e2e2e2;
+  --color-input: #e2e2e2;
+  --color-muted: #f1f1f1;
+  /* Segmented-control track / grey pills. */
+  --color-track: #ebebeb;
+  --color-muted-foreground: #6b6b6b;
+  --color-ring: #111111;
 
   --font-sans:
     'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 
   --radius-sm: 0.375rem;
   --radius-md: 0.5rem;
+  /* Cards r16, controls (buttons, inputs, nav pills) r12. */
   --radius-lg: 1rem;
-  --radius-xl: 1.5rem;
+  --radius-xl: 0.75rem;
 }
 
 @layer base {

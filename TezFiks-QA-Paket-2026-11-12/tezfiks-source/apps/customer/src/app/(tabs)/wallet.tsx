@@ -27,6 +27,7 @@ export default function CustomerWallet() {
 
   const items = mergePages(txs.data?.pages);
   const w = wallet.data;
+  const refreshing = (wallet.isRefetching || txs.isRefetching) && !txs.isFetchingNextPage;
 
   const header = (
     <View>
@@ -86,18 +87,19 @@ export default function CustomerWallet() {
         onEndReachedThreshold={0.4}
         refreshControl={
           <RefreshControl
-            refreshing={(wallet.isRefetching || txs.isRefetching) && !txs.isFetchingNextPage}
+            refreshing={refreshing}
             onRefresh={() => {
               void wallet.refetch();
               void txs.refetch();
             }}
+            colors={[colors.primary]}
             tintColor={colors.primary}
           />
         }
         ListEmptyComponent={
           txs.isPending ? (
             <ActivityIndicator color={colors.primary} />
-          ) : txs.isError ? (
+          ) : refreshing ? undefined : txs.isError ? (
             <ErrorState error={txs.error} onRetry={() => void txs.refetch()} testID="wallet-tx-error" />
           ) : (
             <EmptyState icon="swap-vertical-outline" title={t('wallet.empty')} testID="wallet-tx-empty" />

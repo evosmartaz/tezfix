@@ -13,18 +13,51 @@ export interface MapRegion extends LatLng {
 /** Baku city centre (default camera). */
 export const BAKU_REGION: MapRegion = { latitude: 40.4093, longitude: 49.8671, latitudeDelta: 0.12, longitudeDelta: 0.12 };
 
-/** OpenStreetMap raster tiles used when the build has neither a Mapbox token nor a Google Maps key (emulator/dev). */
-export const OSM_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+/** West, south, east, north (degrees), the order MapLibre uses for bounds. */
+export type GeoBounds = [west: number, south: number, east: number, north: number];
 
 /**
- * Mapbox Static Tiles API template for react-native-maps' UrlTile: the 256 px tile grid of the native map, fetched
- * at @2x (512 px images, so pass tileSize 512) to stay sharp on phone screens. Each tile is one billed request.
+ * Mapbox Static Tiles API template for the MapLibre raster source: 512 px tiles (the panel uses the same), so one
+ * billed request covers what four 256 px tiles would, fetched at @2x to stay sharp on phone screens.
  */
 export function mapboxTileUrl(token: string, style: string): string {
-  return `https://api.mapbox.com/styles/v1/${style}/tiles/256/{z}/{x}/{y}@2x?access_token=${encodeURIComponent(token)}`;
+  return `https://api.mapbox.com/styles/v1/${style}/tiles/512/{z}/{x}/{y}@2x?access_token=${encodeURIComponent(token)}`;
 }
 
-/** Polygon vertices of an H3 cell for react-native-maps (h3-js returns [lat, lng] pairs). */
+/** Background of the map while tiles load (and around them), so a slow network never shows a black map. */
+export const MAP_BACKGROUND = '#EAEAEA';
+
+/**
+ * MapLibre style: a background layer under the Mapbox raster tiles. Inline, so the app needs no style URL and makes
+ * no requests besides the tiles themselves.
+ */
+export function mapboxRasterStyle(token: string, style: string) {
+  return {
+    version: 8 as const,
+    sources: {
+      mapbox: { type: 'raster' as const, tiles: [mapboxTileUrl(token, style)], tileSize: 512, maxzoom: 22 },
+    },
+    layers: [
+      { id: 'background', type: 'background' as const, paint: { 'background-color': MAP_BACKGROUND } },
+      { id: 'mapbox', type: 'raster' as const, source: 'mapbox' },
+    ],
+  };
+}
+
+/** Bounds of a react-native-maps style region (centre plus span). */
+export function boundsForRegion(r: MapRegion): GeoBounds {
+  const halfLat = r.latitudeDelta / 2;
+  const halfLng = r.longitudeDelta / 2;
+  return [r.longitude - halfLng, r.latitude - halfLat, r.longitude + halfLng, r.latitude + halfLat];
+}
+
+/** Region (centre plus span) of what the map shows: MapLibre reports the centre as [lng, lat] and the visible bounds. */
+export function regionFromView(center: [number, number], bounds: GeoBounds): MapRegion {
+  const [west, south, east, north] = bounds;
+  return { latitude: center[1], longitude: center[0], latitudeDelta: Math.abs(north - south), longitudeDelta: Math.abs(east - west) };
+}
+
+/** Polygon vertices of an H3 cell for the map (h3-js returns [lat, lng] pairs). */
 export function hexagonCoordinates(cell: string): LatLng[] {
   return cellToBoundary(cell).map(([lat, lng]) => ({ latitude: lat, longitude: lng }));
 }

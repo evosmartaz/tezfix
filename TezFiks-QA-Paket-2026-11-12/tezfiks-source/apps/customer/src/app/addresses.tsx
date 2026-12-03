@@ -135,13 +135,20 @@ export default function AddressesRoute() {
                     setLabel(item.label ?? '');
                     setIsSite(item.isSite);
                   }}
-                  hitSlop={8}
+                  style={styles.iconButton}
+                  accessibilityRole="button"
                   accessibilityLabel={t('addresses.edit')}
                   testID={`address-edit-${item.id}`}
                 >
                   <Ionicons name="create-outline" size={20} color={colors.textMuted} />
                 </Pressable>
-                <Pressable onPress={() => setDeleting(item)} hitSlop={8} style={styles.icon} accessibilityLabel={t('addresses.delete')} testID={`address-delete-${item.id}`}>
+                <Pressable
+                  onPress={() => setDeleting(item)}
+                  style={styles.iconButton}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('addresses.delete')}
+                  testID={`address-delete-${item.id}`}
+                >
                   <Ionicons name="trash-outline" size={20} color={colors.danger} />
                 </Pressable>
               </View>
@@ -194,6 +201,7 @@ const styles = StyleSheet.create({
   card: { marginBottom: spacing.sm },
   row: { flexDirection: 'row', alignItems: 'center' },
   text: { flex: 1, marginHorizontal: spacing.md },
-  icon: { marginLeft: spacing.md },
+  // Edit / delete are 48×48 touch targets (UX-C09).
+  iconButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   switchRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.md },
 });

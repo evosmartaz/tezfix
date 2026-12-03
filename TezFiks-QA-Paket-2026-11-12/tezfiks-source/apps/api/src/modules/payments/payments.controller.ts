@@ -107,6 +107,7 @@ export class PaymentsController {
             token: input.query.t,
             amount: Number(intent.amount),
             purpose: intent.purpose,
+            orderRef: await this.payments.orderRefOf(intent),
           }),
         );
       return;

@@ -34,7 +34,7 @@ jest.mock('expo-network', () => ({
 
 jest.mock('expo-constants', () => ({
   __esModule: true,
-  default: { expoConfig: { version: '0.1.0', extra: { apiUrl: 'http://10.0.2.2:3000/tezfix/api', hasGoogleMapsKey: false } } },
+  default: { expoConfig: { version: '0.1.0', extra: { apiUrl: 'http://10.0.2.2:3000/tezfix/api', mapboxToken: 'pk.test-token' } } },
 }));
 
 jest.mock('expo-notifications', () => ({
@@ -96,7 +96,8 @@ jest.mock('expo-image-manipulator', () => {
   return { __sizes: sizes, ImageManipulator: { manipulate }, SaveFormat: { JPEG: 'jpeg', PNG: 'png', WEBP: 'webp' } };
 });
 
-jest.mock('react-native-maps', () => {
+// MapLibre native views as plain Views that keep their props; the Camera ref records camera moves (mapCamera).
+jest.mock('@maplibre/maplibre-react-native', () => {
   const React = require('react');
   const { View } = require('react-native');
   const mk = (name: string) => {
@@ -106,20 +107,29 @@ jest.mock('react-native-maps', () => {
     C.displayName = name;
     return C;
   };
+  const mapCamera = { jumpTo: jest.fn(), easeTo: jest.fn(), flyTo: jest.fn(), fitBounds: jest.fn(), zoomTo: jest.fn(), setStop: jest.fn(async () => undefined) };
+  const Camera = React.forwardRef((props: Record<string, unknown>, ref: unknown) => {
+    React.useImperativeHandle(ref, () => mapCamera);
+    return React.createElement(View, { ...props, testID: (props.testID as string) ?? 'Camera' });
+  });
+  Camera.displayName = 'Camera';
   return {
     __esModule: true,
-    default: mk('MapView'),
+    Map: mk('Map'),
+    Camera,
     Marker: mk('Marker'),
-    Polygon: mk('Polygon'),
-    Polyline: mk('Polyline'),
-    UrlTile: mk('UrlTile'),
-    PROVIDER_GOOGLE: 'google',
+    GeoJSONSource: mk('GeoJSONSource'),
+    Layer: mk('Layer'),
+    NativeUserLocation: mk('NativeUserLocation'),
+    mapCamera,
   };
 });
 
 jest.mock('@expo/vector-icons', () => {
   const React = require('react');
   const { Text } = require('react-native');
-  const Icon = (props: { name: string; testID?: string }) => React.createElement(Text, { testID: props.testID }, `icon:${props.name}`);
+  // The colour is forwarded as `iconColor` so a test can check it (e.g. light-grey empty stars).
+  const Icon = (props: { name: string; testID?: string; color?: string }) =>
+    React.createElement(Text, { testID: props.testID, iconColor: props.color }, `icon:${props.name}`);
   return { Ionicons: Icon, MaterialIcons: Icon, MaterialCommunityIcons: Icon };
 });

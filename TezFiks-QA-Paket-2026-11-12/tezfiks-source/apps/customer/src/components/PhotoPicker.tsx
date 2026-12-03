@@ -115,7 +115,8 @@ export function PhotoPicker({ items, onChange, max, kind = 'REQUEST_PHOTO' }: Ph
 
   return (
     <View testID="photo-picker">
-      <View style={styles.grid}>
+      {items.length > 0 ? (
+        <View style={styles.grid}>
         {items.map((p) => (
           <View key={p.key} style={styles.thumb} testID={`photo-${p.key}`}>
             <Image source={{ uri: p.uri }} style={styles.image} />
@@ -142,15 +143,23 @@ export function PhotoPicker({ items, onChange, max, kind = 'REQUEST_PHOTO' }: Ph
             </Pressable>
           </View>
         ))}
-        {items.length < max ? (
-          <Pressable style={[styles.thumb, styles.add]} onPress={() => setSheet(true)} accessibilityRole="button" testID="photo-add">
-            <Ionicons name="camera-outline" size={24} color={colors.primary} />
-            <AppText variant="caption" color="primary" align="center">
-              {t('photos.add')}
-            </AppText>
-          </Pressable>
-        ) : null}
-      </View>
+        </View>
+      ) : null}
+      {/* Board B3: a full-width dashed button ("📷 Foto əlavə et"), the thumbnails above it. */}
+      {items.length < max ? (
+        <Pressable
+          style={({ pressed }) => [styles.add, pressed && styles.pressed]}
+          onPress={() => setSheet(true)}
+          accessibilityRole="button"
+          accessibilityLabel={t('photos.add')}
+          testID="photo-add"
+        >
+          <Ionicons name="camera-outline" size={20} color={colors.primary} />
+          <AppText variant="bodyStrong" style={styles.addText}>
+            {t('photos.add')}
+          </AppText>
+        </Pressable>
+      ) : null}
       <AppText variant="caption" color="textMuted">
         {t('photos.limit', { count: items.length, max })}
       </AppText>
@@ -165,19 +174,26 @@ export function PhotoPicker({ items, onChange, max, kind = 'REQUEST_PHOTO' }: Ph
 
 const SIZE = 76;
 const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.xs },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.sm, marginBottom: spacing.sm },
   thumb: { width: SIZE, height: SIZE, borderRadius: radii.md, overflow: 'hidden', backgroundColor: colors.border },
   image: { width: '100%', height: '100%' },
-  overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(11,26,92,0.45)', alignItems: 'center', justifyContent: 'center' },
-  remove: { position: 'absolute', top: 4, right: 4, backgroundColor: 'rgba(11,26,92,0.7)', borderRadius: 10, padding: 2 },
+  overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' },
+  remove: { position: 'absolute', top: 4, right: 4, backgroundColor: 'rgba(0,0,0,0.7)', borderRadius: 10, padding: 2 },
   add: {
-    backgroundColor: colors.primarySoft,
-    borderWidth: 1,
+    flexDirection: 'row',
+    minHeight: 52,
+    marginTop: spacing.sm,
+    marginBottom: spacing.xs,
+    paddingHorizontal: spacing.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: colors.primary,
+    borderColor: colors.textMuted,
+    borderRadius: radii.md,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: spacing.xs,
   },
+  addText: { marginLeft: spacing.sm },
+  pressed: { opacity: 0.8 },
   gap: { height: spacing.sm },
 });

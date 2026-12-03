@@ -14,12 +14,13 @@ import {
   LoadingState,
   Screen,
   colors,
+  radii,
   spacing,
   useApi,
   useT,
   useToast,
 } from '@tezfiks/mobile';
-import { qk, useAssignment } from '../../../data/queries';
+import { qk, useAssignment, useRequest } from '../../../data/queries';
 import { useCheckout } from '../../../hooks/useCheckout';
 import { useKeyRegistry } from '../../../hooks/useAssignmentLive';
 import { PAYMENT_RETURN_URL, type CheckoutOutcome } from '../../../lib/payments';
@@ -38,6 +39,7 @@ export default function PayRoute() {
   const checkout = useCheckout();
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useAssignment(id);
+  const req = useRequest(q.data?.requestId);
   const [method, setMethod] = useState<PaymentMethod>('CARD');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ tone: 'danger' | 'warning'; text: string } | null>(null);
@@ -132,24 +134,26 @@ export default function PayRoute() {
     );
   }
 
-  const option = (m: PaymentMethod, title: string, hint: string) => (
+  // Board C1 option card: icon in a grey square, bold title and the hint, radio on the right (selected = black border).
+  const option = (m: PaymentMethod, icon: React.ComponentProps<typeof Ionicons>['name'], title: string, hint: string) => (
     <Card selected={method === m} onPress={() => setMethod(m)} style={styles.option} testID={`pay-method-${m}`} accessibilityLabel={title}>
       <View style={styles.row}>
-        <View style={styles.flex}>
-          <AppText variant="bodyStrong">{title}</AppText>
-          <AppText variant="caption" color="textMuted">
+        <View style={styles.iconBox}>
+          <Ionicons name={icon} size={22} color={colors.primary} />
+        </View>
+        <View style={styles.optionText}>
+          <AppText variant="h3">{title}</AppText>
+          {/* Board C1 (UX-C01): the card hint already says "TezFiks Zəmanəti daxildir"; no second guarantee line. */}
+          <AppText variant="small" color="textMuted">
             {hint}
           </AppText>
-          {m === 'CARD' ? (
-            <AppText variant="caption" color="primaryDark" style={styles.badge}>
-              {t('pay.guaranteeIncluded')}
-            </AppText>
-          ) : null}
         </View>
-        <Ionicons name={method === m ? 'radio-button-on' : 'radio-button-off'} size={22} color={method === m ? colors.primary : colors.borderStrong} />
+        <Ionicons name={method === m ? 'radio-button-on' : 'radio-button-off'} size={24} color={method === m ? colors.primary : colors.borderStrong} />
       </View>
     </Card>
   );
+  const providerName = `${a.provider.firstName} ${a.provider.lastName}`.trim();
+  const rating = a.provider.ratingAvg !== null ? ` · ★ ${a.provider.ratingAvg.toFixed(1)}` : '';
 
   return (
     <Screen
@@ -167,7 +171,8 @@ export default function PayRoute() {
     >
       <Header onBack={back} title={t('pay.title')} />
       <Card style={styles.block} testID="pay-summary">
-        <Line label={t('pay.handyman')} value={`${a.provider.firstName} ${a.provider.lastName}`.trim()} />
+        {req.data ? <Line label={t('pay.job')} value={req.data.category.name} testID="pay-job" /> : null}
+        <Line label={t('pay.handyman')} value={`${providerName}${rating}`} testID="pay-handyman" />
         {a.price ? (
           <>
             <Line label={t('common:fields.labor')} value={formatMoney(a.price.labor, locale)} testID="pay-labor" />
@@ -181,15 +186,16 @@ export default function PayRoute() {
       <AppText variant="bodyStrong" style={styles.label}>
         {t('pay.methodTitle')}
       </AppText>
-      {option('CASH', t('pay.cash'), t('pay.cashHint'))}
-      {option('CARD', t('pay.card'), t('pay.cardHint'))}
+      {option('CASH', 'cash-outline', t('pay.cash'), t('pay.cashHint'))}
+      {option('CARD', 'card-outline', t('pay.card'), t('pay.cardHint'))}
 
       {method === 'CARD' ? (
+        // Board C1: black card, "TezFiks Zəmanəti" and the explanation in white.
         <Card dark style={styles.block} testID="pay-guarantee">
-          <AppText variant="h3" color="mint">
+          <AppText variant="h3" color="textInverse">
             {t('pay.guaranteeTitle')}
           </AppText>
-          <AppText variant="small" color="textInverseMuted">
+          <AppText variant="small" color="textInverse" style={styles.guaranteeText}>
             {t('pay.guaranteeText')}
           </AppText>
           <AppText variant="caption" color="textInverseMuted" style={styles.badge}>
@@ -207,13 +213,14 @@ export default function PayRoute() {
   );
 }
 
+/** Summary row: muted label left, value right; the agreed total is bold with the amount in H1 (board C1 "45,00 ₼"). */
 function Line({ label, value, strong, testID }: { label: string; value: string; strong?: boolean; testID?: string }) {
   return (
     <View style={styles.lineRow}>
       <AppText variant={strong ? 'bodyStrong' : 'small'} color={strong ? 'text' : 'textMuted'}>
         {label}
       </AppText>
-      <AppText variant={strong ? 'h3' : 'bodyStrong'} testID={testID}>
+      <AppText variant={strong ? 'h1' : 'bodyStrong'} style={styles.lineValue} numberOfLines={2} testID={testID}>
         {value}
       </AppText>
     </View>
@@ -221,12 +228,15 @@ function Line({ label, value, strong, testID }: { label: string; value: string; 
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'center' },
   block: { marginBottom: spacing.md },
   option: { marginBottom: spacing.sm },
+  optionText: { flex: 1, marginHorizontal: spacing.md },
+  iconBox: { width: 44, height: 44, borderRadius: radii.sm, backgroundColor: colors.surfaceMuted, alignItems: 'center', justifyContent: 'center' },
   label: { marginTop: spacing.sm, marginBottom: spacing.sm },
+  guaranteeText: { marginTop: spacing.xs },
   badge: { marginTop: spacing.xs },
+  lineValue: { flexShrink: 1, marginLeft: spacing.md, textAlign: 'right' },
   divider: { height: 1, backgroundColor: colors.border, marginVertical: spacing.sm },
   lineRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: spacing.xs },
 });

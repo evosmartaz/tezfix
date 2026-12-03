@@ -62,9 +62,10 @@ export function Countdown({ deadline, totalSec, format = 'mmss', offsetMs, onExp
   const left = useCountdown(deadline, { offsetMs, onExpire });
   const formatted = format === 'seconds' ? String(left) : formatCountdown(left);
   const text = render ? render(left, formatted) : formatted;
+  // Screen readers announce the changing time politely (UX-P18).
   if (!totalSec) {
     return (
-      <AppText {...rest} testID={testID}>
+      <AppText accessibilityLiveRegion="polite" {...rest} testID={testID}>
         {text}
       </AppText>
     );
@@ -72,7 +73,9 @@ export function Countdown({ deadline, totalSec, format = 'mmss', offsetMs, onExp
   const progress = countdownProgress(left, totalSec);
   return (
     <View testID={testID}>
-      <AppText {...rest}>{text}</AppText>
+      <AppText accessibilityLiveRegion="polite" {...rest}>
+        {text}
+      </AppText>
       <View style={styles.track}>
         <View style={[styles.bar, { width: `${progress * 100}%`, backgroundColor: progress < 0.3 ? colors.danger : colors.primary }]} />
       </View>

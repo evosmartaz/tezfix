@@ -10,7 +10,7 @@
     "otpSubtitle": "{{phone}} nömrəsinə WhatsApp ilə göndərilən 6 rəqəmli kodu daxil edin",
     "verify": "Təsdiqlə",
     "resend": "Kodu yenidən göndər",
-    "resendIn": "Kodu yenidən göndər ({{time}})",
+    "resendIn": "Kodu yenidən göndər · {{time}}",
     "codeSent": "Yeni kod göndərildi",
     "changeNumber": "Nömrəni dəyiş",
     "devCodeHint": "Test rejimi: kodunuz {{code}}",
@@ -27,7 +27,10 @@
     "lead": "Onlayn olun, yaxınlıqdakı sifarişləri qəbul edin və qazancınızı özünüz idarə edin.",
     "feature1": "Hər sifariş üçün sabit 10 ₼ platforma haqqı",
     "feature2": "Qiyməti müştəri ilə yerində razılaşdırırsınız",
-    "feature3": "Fərdi usta və ya usta şirkəti kimi işləyin"
+    "feature3": "Fərdi usta və ya usta şirkəti kimi işləyin",
+    "termsWithLinks": "Davam etməklə {{terms}} və {{privacy}} ilə razılaşırsınız",
+    "termsLink": "İstifadə şərtləri",
+    "privacyLink": "Məxfilik siyasəti"
   },
   "tabs": {
     "home": "Əsas",
@@ -43,9 +46,11 @@
     "statJobs": "Sifariş",
     "statEarnings": "Qazanc",
     "statFees": "Haqq",
-    "lowBalanceTitle": "Cari balans: {{balance}}",
     "lowBalance": "Balans {{fee}}-dən az olduqda yeni sifariş qəbul edə bilməzsiniz",
-    "topUp": "+ Balansı artır",
+    "topUp": "Balansı artır",
+    "balance": "Balans",
+    "canAccept": "Sifariş qəbul edə bilərsiniz",
+    "cannotAccept": "Sifariş qəbul edə bilməzsiniz",
     "waitingOffers": "Onlaynsınız. Yaxınlıqdakı yeni sifarişlər burada görünəcək",
     "waitingCompany": "Onlaynsınız. Şirkətiniz sizə sifariş təyin edə bilər",
     "workerOf": "Şirkət: {{company}}",
@@ -58,7 +63,8 @@
     "statusOnline": "Siz onlaynsınız",
     "statusOffline": "Siz oflaynsınız",
     "statusOnlineHint": "Yeni sifarişlər sizə göndərilir",
-    "statusOfflineHint": "Sifariş almaq üçün onlayn olun"
+    "statusOfflineHint": "Sifariş almaq üçün onlayn olun",
+    "moreTrades": "+{{count}}"
   },
   "onboarding": {
     "joinTitle": "Usta kimi qoşulun",
@@ -66,13 +72,13 @@
     "soloTitle": "Fərdi usta",
     "soloSubtitle": "Öz adınıza işləyirsiniz — sifarişləri özünüz qəbul edirsiniz",
     "companyTitle": "Usta şirkəti",
-    "companySubtitle": "Ustalar komandasını idarə edirsiniz — sifarişləri idarəedici qəbul edib ustalara təyin edir",
+    "companySubtitle": "Komandanı idarə edirsiniz — sifarişləri idarəedici qəbul edib ustalara təyin edir",
     "inviteTitle": "Dəvət linki ilə qoşul",
     "inviteSubtitle": "Şirkətinizin göndərdiyi linklə şirkətə usta kimi qoşulun",
     "inviteLabel": "Dəvət linki və ya kodu",
     "invitePlaceholder": "https://evosmart.az/tezfix/join/...",
     "inviteInvalid": "Dəvət linki düzgün deyil",
-    "reviewInfo": "Qeydiyyatdan sonra şəxsiyyət vəsiqəsi və peşə sübutları (şirkətlər üçün VÖEN) admin tərəfindən yoxlanılıb təsdiqlənir — adətən 24 saat ərzində.",
+    "reviewInfo": "Şəxsiyyət vəsiqəsi və peşə sübutları (şirkətlər üçün VÖEN) admin tərəfindən yoxlanılır — adətən 24 saat ərzində.",
     "soloFormSubtitle": "Müştərilər adınızı, şəklinizi və ixtisasınızı görəcək",
     "companyFormSubtitle": "Şirkət yoxlanıldıqdan sonra ustaları dəvət linki ilə əlavə edəcəksiniz",
     "managerSection": "İdarəedici",
@@ -169,16 +175,29 @@
   "verification": {
     "title": "Yoxlama",
     "pendingTitle": "Yoxlama prosesi",
-    "pendingBody": "Sənədləriniz göndərildi. Admin tərəfindən yoxlanılıb təsdiqlənir — adətən 24 saat ərzində. Təsdiqdən sonra onlayn olub sifariş qəbul edə bilərsiniz.",
-    "pendingBodyCompany": "Şirkətin sənədləri göndərildi. Admin yoxlayıb təsdiqləyir — adətən 24 saat ərzində. Təsdiqdən sonra ustaları dəvət edə bilərsiniz.",
+    "pendingHeading": "Sənədləriniz yoxlanılır",
+    "pendingBody": "Adətən 24 saat ərzində. Nəticəni bildirişlə göndərəcəyik.",
+    "pendingBodyCompany": "Şirkətin sənədləri adətən 24 saat ərzində yoxlanılır. Təsdiqdən sonra ustaları dəvət edə bilərsiniz.",
+    "steps": {
+      "submitted": "Qeydiyyat tamamlandı",
+      "review": "Sənədlərin yoxlanışı",
+      "approved": "Hesab təsdiqləndi"
+    },
     "rejectedTitle": "Yoxlama təsdiqlənmədi",
     "reason": "Səbəb: {{reason}}",
     "resubmit": "Yenidən göndər",
     "attemptsLeft_one": "24 saat ərzində {{count}} cəhd qalıb",
     "attemptsLeft_other": "24 saat ərzində {{count}} cəhd qalıb",
     "limitReached": "24 saat ərzində cəhd limiti bitib. Sonra yenidən cəhd edin",
-    "blockedTitle": "Hesab bloklanıb",
-    "blockedBody": "Ətraflı məlumat üçün TezFiks dəstəyi ilə əlaqə saxlayın",
+    "blockedTitle": "Hesabınız bloklanıb",
+    "blockedBody": "Blok götürülənə qədər yeni sifariş qəbul edə bilməzsiniz.",
+    "blockedReasonLabel": "Səbəb",
+    "support": {
+      "pendingPrompt": "Sualınız var? Dəstəyə yazın",
+      "blockedPrompt": "Səhv olduğunu düşünürsünüzsə, bizə yazın",
+      "write": "Dəstəyə yaz",
+      "call": "Zəng et"
+    },
     "draftTitle": "Şəxsiyyətinizi təsdiqləyin",
     "draftTitleCompany": "Şirkəti yoxlamaya göndərin",
     "draftBody": "Sifariş qəbul etmək üçün şəxsiyyət vəsiqəsi və selfi ilə yoxlamadan keçin",
@@ -189,6 +208,7 @@
   },
   "offer": {
     "newTitle": "Yeni sifariş!",
+    "title": "Yeni sifariş",
     "number": "Sifariş #{{number}}",
     "countdown_one": "Qəbul üçün {{count}} saniyə",
     "countdown_other": "Qəbul üçün {{count}} saniyə",
@@ -196,14 +216,16 @@
     "waiting_other": "daha {{count}} sifariş gözləyir",
     "emergency": "TƏCİLİ",
     "service": "Xidmət",
-    "address": "Ünvan",
+    "address": "Ərazi və ünvan",
     "distance": "Məsafə",
     "customer": "Müştəri",
     "scheduledAt": "Vaxt",
     "km": "{{km}} km",
     "eta": "~{{min}} dəq",
+    "priceOnSite": "Qiymət yerində razılaşdırılır",
+    "priceOnSiteHint": "Yekun qiyməti (iş + material) işi gördükdən sonra siz daxil edirsiniz",
     "feeWarning": "Qəbul etdikdə balansınızdan {{fee}} ₼ platforma haqqı rezerv edilir",
-    "accept": "✓ Qəbul et",
+    "accept": "Qəbul et",
     "decline": "İmtina et",
     "accepted": "Sifariş qəbul edildi",
     "taken": "Bu sifariş artıq başqa usta tərəfindən qəbul edilib",
@@ -274,19 +296,33 @@
   "mode": {
     "personal": "Şəxsi",
     "company": "{{name}}",
-    "managerTitle": "{{name}} — İdarəedici",
+    "managerLine": "İdarəedici · {{name}}",
     "balanceChip": "Balans: {{amount}}",
-    "companyStats": "Ustalar: {{members}} • Onlayn: {{online}}"
+    "companyStats": "Komanda onlayn {{online}} / {{total}} — sifariş qəbul edə bilənlər"
   },
   "job": {
     "title": "Aktiv sifariş #{{number}}",
+    "header": "Sifariş #{{number}}",
     "titleShort": "Aktiv sifariş",
     "navigate": "Naviqasiyanı aç",
     "timeline": {
-      "accepted": "Sifariş qəbul edildi",
+      "accepted": "Sifarişi qəbul etdim",
       "enRoute": "Yola çıxdım",
       "arrived": "Ünvana çatdım",
-      "completed": "İş tamamlandı"
+      "completed": "İşi tamamladım"
+    },
+    "status": {
+      "ACCEPTED": "Qəbul etdim",
+      "EN_ROUTE": "Yoldayam",
+      "ARRIVED": "Ünvandayam",
+      "PRICE_PROPOSED": "Qiymət təsdiq gözləyir",
+      "PRICE_DISPUTED": "Qiymət mübahisədədir",
+      "COMPLETED": "İşi tamamladım",
+      "CANCELLED_FREE": "Ləğv edildi",
+      "CANCELLED_BY_PROVIDER": "Ləğv etdim",
+      "CANCELLED_BY_CUSTOMER": "Müştəri ləğv etdi",
+      "DECLINED_ON_ARRIVAL": "Müştəri ünvanda imtina etdi",
+      "NO_SHOW": "Ünvana gəlmədim"
     },
     "startRoute": "Yola çıxdım",
     "markArrived": "Ünvana çatdım",
@@ -296,7 +332,7 @@
       "confirm": "Bəli, çatdım",
       "keep": "Hələ yox"
     },
-    "complete": "✓ İşi tamamla",
+    "complete": "İşi tamamla",
     "rateCustomer": "Müştərini qiymətləndir",
     "openChat": "Mesaj yaz",
     "call": "Zəng et",
@@ -359,8 +395,9 @@
     },
     "limited": {
       "location": "Sifariş məkanı",
-      "assignedBy": "Sifariş #{{number}} • {{company}} tərəfindən təyin edildi",
-      "note": "Bu sifariş şirkətiniz tərəfindən qəbul edilib — sizə yalnız iş məkanı göstərilir. Digər detallar üçün idarəedici ilə əlaqə saxlayın."
+      "assignedBy": "#{{number}} · {{company}} tərəfindən təyin edildi",
+      "callManager": "İdarəediciyə zəng",
+      "note": "Sizə məkan, iş və müştərinin adı ilə şəkli göstərilir. Qiymət və əlaqə məlumatları idarəedicidədir."
     },
     "route": {
       "title": "Yoldasınız",
@@ -403,8 +440,8 @@
     "materials": "Material xərci",
     "total": "Yekun məbləğ",
     "warning": "Qiymət daxil edilmədən sifariş bağlana bilməz. Daxil etdiyiniz məbləğ müştərinin tətbiqində təsdiq üçün göstəriləcək.",
-    "submit": "✓ Qiyməti təsdiqlə və işi bitir",
-    "companyNote": "Şirkət ustasınızsa və qiyməti idarəedici daxil edirsə, bu ekran sizin üçün göstərilmir.",
+    "submit": "Qiyməti təsdiqlə və işi bitir",
+    "editing": "redaktə olunur",
     "guaranteeFix": "Zəmanət üzrə təkrar iş: qiymət 0 ₼ ola bilər",
     "sent": "Qiymət müştəriyə göndərildi",
     "confirm": {
@@ -448,7 +485,8 @@
   "balance": {
     "current": "Cari balans",
     "held": "Rezerv: {{amount}}",
-    "topUp": "+ Balansı artır",
+    "availableLabel": "Əlçatan:",
+    "topUp": "Balansı artır",
     "history": "Əməliyyat tarixçəsi",
     "empty": "Hələ əməliyyat yoxdur",
     "earnings": "Qazanc və ödənişlər",
@@ -463,7 +501,7 @@
   },
   "topup": {
     "title": "Balansı artır",
-    "amount": "Məbləğ (AZN)",
+    "amount": "Məbləğ (₼)",
     "pay": "Ödənişə keç",
     "testHint": "Test rejimi: 4242 4242 4242 4242 kartı uğurlu, 4000 0000 0000 0002 rədd edilir",
     "waiting": "Ödəniş gözlənilir…",
@@ -473,8 +511,8 @@
     "failedBody": "Kart rədd edildi və ya ödəniş ləğv olundu. Balans dəyişmədi — yenidən cəhd edin.",
     "errors": {
       "invalid": "Məbləği düzgün daxil edin",
-      "tooSmall": "Minimum 1 AZN",
-      "tooLarge": "Maksimum 1000 AZN"
+      "tooSmall": "Minimum 1 ₼",
+      "tooLarge": "Maksimum 1000 ₼"
     }
   },
   "earnings": {
@@ -533,7 +571,7 @@
     "windowClosed": "Bu sorğu üçün təklif qəbul edilmir",
     "quote": {
       "title": "Qiymət təklifi",
-      "total": "Ümumi qiymət (AZN)",
+      "total": "Ümumi qiymət (₼)",
       "workers": "Usta sayı",
       "days": "Gün sayı",
       "note": "Qeyd (istəyə bağlı)",
@@ -548,7 +586,7 @@
     "myQuote": "Sizin təklifiniz",
     "quoteLine": "{{amount}} • {{workers}} usta • {{days}} gün",
     "feeHeld": "Platforma haqqı: {{amount}} ({{state}})",
-    "feeStateHeld": "bloklanıb",
+    "feeStateHeld": "rezerv edilib",
     "feeStateCaptured": "tutulub",
     "withdraw": "Təklifi geri götür",
     "withdrawn": "Təklif geri götürüldü",
@@ -596,7 +634,7 @@
     "incoming": "Yeni sifarişlər",
     "noOffers": "Hazırda yeni sifariş yoxdur",
     "offerTitle": "Yeni sifariş #{{number}}",
-    "customerLine": "{{timing}} • Müştəri: {{name}}",
+    "customerLine": "{{timing}} · Müştəri: {{name}}",
     "feeNote": "Qəbulda şirkət balansından {{fee}} ₼ rezerv edilir",
     "feeNotePerWorker": "Qəbulda şirkət balansından hər usta üçün {{fee}} ₼ rezerv edilir",
     "slots": "Lazım olan usta: {{open}}/{{total}}",
@@ -607,15 +645,17 @@
     "noTrade": "İxtisas uyğun deyil",
     "noCandidates": "Göndəriləcək uyğun usta yoxdur",
     "decline": "İmtina et",
-    "acceptSend": "✓ Qəbul et və göndər",
+    "declined": "Sifariş #{{number}}: imtina edildi",
+    "undo": "Geri qaytar",
+    "undoHint": "İmtina etdikdən sonra {{seconds}} saniyə ərzində geri qaytarmaq olar",
+    "acceptSend": "Qəbul et və göndər",
     "accepted": "Sifariş ustaya göndərildi",
     "selectFirst": "Əvvəlcə usta seçin",
     "workerUnavailable": "Seçilmiş usta artıq boş deyil",
     "stats": {
-      "jobsToday": "Bu gün",
-      "activeJobs": "Aktiv",
+      "jobsToday": "Sifariş",
       "revenueToday": "Gəlir",
-      "feesToday": "Platforma haqqı"
+      "feesToday": "Haqq"
     },
     "menu": {
       "jobs": "Şirkət sifarişləri",
@@ -649,13 +689,13 @@
     "settings": {
       "title": "Tənzimləmələr",
       "priceQuestion": "Yekun qiyməti kim daxil edir?",
-      "priceIntro": "İş tamamlananda sifarişin yekun qiymətinin kim tərəfindən daxil ediləcəyini seçin. Bu qayda şirkətin bütün ustalarına şamil olunur.",
+      "priceIntro": "Qayda şirkətin bütün ustalarına şamil olunur.",
       "workerTitle": "Usta özü daxil edir",
-      "workerBody": "İş bitəndə usta telefonunda yekun qiyməti yazır — idarəediciyə bildiriş gedir",
+      "workerBody": "İş bitəndə usta telefonunda yekun qiyməti yazır, idarəediciyə bildiriş gedir",
       "managerTitle": "İdarəedici daxil edir",
-      "managerBody": "Usta işi bitirir, qiyməti idarəedici tətbiqdə daxil edib təsdiqləyir. Ustanın ekranında qiymət daxiletmə addımı göstərilmir",
+      "managerBody": "Usta işi bitirir, qiyməti idarəedici daxil edib təsdiqləyir",
       "howTitle": "Necə işləyir",
-      "howBody": "Hansı rejim seçilsə də, qiymət daxil edilmədən sifariş bağlanmır və məbləğ müştərinin tətbiqində təsdiq üçün göstərilir. Fərdi ustalarda isə qiyməti həmişə ustanın özü daxil edir.",
+      "howBody": "Hansı rejim seçilsə də, qiymətsiz sifariş bağlanmır və məbləğ müştərinin tətbiqində təsdiq üçün göstərilir. Fərdi ustalarda qiyməti həmişə usta daxil edir.",
       "save": "Yadda saxla",
       "saved": "Tənzimləmələr saxlanıldı",
       "unsaved": "Saxlanmamış dəyişikliklər var"

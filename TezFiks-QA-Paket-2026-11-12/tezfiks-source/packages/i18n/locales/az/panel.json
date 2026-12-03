@@ -52,6 +52,7 @@
     "email": "E-poçt",
     "password": "Şifrə",
     "signIn": "Daxil ol",
+    "signInTitle": "Daxil olun",
     "companyTitle": "Şirkət paneli",
     "companySubtitle": "İdarəedici kimi telefon nömrəniz ilə daxil olun",
     "sendCode": "Kodu WhatsApp-a göndər",
@@ -69,7 +70,7 @@
     "invalidEmail": "Düzgün e-poçt ünvanı daxil edin",
     "required": "Bu sahə mütləqdir",
     "codeFormat": "Kod 6 rəqəmdən ibarət olmalıdır",
-    "phonePlaceholder": "050 123 45 67"
+    "phonePlaceholder": "50 123 45 67"
   },
   "placeholder": {
     "title": "Tezliklə",
@@ -91,7 +92,7 @@
     "description": "Səhifəni yükləmək mümkün olmadı. Yenidən cəhd edin.",
     "notFoundTitle": "Səhifə tapılmadı",
     "notFoundDescription": "Axtardığınız səhifə mövcud deyil və ya ona giriş icazəniz yoxdur.",
-    "backHome": "Ana səhifəyə qayıt"
+    "backHome": "Ana səhifə"
   },
   "join": {
     "title": "{{company}} sizi komandaya dəvət edir",
@@ -1063,9 +1064,10 @@
     },
     "dashboard": {
       "title": "İdarə paneli",
+      "today": "Bu gün, {{date}}",
       "openDispatch": "Dispetçerə keç",
       "openDispatchWaiting": "Dispetçer: {{count}} yeni sifariş",
-      "topUp": "+ Balansı artır",
+      "topUp": "Balansı artır",
       "statusBanner": {
         "DRAFT": "Şirkət hələ yoxlamaya göndərilməyib. Sənədləri TezFiks Usta tətbiqindən göndərin.",
         "PENDING_REVIEW": "Şirkət TezFiks tərəfindən yoxlanılır. Təsdiqdən sonra sifarişlər gələcək.",
@@ -1074,16 +1076,51 @@
       },
       "rejectReason": "Səbəb: {{value}}",
       "lowBalance": "Balans azdır: sifariş qəbul etmək üçün balansı artırın.",
-      "balance": "Balans",
+      "balance": "Şirkət balansı",
       "balanceHint": "Bloklanıb: {{amount}}",
-      "jobsToday": "Bugünkü sifarişlər",
+      "jobsToday": "Sifarişlər (bu gün)",
+      "jobsTodayHint": "Bu gün qəbul edilən sifarişlər",
       "activeJobs": "Aktiv sifarişlər",
-      "workersOnline": "Onlayn ustalar",
-      "workersHint": "onlayn / bütün ustalar",
-      "revenueToday": "Bugünkü dövriyyə",
-      "feesToday": "Bugünkü platforma haqqı",
+      "activeJobsHint": "Hazırda icrada olan işlər",
+      "workersOnline": "Komanda onlayn",
+      "workersHint": "Sifariş qəbul edə bilənlər",
+      "revenueToday": "Dövriyyə (bu gün)",
+      "revenueHint": "Bu gün tamamlanan işlərin yekun məbləği",
+      "feesToday": "Haqq (bu gün)",
+      "feesTodayHint": "Qəbul edilən sifarişlərin platforma haqqı",
       "earnings": "Kart qazancı",
-      "earningsHint": "Həftəlik ödənişlə köçürülür"
+      "earningsHint": "Həftəlik ödənişlə köçürülür",
+      "recent": {
+        "title": "Son sifarişlər",
+        "viewAll": "Hamısına bax",
+        "search": "Sifariş, müştəri və ya usta axtar",
+        "periodLabel": "Dövr",
+        "statusLabel": "Status",
+        "period": {
+          "today": "Bu gün",
+          "week": "Son 7 gün",
+          "all": "Bütün vaxt"
+        },
+        "statusValue": "Status: {{value}}",
+        "status": {
+          "all": "hamısı",
+          "active": "aktiv",
+          "completed": "tamamlanıb",
+          "cancelled": "ləğv edilib"
+        },
+        "columns": {
+          "number": "Sifariş",
+          "customer": "Müştəri",
+          "worker": "Usta",
+          "category": "Xidmət",
+          "status": "Status",
+          "fee": "Haqq",
+          "time": "Vaxt"
+        },
+        "empty": "Seçilmiş filtrlərə uyğun sifariş yoxdur",
+        "emptyAll": "Hələ sifariş yoxdur",
+        "unavailable": "Sifarişləri indi yükləmək mümkün olmadı."
+      }
     },
     "dispatch": {
       "title": "Dispetçer",
@@ -1121,6 +1158,9 @@
         "noCandidates": "Bu sifariş üçün uyğun usta yoxdur.",
         "accept": "Qəbul et və göndər",
         "decline": "İmtina et",
+        "declineHint": "İmtina etdikdən sonra 5 saniyə ərzində geri qaytarmaq olar",
+        "declining": "İmtina edilir: {{seconds}} san",
+        "undo": "Geri qaytar",
         "declined": "Sifariş {{number}} rədd edildi",
         "limit": "Bu sifariş üçün ən çox {{count}} usta seçmək olar",
         "unavailableWorker": "Bu usta hazırda göndərilə bilməz"
@@ -1242,7 +1282,7 @@
         "button": "Ləğv et",
         "title": "Sifarişi ləğv etmək?",
         "freeDescription": "Pulsuz ləğv müddətindədir: platforma haqqı geri qaytarılacaq və sifariş başqa ustaya veriləcək.",
-        "lateDescription": "Pulsuz ləğv müddəti bitib: platforma haqqı qaytarılmır və şirkətə xəbərdarlıq (strike) yazılır.",
+        "lateDescription": "Pulsuz ləğv müddəti bitib: platforma haqqı qaytarılmır və şirkətə xəbərdarlıq yazılır.",
         "reason": "Səbəb (istəyə bağlı)",
         "submit": "Sifarişi ləğv et",
         "success": "Sifariş ləğv edildi"
@@ -1255,7 +1295,11 @@
         "title": "Komanda",
         "titleCount": "Komanda ({{count}})",
         "empty": "Hələ usta yoxdur. Dəvət linki yaradıb ustalara göndərin.",
+        "emptyFilter": "Bu filtrə uyğun usta yoxdur",
         "you": "siz",
+        "filterLabel": "Ustaları vəziyyətə görə süz",
+        "filterAll": "Hamısı",
+        "view": "Bax",
         "columns": {
           "name": "Usta",
           "role": "Rol",
@@ -1265,6 +1309,10 @@
           "completed": "İşlər",
           "joinedAt": "Qoşulub",
           "actions": "Əməliyyatlar"
+        },
+        "details": {
+          "phone": "Telefon",
+          "lastSeen": "Son aktivlik"
         },
         "roleChanged": "Rol dəyişdirildi",
         "editTrades": "İxtisasları dəyiş",
@@ -1282,7 +1330,13 @@
       },
       "invites": {
         "title": "Dəvət linkləri",
+        "filterLabel": "Dəvət linklərini süz",
+        "filter": {
+          "active": "Aktiv",
+          "all": "Hamısı"
+        },
         "empty": "Dəvət linki yoxdur",
+        "emptyActive": "Aktiv dəvət linki yoxdur",
         "emptyHint": "Link yaradın və ustalara WhatsApp ilə göndərin: onlar TezFiks Usta tətbiqində komandaya qoşulacaq.",
         "create": "Dəvət linki yarat",
         "createTitle": "Yeni dəvət linki",
@@ -1306,6 +1360,7 @@
         "uses": "{{value}} / {{max}}",
         "columns": {
           "link": "Link",
+          "createdAt": "Yaradılıb",
           "role": "Rol",
           "uses": "İstifadə",
           "expiresAt": "Bitmə vaxtı",
@@ -1333,6 +1388,7 @@
       "topup": {
         "title": "Balansı artır",
         "amount": "Məbləğ (₼)",
+        "other": "Digər",
         "amountHint": "1 ₼ – 1000 ₼. Ödəniş səhifəsi yeni pəncərədə açılır.",
         "amountError": "1 ilə 1000 ₼ arasında məbləğ daxil edin",
         "submit": "Ödənişə keç",
@@ -1345,6 +1401,11 @@
         "title": "Əməliyyat tarixçəsi",
         "empty": "Əməliyyat yoxdur",
         "project": "Layihə #{{number}}",
+        "orderTitle": "Sifariş {{number}} — {{value}}",
+        "projectTitle": "Layihə #{{number}} — {{value}}",
+        "balanceAfter": "Qalıq: {{amount}}",
+        "memo": "Qeyd",
+        "more": "Daha çox göstər",
         "columns": {
           "date": "Tarix",
           "kind": "Əməliyyat",
@@ -1536,6 +1597,8 @@
       "save": "Yadda saxla",
       "saved": "Tənzimləmələr yadda saxlanıldı",
       "noChanges": "Dəyişiklik yoxdur",
+      "unsaved": "Saxlanmamış dəyişikliklər var",
+      "leaveConfirm": "Saxlanmamış dəyişikliklər itəcək. Səhifədən çıxılsın?",
       "errors": {
         "name": "Ad 2–120 simvol olmalıdır",
         "radius": "Radius 2–50 km olmalıdır",
@@ -1554,6 +1617,13 @@
         "members": "Onlayn / ustalar"
       },
       "kycNone": "Sənəd göndərilməyib",
+      "kycStatus": {
+        "DRAFT": "Qaralama",
+        "PENDING_REVIEW": "Yoxlanılır",
+        "APPROVED": "Təsdiqlənib",
+        "REJECTED": "Rədd edilib",
+        "BLOCKED": "Bloklanıb"
+      },
       "kycHint": "Sənədləri TezFiks Usta tətbiqindən göndərin. Sənədlərə yalnız TezFiks əməkdaşları baxır."
     }
   }

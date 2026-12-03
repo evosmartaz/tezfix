@@ -36,15 +36,16 @@ export function Stars({ value, onChange, size = 20, showValue, testID = 'stars' 
       accessibilityValue={onChange ? undefined : { min: 0, max: 5, now: value }}
     >
       {icons.map((name, i) => {
-        const star = <Ionicons name={name} size={size} color={name === 'star-outline' ? colors.border : colors.star} />;
-        // Every tappable star is its own labelled control ("4 ulduz", UX-C12).
+        // App UI.02 C2: an empty star is a solid light-grey star, not an outline.
+        const empty = name === 'star-outline';
+        const star = <Ionicons name={empty ? 'star' : name} size={size} color={empty ? colors.border : colors.star} testID={`${testID}-icon-${i + 1}`} />;
+        // Every tappable star is its own labelled 48 dp control ("4 ulduz", UX-C12).
         return onChange ? (
           <Pressable
             key={i}
             onPress={() => onChange(i + 1)}
-            hitSlop={6}
             testID={`${testID}-${i + 1}`}
-            style={styles.gap}
+            style={styles.tapTarget}
             accessibilityRole="radio"
             accessibilityLabel={t('common:units.starLabel', { value: i + 1 })}
             accessibilityState={{ checked: Math.round(value) === i + 1 }}
@@ -68,7 +69,7 @@ export function Stars({ value, onChange, size = 20, showValue, testID = 'stars' 
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
-  gap: { marginRight: spacing.sm },
+  tapTarget: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   gapSmall: { marginRight: 2 },
   value: { marginLeft: spacing.xs },
 });

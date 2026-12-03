@@ -192,9 +192,14 @@ describe('B2 admin: provider lists, details, block / unblock, strikes, user bloc
       });
       // the blocked pro's PRO session is revoked
       await expect(t.client(h.token).call(api.pro.profile)).rejects.toMatchObject({ code: 'SESSION_REVOKED', status: 401 });
+      // Signed in again, the pro sees why (board U-A3 "Səbəb", UX-P10).
+      const again = t.client(await tokenFor(t, h.userId, 'PRO'));
+      expect(await again.call(api.kyc.status, { query: {} })).toMatchObject({ status: 'BLOCKED', blockedReason: 'Saxta sənəd' });
+      expect((await again.call(api.pro.profile)).profile?.kyc).toMatchObject({ status: 'BLOCKED', blockedReason: 'Saxta sənəd' });
 
       const un = await A().call(api.admin.unblockHandyman, { params: { id: h.handymanId } });
       expect(un.row.status).toBe('APPROVED');
+      expect((await again.call(api.kyc.status, { query: {} })).blockedReason).toBeNull();
       await expect(A().call(api.admin.unblockHandyman, { params: { id: h.handymanId } })).rejects.toMatchObject({ code: 'INVALID_STATE' });
 
       const u = await proUser(t);

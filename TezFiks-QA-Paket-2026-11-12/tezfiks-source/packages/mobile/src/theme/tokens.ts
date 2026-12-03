@@ -1,40 +1,44 @@
 /**
- * Design tokens from the "TezFiks — App UI (editable)" brand board (v2, 2026-11): royal-blue primary, navy dark,
- * amber fee accent, lime on dark, one light theme for every screen (UX-C19).
+ * Design tokens from the "TezFiks — App UI.02" brand board (00 · Cover & Brend, 2026-11-25): a monochrome theme
+ * (black primary, black navigation, dark-grey accent, light-grey background) with red only for errors and warnings,
+ * one light theme for every screen (UX-C19). The names are kept from v2 so screens did not have to change;
+ * `mint` is the board's "Ağ (tünd fonda)" (white on dark cards) and `accent` its "Vurğu — Tünd boz".
  */
 export const colors = {
-  primary: '#2F5BFF',
+  primary: '#111111',
   /** Pressed state of primary surfaces. */
-  primaryDark: '#2246D8',
-  primarySoft: '#EDF1FF',
-  /** Halo around the current step / location pulse. */
-  primaryHalo: '#C9D5FF',
-  dark: '#0B1A5C',
-  darkSoft: '#1B2B70',
-  accent: '#F59E0B',
-  accentSoft: '#FEF4E2',
+  primaryDark: '#2B2B2B',
+  primarySoft: '#F1F1F1',
+  /** Halo around the current step / location pulse (#111111 at 18 % on white). */
+  primaryHalo: '#D4D4D4',
+  dark: '#000000',
+  darkSoft: '#2B2B2B',
+  accent: '#4A4A4A',
+  accentSoft: '#F1F1F1',
   /** Text on accentSoft (fee and warning notices). */
-  accentText: '#B45309',
-  /** Lime headings on navy cards ("TezFiks Zəmanəti", "Korporativ ödəniş"). */
-  mint: '#D4F53C',
-  background: '#F5F7FC',
+  accentText: '#111111',
+  /** White headings and icons on black cards ("TezFiks Zəmanəti", "Korporativ ödəniş"). */
+  mint: '#FFFFFF',
+  background: '#F5F5F5',
   surface: '#FFFFFF',
   /** Filled inputs, stat tiles and segmented tracks. */
-  surfaceMuted: '#EEF1F8',
-  danger: '#C83746',
-  dangerSoft: '#FBE9EB',
-  text: '#0F1729',
-  textMuted: '#5F6B7D',
+  surfaceMuted: '#F1F1F1',
+  danger: '#E10600',
+  dangerSoft: '#FDE8E7',
+  text: '#0A0A0A',
+  textMuted: '#6B6B6B',
   textInverse: '#FFFFFF',
-  textInverseMuted: '#AEB8DC',
-  border: '#DFE4EF',
-  borderStrong: '#C5CDDF',
-  /** Disabled button fill; its label uses textMuted (contrast >= 3:1, UX-C15). */
-  disabled: '#DFE4EF',
-  overlay: 'rgba(11, 26, 92, 0.55)',
-  star: '#F59E0B',
-  info: '#2F5BFF',
-  infoSoft: '#EDF1FF',
+  textInverseMuted: '#B3B3B3',
+  border: '#E2E2E2',
+  borderStrong: '#C9C9C9',
+  /** Segmented control track (board B1 "Ev ustaları | Avto ustaları"). */
+  track: '#EBEBEB',
+  /** Disabled button fill; its label uses textMuted (contrast 4.1:1, >= 3:1, UX-C15). */
+  disabled: '#E2E2E2',
+  overlay: 'rgba(0, 0, 0, 0.55)',
+  star: '#111111',
+  info: '#111111',
+  infoSoft: '#F1F1F1',
 } as const;
 
 export type ColorName = keyof typeof colors;
@@ -69,14 +73,14 @@ export type TypographyVariant = keyof typeof typography;
 
 export const shadows = {
   card: {
-    shadowColor: '#0B1A5C',
+    shadowColor: '#000000',
     shadowOpacity: 0.05,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 2 },
     elevation: 1,
   },
   sheet: {
-    shadowColor: '#0B1A5C',
+    shadowColor: '#000000',
     shadowOpacity: 0.16,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: -4 },

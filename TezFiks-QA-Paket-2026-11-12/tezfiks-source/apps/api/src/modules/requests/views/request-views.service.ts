@@ -252,6 +252,11 @@ export class RequestViews {
     const companies = companyIds.length
       ? await db.company.findMany({ where: { id: { in: companyIds } }, select: { id: true, name: true, finalPriceEntry: true } })
       : [];
+    // The manager who accepted a company job (the worker's "İdarəediciyə zəng", UX-P11).
+    const acceptorIds = [...new Set(rows.filter((a) => a.companyId).map((a) => a.acceptedByUserId))];
+    const acceptors = acceptorIds.length
+      ? await db.user.findMany({ where: { id: { in: acceptorIds } }, select: { id: true, phone: true } })
+      : [];
     const photoIds = [
       ...handymen.map((h) => h.user.photoFileId),
       ...requests.map((r) => r.customerAccount.owner.photoFileId),
@@ -263,6 +268,7 @@ export class RequestViews {
       intents: new Map(intents.map((i) => [i.id, i])),
       slots: new Map(slots.map((x) => [x.id, x])),
       companies: new Map(companies.map((c) => [c.id, c])),
+      acceptorPhones: new Map(acceptors.map((u) => [u.id, u.phone])),
       photo: (id: string | null | undefined): FileRef | null => (id ? (photos.get(id) ?? null) : null),
     };
   }
@@ -399,7 +405,9 @@ export class RequestViews {
         status,
         view: limited ? 'WORKER_LIMITED' : 'FULL',
         providerType: a.providerType,
-        company: company ? { id: company.id, name: company.name } : null,
+        company: company
+          ? { id: company.id, name: company.name, managerPhone: limited ? (ctx.acceptorPhones.get(a.acceptedByUserId) ?? null) : null }
+          : null,
         worker: {
           handymanId: h.id,
           userId: h.userId,

@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, formatMoney } from '@tezfiks/shared';
 import {
@@ -98,39 +99,41 @@ export default function PriceEntry() {
     }
   };
 
-  const row = (f: PriceField, label: string) => (
-    <Pressable
-      onPress={() => setField(f)}
-      style={[styles.priceRow, field === f ? styles.priceRowOn : null]}
-      accessibilityRole="button"
-      accessibilityState={{ selected: field === f }}
-      testID={`price-${f}`}
-    >
-      <AppText variant="small" color="textMuted" style={styles.flex}>
-        {label}
-      </AppText>
-      <AppText variant="bodyStrong" testID={`price-${f}-value`}>
-        {formatMoney(f === 'labor' ? totals.labor : totals.materials, locale)}
-      </AppText>
-    </Pressable>
-  );
+  // UX-P16: the field the keypad types into is outlined (2 dp primary border) and tagged "redaktə olunur".
+  const row = (f: PriceField, label: string) => {
+    const active = field === f;
+    return (
+      <Pressable
+        onPress={() => setField(f)}
+        style={styles.priceRow}
+        accessibilityRole="button"
+        accessibilityState={{ selected: active }}
+        testID={`price-${f}`}
+      >
+        <View style={styles.labelRow}>
+          <AppText variant="small" color="textMuted" style={styles.flex}>
+            {label}
+          </AppText>
+          {active ? (
+            <View style={styles.editingTag} testID={`price-${f}-editing`}>
+              <AppText variant="caption">{t('price.editing')}</AppText>
+            </View>
+          ) : null}
+        </View>
+        <View style={[styles.field, active ? styles.fieldOn : null]} testID={`price-${f}-field`}>
+          <AppText variant="h3" testID={`price-${f}-value`}>
+            {formatMoney(f === 'labor' ? totals.labor : totals.materials, locale)}
+          </AppText>
+        </View>
+      </Pressable>
+    );
+  };
 
   return (
     <Screen
       scroll
       testID="price-screen"
-      footer={
-        allowed ? (
-          <View>
-            <Button title={t('price.submit')} onPress={review} loading={saving} testID="price-submit" />
-            {!companyId && data.role === 'solo' ? (
-              <AppText variant="caption" color="textMuted" align="center" style={styles.note}>
-                {t('price.companyNote')}
-              </AppText>
-            ) : null}
-          </View>
-        ) : undefined
-      }
+      footer={allowed ? <Button title={t('price.submit')} onPress={review} loading={saving} testID="price-submit" /> : undefined}
     >
       <Header title={job ? t('price.title', { number: job.requestNumber }) : t('price.total')} subtitle={t('price.subtitle')} onBack={back} />
       {data.isLoading ? <LoadingState /> : null}
@@ -145,13 +148,15 @@ export default function PriceEntry() {
               <AppText variant="bodyStrong" style={styles.flex}>
                 {t('price.total')}
               </AppText>
-              <AppText variant="h2" color="primary" testID="price-total">
+              <AppText variant="numeric" numberOfLines={1} adjustsFontSizeToFit testID="price-total">
                 {formatMoney(totals.total, locale)}
               </AppText>
             </View>
           </Card>
           {job.isGuaranteeFix ? <Banner tone="info" message={t('price.guaranteeFix')} /> : null}
+          {/* Board U-B4: an outlined grey box with a warning icon. */}
           <View style={styles.warning} testID="price-warning">
+            <Ionicons name="warning-outline" size={18} color={colors.text} />
             <AppText variant="small" style={styles.warningText}>
               {t('price.warning')}
             </AppText>
@@ -200,12 +205,33 @@ export default function PriceEntry() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  priceRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.md, paddingHorizontal: spacing.sm, borderRadius: radii.md },
-  priceRowOn: { backgroundColor: colors.primarySoft },
-  totalRow: { flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderTopColor: colors.border, marginTop: spacing.sm, paddingTop: spacing.md, paddingHorizontal: spacing.sm },
-  warning: { marginVertical: spacing.md, backgroundColor: colors.accentSoft, borderRadius: radii.md, borderWidth: 1, borderColor: colors.accent, padding: spacing.md },
-  warningText: { color: colors.accentText },
-  note: { marginTop: spacing.sm },
+  priceRow: { paddingVertical: spacing.xs },
+  labelRow: { flexDirection: 'row', alignItems: 'center', minHeight: 24 },
+  editingTag: { backgroundColor: colors.surfaceMuted, borderRadius: radii.pill, paddingHorizontal: spacing.sm, paddingVertical: 2 },
+  // The same 2 dp border in both states (transparent when idle), so switching fields does not shift the layout.
+  field: {
+    marginTop: spacing.xs,
+    minHeight: 52,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.md,
+    borderWidth: 2,
+    borderColor: 'transparent',
+    backgroundColor: colors.surfaceMuted,
+  },
+  fieldOn: { borderColor: colors.primary, backgroundColor: colors.surface },
+  totalRow: { flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderTopColor: colors.border, marginTop: spacing.sm, paddingTop: spacing.md },
+  warning: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginVertical: spacing.md,
+    backgroundColor: colors.surfaceMuted,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    padding: spacing.md,
+  },
+  warningText: { flex: 1, marginLeft: spacing.sm },
   confirmRow: { flexDirection: 'row', marginTop: spacing.lg },
   confirmAction: { flex: 1, marginHorizontal: spacing.xs },
 });

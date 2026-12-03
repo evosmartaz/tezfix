@@ -12,11 +12,16 @@
     },
     "cardNumber": "Card number",
     "expiry": "MM/YY",
-    "cvc": "CVC",
-    "holderName": "Cardholder name",
+    "cvc": "CVV",
+    "holderName": "Name on card",
     "pay": "Pay {{amount}}",
     "cancel": "Cancel",
-    "secureNote": "Card details are not stored."
+    "secureNote": "The number is grouped in fours and the date written as MM/YY automatically. TezFiks does not store card details.",
+    "secureTitle": "TezFiks — Secure payment",
+    "orderNumber": "Order #{{number}}",
+    "invoiceNumber": "Invoice {{number}}",
+    "expiryLabel": "Expiry date",
+    "holderPlaceholder": "NAME SURNAME"
   },
   "result": {
     "CREATED": "Payment pending",

@@ -76,7 +76,7 @@ export function groupByRing(cells: readonly string[], center: string | null): He
   return rings;
 }
 
-/** Polygon vertices of a cell for react-native-maps (h3-js gives [lat, lng]). */
+/** Polygon vertices of a cell for the map (h3-js gives [lat, lng]). */
 export function cellPolygon(cell: string): MapPoint[] {
   return cellToBoundary(cell).map(([latitude, longitude]) => ({ latitude, longitude }));
 }
@@ -105,6 +105,21 @@ export function regionForCells(cells: readonly string[], padding = 1.3, minDelta
   };
 }
 
+/**
+ * The smallest region centred on `center` that still shows all of `region`. The searching map keeps the request pin in
+ * the middle of the screen, where the radar pulse is drawn, while the covered rings grow around it.
+ */
+export function regionCenteredOn(center: MapPoint, region: MapRegionLike): MapRegionLike {
+  const halfLat = region.latitudeDelta / 2;
+  const halfLng = region.longitudeDelta / 2;
+  return {
+    latitude: center.latitude,
+    longitude: center.longitude,
+    latitudeDelta: 2 * Math.max(region.latitude + halfLat - center.latitude, center.latitude - (region.latitude - halfLat)),
+    longitudeDelta: 2 * Math.max(region.longitude + halfLng - center.longitude, center.longitude - (region.longitude - halfLng)),
+  };
+}
+
 /** Triangle wave 0 → 1 → 0 over `periodMs` (pulse driver). */
 export function pulsePhase(tMs: number, periodMs = 1600): number {
   if (periodMs <= 0) return 0;
@@ -127,7 +142,7 @@ function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
-/** rgba() of the brand blue (#2F5BFF) with the given alpha. */
+/** rgba() of the brand primary (#111111, the monochrome board) with the given alpha. */
 export function brandFill(alpha: number): string {
-  return `rgba(47, 91, 255, ${alpha})`;
+  return `rgba(17, 17, 17, ${alpha})`;
 }

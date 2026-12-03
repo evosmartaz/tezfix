@@ -3,7 +3,9 @@ import { api, type Category } from '@tezfiks/shared';
 import { DateTime } from '@/components/date-time';
 import { PageHeader } from '@/components/page-header';
 import { StatusBadge } from '@/components/status-badge';
+import { Badge } from '@/components/ui/badge';
 import { InfoList, Rating, Section } from '@/features/admin/components/ui';
+import { statusPresentation, TONE_CLASSES } from '@/lib/status';
 import { CompanyLoadError } from '@/features/company/components/load-error';
 import { CompanySettingsForm, type TradeOption } from '@/features/company/components/settings-form';
 import { loadCompany, optional } from '@/features/company/server';
@@ -38,8 +40,8 @@ export default async function CompanySettingsPage({ params }: { params: Promise<
   const categories = await optional(ctx.api.call(api.categories.list, { query: {} }));
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t('title')} description={c.name} />
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+      <PageHeader title={t('title')} description={c.name} className="mb-0" />
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-3">
         <Section title={t('sections.settings')} className="xl:col-span-2">
           <CompanySettingsForm company={c} tradeOptions={tradeOptions(categories?.items ?? [])} />
         </Section>
@@ -53,7 +55,17 @@ export default async function CompanySettingsPage({ params }: { params: Promise<
                 label: t('fields.kyc'),
                 value: (
                   <span>
-                    {c.kyc.status === 'NONE' ? t('kycNone') : <StatusBadge family="verificationStatus" status={c.kyc.status} />}
+                    {/* UX-W08: documents are "Təsdiqlənib" (the company status above stays "Aktiv"). */}
+                    {c.kyc.status === 'NONE' ? (
+                      t('kycNone')
+                    ) : (
+                      <Badge
+                        className={TONE_CLASSES[statusPresentation('verificationStatus', c.kyc.status).tone]}
+                        data-status={c.kyc.status}
+                      >
+                        {t(`kycStatus.${c.kyc.status}`)}
+                      </Badge>
+                    )}
                     {c.kyc.reviewedAt ? (
                       <span className="ml-2 text-xs text-muted-foreground">
                         <DateTime value={c.kyc.reviewedAt} mode="date" />

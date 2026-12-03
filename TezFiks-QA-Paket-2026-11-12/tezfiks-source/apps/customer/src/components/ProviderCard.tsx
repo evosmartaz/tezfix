@@ -1,9 +1,13 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import type { ProviderPublic } from '@tezfiks/shared';
-import { AppText, Avatar, Stars, spacing, useT } from '@tezfiks/mobile';
+import { AppText, Avatar, colors, radii, spacing, useT } from '@tezfiks/mobile';
 
-/** Board 02 B5 provider card: photo, full name, trade, rating, completed jobs, company (never the phone). */
+/**
+ * Board 02 B5 provider card: photo, full name in bold, "Santexnik • 348 sifariş", company, and the rating as a grey pill
+ * "★ 4.9" on the right (never the phone).
+ */
 export function ProviderCard({ provider, right, testID = 'provider-card' }: { provider: ProviderPublic; right?: React.ReactNode; testID?: string }) {
   const { t } = useT();
   const name = `${provider.firstName} ${provider.lastName}`.trim();
@@ -15,7 +19,7 @@ export function ProviderCard({ provider, right, testID = 'provider-card' }: { pr
         <AppText variant="h3" testID={`${testID}-name`}>
           {name}
         </AppText>
-        <AppText variant="caption" color="textMuted">
+        <AppText variant="small" color="textMuted">
           {[trade, t('detail.jobs', { count: provider.completedCount })].filter(Boolean).join(' • ')}
         </AppText>
         {provider.company ? (
@@ -24,7 +28,19 @@ export function ProviderCard({ provider, right, testID = 'provider-card' }: { pr
           </AppText>
         ) : null}
       </View>
-      {provider.ratingAvg !== null ? <Stars value={provider.ratingAvg} size={12} showValue testID={`${testID}-rating`} /> : null}
+      {provider.ratingAvg !== null ? (
+        <View
+          style={styles.rating}
+          accessible
+          accessibilityLabel={t('common:units.starLabel', { value: provider.ratingAvg.toFixed(1) })}
+          testID={`${testID}-rating`}
+        >
+          <Ionicons name="star" size={12} color={colors.primary} />
+          <AppText variant="small" style={styles.ratingText}>
+            {provider.ratingAvg.toFixed(1)}
+          </AppText>
+        </View>
+      ) : null}
       {right}
     </View>
   );
@@ -33,4 +49,13 @@ export function ProviderCard({ provider, right, testID = 'provider-card' }: { pr
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   text: { flex: 1, marginHorizontal: spacing.md },
+  rating: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xxs,
+    borderRadius: radii.pill,
+    backgroundColor: colors.surfaceMuted,
+  },
+  ratingText: { marginLeft: spacing.xxs, fontWeight: '700' },
 });

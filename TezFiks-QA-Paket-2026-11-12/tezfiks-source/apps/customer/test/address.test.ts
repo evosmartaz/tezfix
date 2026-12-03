@@ -2,11 +2,17 @@ import { AddressInputSchema } from '@tezfiks/shared';
 import {
   addressDetails,
   addressInputFromDraft,
+  addressState,
+  addressText,
   applyGeoAddress,
   applyPin,
+  applyPlaceAddress,
   composeFormatted,
+  confirmStreetAddress,
   emptyAddressDraft,
   hasPin,
+  markStreetNotFound,
+  needsStreetConfirmation,
   savedAddressToDraft,
   validateAddressDraft,
 } from '../src/lib/address';
@@ -29,11 +35,80 @@ describe('address draft helpers', () => {
     expect(out).toMatchObject({ apartment: '12', floor: '5', note: 'Qırmızı qapı' });
   });
 
-  it('a bare pin uses the coordinates as text (like the API fallback)', () => {
-    const out = applyPin(emptyAddressDraft(), 40.409312, 49.867098);
-    expect(out.formatted).toBe('40.40931, 49.86710');
+  // UX-C02 (board B3a) replaced "a bare pin uses the coordinates as text": coordinates never become the address.
+  it('a bare pin has no address text yet and drops the previous pin fields, keeping what only the customer knows', () => {
+    const before = { ...savedAddressToDraft(ADDRESS), note: 'Qırmızı qapı' };
+    const out = applyPin(before, 40.409312, 49.867098);
+    expect(out).toMatchObject({ lat: 40.409312, lng: 49.867098, formatted: '', placeId: null, district: '', street: '', building: '' });
+    expect(out).toMatchObject({ entrance: '2', floor: '5', apartment: '12', note: 'Qırmızı qapı' });
+    expect(out.streetNotFound).toBeUndefined();
     expect(hasPin(out)).toBe(true);
     expect(hasPin(emptyAddressDraft())).toBe(false);
+    expect(addressState(out)).toBe('locating');
+    expect(addressState(emptyAddressDraft())).toBe('empty');
+  });
+
+  it('UX-C02: a geocode without a street does not store the coordinates and asks the customer to confirm the street', () => {
+    const pinned = applyPin(emptyAddressDraft(), 40.44311, 49.8607);
+    const out = applyGeoAddress(pinned, {
+      lat: 40.44311,
+      lng: 49.8607,
+      formatted: '40.44311, 49.86070',
+      placeId: null,
+      district: 'Nərimanov',
+      street: null,
+      building: null,
+      source: 'fallback',
+    });
+    expect(out).toMatchObject({ formatted: '', district: 'Nərimanov', street: '', streetNotFound: true });
+    expect(needsStreetConfirmation(out)).toBe(true);
+    expect(addressState(out)).toBe('confirm');
+    // Not usable yet: the district alone is not an address.
+    expect(validateAddressDraft(out)).toBe('request.errors.addressConfirm');
+  });
+
+  it('a searched place without a street (a mall) is a ready address; coordinates or a fallback answer never are', () => {
+    const before = { ...emptyAddressDraft(), apartment: '12' };
+    const mall = { lat: 40.3791, lng: 49.8469, formatted: '28 Mall, Baku, AZ1014, Azerbaijan', placeId: 'mapbox:abc', district: 'Nəsimi', street: null, building: null, source: 'mapbox' as const };
+    const out = applyPlaceAddress(before, mall);
+    expect(out).toMatchObject({ lat: 40.3791, lng: 49.8469, formatted: '28 Mall, Baku, AZ1014, Azerbaijan', placeId: 'mapbox:abc', district: 'Nəsimi', street: '', apartment: '12' });
+    expect(out.streetNotFound).toBe(false);
+    expect(addressState(out)).toBe('ready');
+    expect(validateAddressDraft(out)).toBeNull();
+
+    // A place with a street is the same as a geocoded pin.
+    const withStreet = { ...mall, street: 'Azadliq Ave', building: '4' };
+    expect(applyPlaceAddress(before, withStreet)).toEqual(applyGeoAddress(before, withStreet));
+    // UX-C02 still holds: coordinates text or a fallback answer leaves the street to confirm.
+    expect(applyPlaceAddress(before, { ...mall, formatted: '40.37910, 49.84690' }).streetNotFound).toBe(true);
+    expect(applyPlaceAddress(before, { ...mall, source: 'fallback' }).streetNotFound).toBe(true);
+  });
+
+  it('UX-C02: a failed geocode is marked as "street not found" instead of failing silently', () => {
+    const pinned = applyPin(emptyAddressDraft(), 40.44311, 49.8607);
+    expect(markStreetNotFound(pinned)).toMatchObject({ streetNotFound: true });
+    expect(addressState(markStreetNotFound(pinned))).toBe('confirm');
+    // An address that already has its text stays as it is.
+    const ready = savedAddressToDraft(ADDRESS);
+    expect(markStreetNotFound(ready)).toBe(ready);
+  });
+
+  it('UX-C02: the typed street becomes the address text, with the district; apartment and floor stay structured', () => {
+    const unconfirmed = { ...applyPin(emptyAddressDraft(), 40.44311, 49.8607), district: 'Nərimanov', streetNotFound: true, apartment: '12', floor: '4' };
+    const out = confirmStreetAddress(unconfirmed, '  Atatürk pr. 45 ');
+    expect(out).toMatchObject({ street: 'Atatürk pr. 45', formatted: 'Atatürk pr. 45, Nərimanov', streetNotFound: false });
+    expect(validateAddressDraft(out)).toBeNull();
+    expect(addressState(out)).toBe('ready');
+    expect(addressText(out)).toBe('Atatürk pr. 45, Nərimanov');
+    expect(addressInputFromDraft(out)).toEqual({
+      lat: 40.44311,
+      lng: 49.8607,
+      formatted: 'Atatürk pr. 45, Nərimanov',
+      district: 'Nərimanov',
+      street: 'Atatürk pr. 45',
+      floor: '4',
+      apartment: '12',
+    });
   });
 
   it('saved addresses and request addresses convert to drafts with empty strings for nulls', () => {

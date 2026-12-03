@@ -50,7 +50,7 @@ export function Segmented<T extends string>({ options, value, onChange, testID =
 }
 
 const styles = StyleSheet.create({
-  track: { flexDirection: 'row', backgroundColor: colors.border, borderRadius: radii.md + 2, padding: 4 },
-  item: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 44, paddingHorizontal: spacing.xs, borderRadius: radii.md },
+  track: { flexDirection: 'row', backgroundColor: colors.track, borderRadius: radii.md + 2, padding: 4 },
+  item: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 48, paddingHorizontal: spacing.xs, borderRadius: radii.md },
   selected: { backgroundColor: colors.surface, ...shadows.card },
 });

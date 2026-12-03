@@ -131,10 +131,16 @@ export class KycService {
   async status(userId: string, companyId?: string): Promise<KycStatus> {
     if (companyId) {
       const c = await this.access.managedCompany(userId, companyId);
-      return this.views.kycStatus({ companyId: c.id }, { status: c.status, rejectReason: c.rejectReason ?? null });
+      return this.views.kycStatus(
+        { companyId: c.id },
+        { status: c.status, rejectReason: c.rejectReason ?? null, blockedReason: c.blockedReason ?? null },
+      );
     }
     const p = await this.prisma.handymanProfile.findUnique({ where: { userId } });
     if (!p) return this.views.noneKycStatus();
-    return this.views.kycStatus({ handymanId: p.id }, { status: p.status, rejectReason: p.rejectReason ?? null });
+    return this.views.kycStatus(
+      { handymanId: p.id },
+      { status: p.status, rejectReason: p.rejectReason ?? null, blockedReason: p.blockedReason ?? null },
+    );
   }
 }

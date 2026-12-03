@@ -70,12 +70,18 @@ export function personName(p: { firstName: string; lastName: string }): string {
   return [p.firstName, p.lastName].filter(Boolean).join(' ').trim();
 }
 
+/** Rating with one decimal: "4,7" (az/ru) or "4.7" (en), as on the App UI.02 boards. */
+export function ratingText(value: number, locale: string): string {
+  const text = value.toFixed(1);
+  return locale === 'en' ? text : text.replace('.', ',');
+}
+
 // ----------------------------------------------------------------------------------------------- top-up ---
 
 export const TOPUP_MIN = 100;
 export const TOPUP_MAX = 100_000;
-/** Quick amounts on the top-up form (qəpik). */
-export const TOPUP_PRESETS = [2000, 5000, 10000, 20000] as const;
+/** Quick amounts on the top-up form (qəpik): 20 ₼ / 50 ₼ / 100 ₼, then "Digər" (App UI.02 W5, UX-W10). */
+export const TOPUP_PRESETS = [2000, 5000, 10000] as const;
 
 export interface TopupBody {
   amount: number;
@@ -279,6 +285,21 @@ export function settingsFormOf(c: CompanyView): SettingsForm {
     baseLng: c.base ? String(c.base.lng) : '',
     baseAddress: c.baseAddress ?? '',
   };
+}
+
+/** The form differs from what was last saved ("Saxlanmamış dəyişikliklər var", App UI.02 UX-W14). Trade order is ignored. */
+export function settingsDirty(saved: SettingsForm, form: SettingsForm): boolean {
+  const trades = (ids: readonly string[]) => [...ids].sort().join(',');
+  return (
+    saved.name.trim() !== form.name.trim() ||
+    saved.finalPriceEntry !== form.finalPriceEntry ||
+    saved.isVatPayer !== form.isVatPayer ||
+    trades(saved.tradeIds) !== trades(form.tradeIds) ||
+    saved.serviceRadiusKm.trim() !== form.serviceRadiusKm.trim() ||
+    saved.baseLat.trim() !== form.baseLat.trim() ||
+    saved.baseLng.trim() !== form.baseLng.trim() ||
+    saved.baseAddress.trim() !== form.baseAddress.trim()
+  );
 }
 
 export interface SettingsBody {

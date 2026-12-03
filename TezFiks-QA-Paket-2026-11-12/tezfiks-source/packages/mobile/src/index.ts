@@ -47,10 +47,12 @@ export * from './ui/Toast';
 export * from './ui/BottomSheet';
 export * from './ui/Banner';
 export * from './ui/LanguagePicker';
+export * from './ui/TabBar';
 
 // Maps
 export * from './map/geo';
 export * from './map/TfMapView';
+export * from './map/MapChrome';
 
 // Shared auth flow screens
 export * from './screens/auth/PhoneScreen';

@@ -22,6 +22,7 @@ export default async function CompanyChooserPage() {
   const t = await getTranslations('panel');
   return (
     <AuthCard
+      brand={t('shell.companyTitle')}
       title={t('auth.chooseCompanyTitle')}
       subtitle={companies.length ? t('auth.chooseCompanySubtitle') : undefined}
     >
@@ -33,7 +34,7 @@ export default async function CompanyChooserPage() {
             <li key={c.companyId}>
               <Link
                 href={`/company/${c.companyId}`}
-                className="flex items-center gap-3 rounded-lg border border-border p-3 transition-colors hover:border-primary"
+                className="flex items-center gap-3 rounded-xl border border-border p-3 transition-colors hover:border-primary"
               >
                 <Building2 className="size-5 text-primary" aria-hidden />
                 <span className="min-w-0 flex-1">

@@ -5,7 +5,8 @@ import { i18n } from '@tezfiks/mobile';
 import type { OfferView, ProAssignment } from '@tezfiks/shared';
 import { emitServerEvent, header, resetApp, UUID } from './pro-helpers';
 import { assignment, candidate, companyView, member, offer } from './fixtures';
-import { apiError, installPro, ok, on } from './m4-helpers';
+import { apiError, installPro, ok, on, settle } from './m4-helpers';
+import { COMPANY_OFFER_POLL_MS, DECLINE_UNDO_MS } from '../src/hooks/useCompanyOffers';
 
 const APP_DIR = path.join(__dirname, '..', 'src', 'app');
 const CID = UUID(9);
@@ -55,10 +56,16 @@ describe('manager mode home (board 04)', () => {
     installPro({ me: MANAGER_ME, profile: null, managedCompanies: MANAGED, routes: managerRoutes(state) });
     await renderRouter(APP_DIR, { initialUrl: '/' });
     await waitFor(() => expect(screen.getByTestId('home-company-mode')).toBeTruthy());
-    expect(screen.getByText('FixPro MMC — İdarəedici')).toBeTruthy();
-    await waitFor(() => expect(screen.getByText(/^Balans: 240\s₼$/)).toBeTruthy());
+    // board P0: "FixPro MMC" H1 with "İdarəedici · <name>" under it and a black balance badge "240 ₼"
+    expect(screen.getByTestId('company-name').props.children).toBe('FixPro MMC');
+    await waitFor(() => expect(screen.getByLabelText(/^Balans: 240\s₼$/)).toBeTruthy());
     await waitFor(() => expect(screen.getByTestId('company-stat-jobs')).toBeTruthy());
     expect(screen.getByText(/^180\s₼$/)).toBeTruthy();
+    // UX-P12 "Haqq", UX-W04 one team count, UX-P09 a >= 48 dp balance chip
+    expect(screen.getByText('Haqq')).toBeTruthy();
+    expect(screen.getByTestId('company-team').props.children).toBe('Komanda onlayn 2 / 3 — sifariş qəbul edə bilənlər');
+    const chip = StyleSheet.flatten(screen.getByTestId('company-balance').props.style as ViewStyle) ?? {};
+    expect(Number(chip.minHeight)).toBeGreaterThanOrEqual(48);
 
     await waitFor(() => expect(screen.getByTestId(`company-offer-${UUID(4001)}`)).toBeTruthy());
     expect(screen.getByText('Yeni sifariş #2851')).toBeTruthy();
@@ -113,36 +120,40 @@ describe('manager mode home (board 04)', () => {
     expect(screen.getByText('Ustaları seçin (2/2)')).toBeTruthy();
   });
 
-  it('BUG-006: the offer actions are stacked full-width buttons that show the whole label in every language', async () => {
+  it('BUG-006: the offer actions sit side by side (board P1) and wrap a long label instead of cutting it, in every language', async () => {
     const state = { offers: [companyOffer()] };
     installPro({ me: MANAGER_ME, profile: null, managedCompanies: MANAGED, routes: managerRoutes(state) });
     await renderRouter(APP_DIR, { initialUrl: '/' });
     await waitFor(() => expect(screen.getByTestId(`company-offer-${UUID(4001)}`)).toBeTruthy());
     const accept = screen.getByTestId(`company-offer-accept-${UUID(4001)}`);
     const decline = screen.getByTestId(`company-offer-decline-${UUID(4001)}`);
-    // Side by side each button had half the card and the label was cut ("Qəbul et və…"): one column, full width each.
+    // Design change (board P1, App UI.02): outlined "İmtina et" + black "Qəbul et və göndər" in one row, "2 lines ok".
+    // BUG-006 (the label cut to "Qəbul et və…") stays fixed: each button takes half the row and its label may wrap.
     expect(accept.parent).toBe(decline.parent);
     const box: ViewStyle = StyleSheet.flatten(accept.parent!.props.style as ViewStyle) ?? {};
-    expect(box.flexDirection ?? 'column').toBe('column');
+    expect(box.flexDirection).toBe('row');
     const order = accept.parent!.children;
-    expect(order.indexOf(accept)).toBeLessThan(order.indexOf(decline));
+    expect(order.indexOf(decline)).toBeLessThan(order.indexOf(accept));
     for (const button of [accept, decline]) {
       const style: ViewStyle = StyleSheet.flatten(button.props.style as ViewStyle) ?? {};
-      expect(style.alignSelf).toBe('stretch');
-      expect(style.flex).toBeUndefined();
-      expect(style.height).toBeGreaterThanOrEqual(48); // touch target
+      expect(style.flex).toBe(1);
+      // the Button now sets minHeight (UX-C08: a two-line label grows the button) instead of a fixed height
+      expect(style.minHeight ?? style.height).toBeGreaterThanOrEqual(48); // touch target
     }
     try {
+      // UX-P18: no "✓" in the labels
       for (const [lng, acceptLabel, declineLabel] of [
-        ['az', '✓ Qəbul et və göndər', 'İmtina et'],
-        ['ru', '✓ Принять и отправить', 'Отклонить'],
-        ['en', '✓ Accept and send', 'Decline'],
+        ['az', 'Qəbul et və göndər', 'İmtina et'],
+        ['ru', 'Принять и отправить', 'Отклонить'],
+        ['en', 'Accept and send', 'Decline'],
       ] as const) {
         await act(async () => {
           await i18n.changeLanguage(lng);
         });
         expect(screen.getByText(acceptLabel)).toBeTruthy();
         expect(screen.getByText(declineLabel)).toBeTruthy();
+        // a half-width button wraps the label to a second line rather than truncating it on one
+        expect(screen.getByText(acceptLabel).props.numberOfLines).toBeGreaterThanOrEqual(2);
         expect(screen.getByTestId(`company-offer-accept-${UUID(4001)}`).props.accessibilityLabel).toBe(acceptLabel);
       }
     } finally {
@@ -169,14 +180,62 @@ describe('manager mode home (board 04)', () => {
     expect(screen.getByTestId(`company-offer-${UUID(4001)}`)).toBeTruthy();
 
     await fireEvent.press(screen.getByTestId(`company-offer-decline-${UUID(4001)}`));
+    // UX-W07: the card goes at once, the decline reaches the server when the 5 s undo window has passed
+    expect(screen.queryByTestId(`company-offer-${UUID(4001)}`)).toBeNull();
+    await settle(DECLINE_UNDO_MS);
     await waitFor(() => expect(world.calls.some((c) => c.path === `/company/${CID}/offers/${UUID(4001)}/decline`)).toBe(true));
     expect(screen.queryByTestId(`company-offer-${UUID(4001)}`)).toBeNull();
+    await settle(50); // the 5 s poll that fired with the undo window lands before the socket event below
 
     state.offers = [state.offers[1]!];
     await act(async () => {
       emitServerEvent('offer:closed', { offerId: UUID(4002), requestId: UUID(600), reason: 'TAKEN' });
     });
     await waitFor(() => expect(screen.queryByTestId(`company-offer-${UUID(4002)}`)).toBeNull());
+  });
+
+  it('UX-W07: "İmtina et" can be undone for 5 s ("Geri qaytar"); the decline is sent only when the 5 s pass', async () => {
+    // a long offer window, so the fake clock moved by this test never expires the offer
+    const state = { offers: [companyOffer({ expiresAt: new Date(Date.now() + 600_000).toISOString() })] };
+    const world = installPro({
+      me: MANAGER_ME,
+      profile: null,
+      managedCompanies: MANAGED,
+      routes: managerRoutes(state, [on('POST', `/company/${CID}/offers/${UUID(4001)}/decline`, () => ok({ ok: true }))]),
+    });
+    const declines = () => world.calls.filter((c) => c.method === 'POST' && c.path === `/company/${CID}/offers/${UUID(4001)}/decline`);
+    await renderRouter(APP_DIR, { initialUrl: '/' });
+    await waitFor(() => expect(screen.getByTestId(`company-offer-${UUID(4001)}`)).toBeTruthy());
+    expect(screen.getByText('İmtina etdikdən sonra 5 saniyə ərzində geri qaytarmaq olar')).toBeTruthy();
+
+    // decline: the card is replaced by the undo row, nothing is sent yet
+    await fireEvent.press(screen.getByTestId(`company-offer-decline-${UUID(4001)}`));
+    expect(screen.queryByTestId(`company-offer-${UUID(4001)}`)).toBeNull();
+    expect(screen.getByText('Sifariş #2851: imtina edildi')).toBeTruthy();
+    expect(screen.getByTestId(`company-offer-undo-${UUID(4001)}`)).toBeTruthy();
+    await settle(DECLINE_UNDO_MS - 1_000);
+    expect(declines()).toHaveLength(0);
+
+    // "Geri qaytar" restores the offer; the timer is cancelled, so nothing is sent even after the window
+    await fireEvent.press(screen.getByTestId(`company-offer-undo-${UUID(4001)}`));
+    expect(screen.getByTestId(`company-offer-${UUID(4001)}`)).toBeTruthy();
+    expect(screen.queryByTestId(`company-offer-undo-${UUID(4001)}`)).toBeNull();
+    await settle(DECLINE_UNDO_MS + 1_000);
+    expect(declines()).toHaveLength(0);
+    expect(screen.getByTestId(`company-offer-${UUID(4001)}`)).toBeTruthy(); // the 5 s polls keep it
+
+    // declining again and letting the 5 s pass sends exactly one decline and drops the undo row
+    await fireEvent.press(screen.getByTestId(`company-offer-decline-${UUID(4001)}`));
+    await settle(DECLINE_UNDO_MS - 100);
+    expect(declines()).toHaveLength(0);
+    await settle(200);
+    await waitFor(() => expect(declines()).toHaveLength(1));
+    await waitFor(() => expect(screen.queryByTestId(`company-offer-undo-${UUID(4001)}`)).toBeNull());
+    expect(screen.queryByTestId(`company-offer-${UUID(4001)}`)).toBeNull();
+    // a later poll that still lists the offer does not bring the declined card back
+    await settle(COMPANY_OFFER_POLL_MS + 100);
+    expect(screen.queryByTestId(`company-offer-${UUID(4001)}`)).toBeNull();
+    expect(declines()).toHaveLength(1);
   });
 });
 
@@ -320,6 +379,8 @@ describe('manager screens', () => {
     await waitFor(() => expect(screen.getByTestId(`order-${JOB}`)).toBeTruthy());
     expect(screen.getByText('Şirkət sifarişləri')).toBeTruthy();
     expect(screen.getByText(/Usta: Rauf Hüseynov/)).toBeTruthy();
+    // a manager follows a worker's job: the status stays in the 3rd person (UX-P14 is for the handyman's own job)
+    expect(screen.getByText('Usta ünvana çatdı')).toBeTruthy();
     await fireEvent.press(screen.getByTestId(`order-${JOB}`));
     await waitFor(() => expect(r.getPathname()).toBe(`/company/${CID}/jobs/${JOB}`));
     await waitFor(() => expect(screen.getByTestId('job-worker')).toBeTruthy());

@@ -40,9 +40,13 @@ describe('payment (board 02 C1)', () => {
     expect(screen.getByTestId('pay-labor').props.children).toBe(nb('35,00 ₼'));
     expect(screen.getByTestId('pay-materials').props.children).toBe(nb('10,00 ₼'));
     expect(screen.getByTestId('pay-total').props.children).toBe(nb('45,00 ₼'));
-    expect(screen.getByText('Nağd — qapıda ödəmə')).toBeTruthy();
-    expect(screen.getByText('Kartla ödəmə')).toBeTruthy();
-    expect(screen.getByText('TezFiks Zəmanəti nədir?')).toBeTruthy();
+    // Board C1 / UX-C01: the options use the same wording as the request form ("nağd ustaya və ya kartla TezFiks vasitəsilə").
+    expect(screen.getByText('Nağd — ustaya')).toBeTruthy();
+    expect(screen.getByText('İş bitəndə birbaşa ustaya ödəyirsiniz')).toBeTruthy();
+    expect(screen.getByText('Kartla — TezFiks vasitəsilə')).toBeTruthy();
+    expect(screen.getByText('Təhlükəsiz ödəniş · TezFiks Zəmanəti daxildir')).toBeTruthy();
+    // Copy change (board 02 C1): the black card is titled "TezFiks Zəmanəti".
+    expect(screen.getByText('TezFiks Zəmanəti')).toBeTruthy();
     expect(screen.getByText('45,00 ₼ ödə')).toBeTruthy();
     // Cash hides the guarantee explainer (no guarantee for cash jobs).
     await fireEvent.press(screen.getByTestId('pay-method-CASH'));
@@ -214,11 +218,22 @@ describe('tip and rating', () => {
     // UX-C17 (design v2): no tip is preselected.
     expect(screen.getByText('Ustaya bəxşiş ver')).toBeTruthy();
     expect(screen.getByTestId('tip-amount-preset-500').props.accessibilityState.selected).toBe(false);
+    // UX-C18 (board C2): "Cəmi ödənildi" with the job fee / tip breakdown.
+    expect(within(screen.getByTestId('tip-work')).getByText('İş haqqı')).toBeTruthy();
+    expect(within(screen.getByTestId('tip-work')).getByText(nb('45,00 ₼'))).toBeTruthy();
+    expect(within(screen.getByTestId('tip-line')).getByText('—')).toBeTruthy();
+    expect(within(screen.getByTestId('tip-total')).getByText('Cəmi ödənildi')).toBeTruthy();
+    expect(within(screen.getByTestId('tip-total')).getByText(nb('45,00 ₼'))).toBeTruthy();
+    // Design change (board 02 C2): the free amount opens from the "Digər" chip after 2 ₼ / 5 ₼ / 10 ₼.
+    expect(screen.queryByTestId('tip-amount-custom')).toBeNull();
+    expect(within(screen.getByTestId('tip-amount-other')).getByText('Digər')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('tip-amount-other'));
     await fireEvent.changeText(screen.getByTestId('tip-amount-custom'), '0,5');
     await fireEvent.press(screen.getByTestId('tip-send'));
     expect(screen.getByText('Minimum məbləğ 1 ₼-dir')).toBeTruthy();
     expect(api.find('POST', `/assignments/${IDS.assignment}/tip`)).toHaveLength(0);
     await fireEvent.changeText(screen.getByTestId('tip-amount-custom'), '7');
+    expect(within(screen.getByTestId('tip-total')).getByText(nb('52,00 ₼'))).toBeTruthy();
     await fireEvent.press(screen.getByTestId('tip-send'));
     await waitFor(() => expect(r.getPathname()).toBe(`${BASE}/rate`));
     expect(api.find('POST', `/assignments/${IDS.assignment}/tip`)[0].body).toEqual({ amount: 700, returnUrl: 'tezfiks://payment' });
@@ -245,7 +260,8 @@ describe('tip and rating', () => {
     const r = await renderRouter(APP_DIR, { initialUrl: `${BASE}/rate` });
     await waitFor(() => expect(screen.getByTestId('rate-form')).toBeTruthy());
     expect(screen.getByText('İş tamamlandı!')).toBeTruthy();
-    await waitFor(() => expect(screen.getByTestId('rate-form-subtitle').props.children).toBe('Elvin M. • Santexnik • Sifariş #1042'));
+    // Copy change (board 02 C2): "Elvin M. · Santexnik · Sifariş #2847" (middle dots).
+    await waitFor(() => expect(screen.getByTestId('rate-form-subtitle').props.children).toBe('Elvin M. · Santexnik · Sifariş #1042'));
     await fireEvent.press(screen.getByTestId('rate-form-submit'));
     expect(screen.getByText('Ulduz sayını seçin')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('rate-form-stars-5'));

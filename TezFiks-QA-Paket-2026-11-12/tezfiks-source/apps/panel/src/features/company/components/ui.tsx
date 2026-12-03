@@ -46,31 +46,43 @@ export function Avatar({
 export type WorkerPillState = 'free' | 'busy' | 'offline' | 'noTrade';
 
 const PILL: Record<WorkerPillState, string> = {
-  free: 'bg-primary/10 text-primary-strong',
-  busy: 'bg-amber-100 text-amber-800',
-  offline: 'bg-muted text-muted-foreground',
-  noTrade: 'bg-danger/10 text-danger',
+  free: 'bg-track text-foreground',
+  busy: 'bg-primary text-primary-foreground',
+  offline: 'bg-primary-soft text-muted-foreground',
+  noTrade: 'bg-danger-soft text-danger',
 };
 
-/** "Boşdur" / "Sifarişdədir" / "Oflayn" pill (board 04). */
+const DOT: Record<WorkerPillState, string> = {
+  free: 'bg-foreground',
+  busy: 'bg-primary-foreground',
+  offline: 'bg-muted-foreground/50',
+  noTrade: 'bg-danger',
+};
+
+/** "Boşdur" / "Sifarişdədir" / "Oflayn" pill with a status dot (App UI.02 W4, UX-W18). */
 export function WorkerPill({ state, className }: { state: WorkerPillState; className?: string }) {
   const t = useTranslations('panel.company.workerState');
   return (
     <span
       data-state={state}
-      className={cn('inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap', PILL[state], className)}
+      className={cn(
+        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap',
+        PILL[state],
+        className,
+      )}
     >
+      <span className={cn('size-1.5 shrink-0 rounded-full', DOT[state])} aria-hidden />
       {t(state)}
     </span>
   );
 }
 
-/** Small amber warning line. */
+/** Small note box: grey for warnings and info (monochrome brand), red-soft only for errors. */
 export function Note({ children, tone = 'warning', className }: { children: ReactNode; tone?: 'warning' | 'info' | 'danger'; className?: string }) {
   const tones = {
-    warning: 'border-amber-200 bg-amber-50 text-amber-900',
+    warning: 'border-border bg-muted text-foreground',
     info: 'border-border bg-muted text-foreground',
-    danger: 'border-danger/30 bg-danger/8 text-danger',
+    danger: 'border-danger/30 bg-danger-soft text-danger',
   };
-  return <p className={cn('rounded-md border px-3 py-2 text-sm', tones[tone], className)}>{children}</p>;
+  return <p className={cn('rounded-xl border px-3 py-2 text-sm', tones[tone], className)}>{children}</p>;
 }

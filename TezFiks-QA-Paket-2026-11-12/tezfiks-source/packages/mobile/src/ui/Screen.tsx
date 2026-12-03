@@ -60,7 +60,7 @@ export function Screen({
             contentContainerStyle={[styles.grow, inner]}
             keyboardShouldPersistTaps="handled"
             refreshControl={
-              onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={colors.primary} /> : undefined
+              onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={colors.primary} colors={[colors.primary]} /> : undefined
             }
           >
             {children}
@@ -76,7 +76,8 @@ export function Screen({
 
 export interface HeaderProps {
   title?: string;
-  subtitle?: string;
+  /** Muted line under the title; may hold nested text (A2 shows the phone number in bold). */
+  subtitle?: ReactNode;
   onBack?: () => void;
   /** Accessibility label of the back arrow (default: common actions.back). */
   backLabel?: string;
@@ -137,7 +138,15 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   grow: { flexGrow: 1 },
   padded: { paddingHorizontal: spacing.xl, paddingTop: spacing.md },
-  footer: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xl, paddingTop: spacing.md, backgroundColor: colors.surface },
+  // White bar with a hairline top border, like every pinned action bar on the App UI.02 boards (A2, B3, C1, U-B3).
+  footer: {
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.xl,
+    paddingTop: spacing.md,
+    backgroundColor: colors.surface,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
   header: { marginBottom: spacing.lg },
   headerRow: { flexDirection: 'row', alignItems: 'center', minHeight: 48 },
   back: { width: 48, height: 48, marginLeft: -spacing.md, alignItems: 'center', justifyContent: 'center' },

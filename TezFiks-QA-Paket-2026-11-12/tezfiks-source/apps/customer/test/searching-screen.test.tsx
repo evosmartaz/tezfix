@@ -15,9 +15,13 @@ describe('searching screen (board 02 B4)', () => {
     signedInCustomer({ extra: [on('GET', '/requests/:id', () => ok(detail({ search: { ...detail().search!, cells: [center] } })))] });
     await renderRouter(APP_DIR, { initialUrl: URL });
     await waitFor(() => expect(screen.getByTestId('searching-screen')).toBeTruthy());
-    expect(screen.getByText('Yaxınlıqdakı ustalar axtarılır...')).toBeTruthy();
+    // Copy change (board 02 B4): "Yaxınlıqdakı ... axtarılır" and "Orta gözləmə 1–3 dəqiqə.", plus the radius chips.
+    expect(screen.getByText('Yaxınlıqdakı ustalar axtarılır')).toBeTruthy();
     await waitFor(() => expect(screen.getByTestId(`hex-${center}`)).toBeTruthy());
-    expect(screen.getByText('Sifarişiniz 1,2 km radiusdakı ustalara göndərildi. Orta gözləmə müddəti: 1-3 dəqiqə')).toBeTruthy();
+    expect(screen.getByText('Sifarişiniz 1,2 km radiusdakı ustalara göndərildi. Orta gözləmə 1–3 dəqiqə.')).toBeTruthy();
+    expect(within(screen.getByTestId('searching-radius-active')).getByText('1,2 km')).toBeTruthy();
+    expect(screen.getByText('Usta qəbul edənə qədər ləğv pulsuzdur')).toBeTruthy();
+    expect(within(screen.getByTestId('searching-cancel')).getByText('Axtarışı dayandır')).toBeTruthy();
 
     const ring1 = gridRing(center, 1);
     await serverEmit('request:search', {
@@ -31,7 +35,8 @@ describe('searching screen (board 02 B4)', () => {
       offersSent: 4,
     });
     for (const c of ring1) expect(screen.getByTestId(`hex-${c}`)).toBeTruthy();
-    expect(screen.getByText('Sifarişiniz 2,9 km radiusdakı ustalara göndərildi. Orta gözləmə müddəti: 1-3 dəqiqə')).toBeTruthy();
+    expect(screen.getByText('Sifarişiniz 2,9 km radiusdakı ustalara göndərildi. Orta gözləmə 1–3 dəqiqə.')).toBeTruthy();
+    expect(within(screen.getByTestId('searching-radius-active')).getByText('2,9 km')).toBeTruthy();
 
     // Events for other requests are ignored.
     const other = gridRing(center, 3)[0];

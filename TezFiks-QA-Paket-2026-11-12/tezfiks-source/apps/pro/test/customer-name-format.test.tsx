@@ -32,7 +32,7 @@ describe('customer short name', () => {
           <OfferModal offer={offer({ customer: { ...offer().customer, lastInitial } })} waiting={0} accepting={false} onAccept={() => undefined} onDecline={() => undefined} />
         </SafeAreaProvider>,
       );
-      expect(screen.getByTestId('offer-customer').props.children).toBe('Nizami T. • ★ 4.8');
+      expect(screen.getByTestId('offer-customer').props.children).toBe('Nizami T. · ★ 4.8'); // board U-B2 separator "·"
       await view.unmount();
     }
   });

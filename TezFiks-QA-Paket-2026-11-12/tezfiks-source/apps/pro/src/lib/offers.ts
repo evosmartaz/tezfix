@@ -137,6 +137,20 @@ export function offerWindowSec(offer: OfferView): number {
   return Math.max(1, Math.round((ms(offer.expiresAt) - ms(offer.sentAt)) / 1000));
 }
 
+/**
+ * "Nərimanov · Atatürk pr. 45" (UX-P06): district first, then the street with the building number. The offer never
+ * carries flat details (spec 4.4); `area` is "<street building>, <district>" from the server, so the street part is
+ * taken from it. Falls back to `area` when the district is unknown.
+ */
+export function offerAddressLine(address: Pick<OfferView['address'], 'district' | 'street' | 'area'>): string {
+  const district = address.district?.trim() || null;
+  if (!district) return address.area;
+  const suffix = `, ${district}`;
+  const streetPart = address.area.endsWith(suffix) ? address.area.slice(0, -suffix.length).trim() : address.street?.trim() || '';
+  if (!streetPart) return address.area === district ? district : address.area;
+  return `${district} · ${streetPart}`;
+}
+
 /** "2,4 km • ~12 dəq" parts: distance in km with one decimal, ETA minutes rounded up. */
 export function distanceKm(distanceM: number | null): number | null {
   if (distanceM === null || !Number.isFinite(distanceM)) return null;

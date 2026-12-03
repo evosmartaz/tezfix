@@ -58,7 +58,8 @@ const TONES: { [F in StatusFamily]: Record<StatusOf<F>, StatusTone> } = {
   requestStatus: {
     SEARCHING: 'warning',
     ASSIGNED: 'info',
-    IN_PROGRESS: 'progress',
+    // W1: "İcradadır" is a grey pill; black is kept for the handyman moving to the address (assignment EN_ROUTE).
+    IN_PROGRESS: 'info',
     COMPLETED: 'success',
     CANCELLED: 'danger',
     EXPIRED: 'neutral',
@@ -142,12 +143,15 @@ export function statusPresentation<F extends StatusFamily>(
   };
 }
 
-/** Tailwind classes per tone (board 05 palette: primary #2F5BFF, accent #F59E0B, danger #C83746). */
+/**
+ * Tailwind classes per tone. App UI.02 (W1 "Son sifarişlər") is monochrome: Tamamlandı / İcradadır grey, Usta yolda
+ * black (a job moving right now), Usta axtarılır light grey and muted, Ləğv edildi red-soft with red text.
+ */
 export const TONE_CLASSES: Record<StatusTone, string> = {
-  success: 'bg-primary/10 text-primary-strong ring-primary/25',
-  warning: 'bg-accent/12 text-accent-strong ring-accent/30',
-  danger: 'bg-danger/10 text-danger ring-danger/25',
-  info: 'bg-info/10 text-info ring-info/25',
-  progress: 'bg-ink/8 text-ink ring-ink/20',
-  neutral: 'bg-muted text-muted-foreground ring-border',
+  success: 'bg-track text-foreground ring-transparent',
+  warning: 'bg-primary-soft text-muted-foreground ring-border',
+  danger: 'bg-danger-soft text-danger ring-transparent',
+  info: 'bg-track text-foreground ring-transparent',
+  progress: 'bg-primary text-primary-foreground ring-transparent',
+  neutral: 'bg-primary-soft text-muted-foreground ring-transparent',
 };

@@ -44,10 +44,13 @@ describe('tracking (board 02 B5)', () => {
     expect(screen.getByText('Usta yola çıxıb — sifarişiniz qəbul edildi')).toBeTruthy();
     expect(screen.getByTestId('Polyline')).toBeTruthy();
     await waitFor(() => expect(screen.getAllByTestId('Marker')).toHaveLength(2));
+    // App UI.02 B5: the ETA also rides next to the handyman's marker as a black "~12 dəq" pill.
+    expect(within(screen.getByTestId('map-pin-label')).getByText('~12 dəq')).toBeTruthy();
     expect(within(screen.getByTestId('tracking-provider')).getByText('Elvin Məmmədov')).toBeTruthy();
 
     await serverEmit('assignment:location', { assignmentId: IDS.assignment, lat: 40.415, lng: 49.872, heading: 210, at: new Date(Date.now() + 1000).toISOString(), etaSec: 250, distanceM: 900 });
     await waitFor(() => expect(within(screen.getByTestId('tracking-eta')).getByText('5 dəq məsafədə')).toBeTruthy());
+    expect(within(screen.getByTestId('map-pin-label')).getByText('~5 dəq')).toBeTruthy();
     // Pings for other assignments are ignored.
     await serverEmit('assignment:location', { assignmentId: M3.assignment2, lat: 40.5, lng: 49.9, heading: null, at: new Date(Date.now() + 2000).toISOString(), etaSec: 30, distanceM: 10 });
     await flush(50);
@@ -59,7 +62,8 @@ describe('tracking (board 02 B5)', () => {
     const { state } = setup(enRoute());
     await renderRouter(APP_DIR, { initialUrl: URL });
     await waitFor(() => expect(screen.getByTestId('tracking-call')).toBeTruthy());
-    expect(screen.getByText('Zəng bağlıdır')).toBeTruthy();
+    // Copy change (board 02 B5): the locked call button says when it unlocks (contactUnlockEtaSec = 300 s).
+    expect(screen.getByText('Zəng · 5 dəq qalanda')).toBeTruthy();
     expect(screen.getByTestId('tracking-call')).toBeDisabled();
     expect(screen.getByTestId('tracking-chat')).toBeDisabled();
     expect(screen.getByTestId('tracking-locked-hint')).toBeTruthy();
@@ -117,7 +121,9 @@ describe('tracking (board 02 B5)', () => {
     setup(assignment({ freeCancelUntil: until, acceptedAt: new Date(Date.now() - 180_000).toISOString() }));
     await renderRouter(APP_DIR, { initialUrl: URL });
     await waitFor(() => expect(screen.getByTestId('tracking-free-cancel')).toBeTruthy());
-    expect(screen.getByText('Pulsuz ləğv üçün qalan vaxt')).toBeTruthy();
+    // Copy change (board 02 B5): "Pulsuz ləğv: 1:59 qalıb" + "Sonra ləğv etsəniz 15 ₼ tutulur".
+    expect(screen.getByText(/^Pulsuz ləğv: \d+:\d\d qalıb$/)).toBeTruthy();
+    expect(screen.getByTestId('tracking-free-after').props.children).toMatch(/^Sonra ləğv etsəniz 15\s₼ tutulur$/);
     await fireEvent.press(screen.getByTestId('tracking-cancel'));
     expect(screen.getByTestId('tracking-cancel-sheet-message').props.children).toBe('Ləğv pulsuzdur.');
   });
@@ -307,7 +313,8 @@ describe('tracking (board 02 B5)', () => {
     secureStore().set('tf.language', 'en');
     await renderRouter(APP_DIR, { initialUrl: URL });
     await waitFor(() => expect(screen.getByText('12 min away')).toBeTruthy());
-    expect(screen.getByText('Call locked')).toBeTruthy();
+    // Copy change (board 02 B5): "Zəng · 5 dəq qalanda" in English.
+    expect(screen.getByText('Call · when 5 min away')).toBeTruthy();
     expect(screen.getByText('Order tracking')).toBeTruthy();
   });
 });

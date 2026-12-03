@@ -1,15 +1,31 @@
 import React, { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { api, shortName } from '@tezfiks/shared';
-import { Banner, Button, ErrorState, Header, LoadingState, Screen, errorCodeOf, useApi, useT, useToast } from '@tezfiks/mobile';
+import { api, formatMoney, shortName } from '@tezfiks/shared';
+import {
+  AppText,
+  Banner,
+  Button,
+  Card,
+  ErrorState,
+  Header,
+  LoadingState,
+  Screen,
+  colors,
+  errorCodeOf,
+  spacing,
+  useApi,
+  useT,
+  useToast,
+} from '@tezfiks/mobile';
 import { RatingForm } from '../../../components/RatingForm';
 import { qk, useAssignment, useRequest } from '../../../data/queries';
 import { requestErrorInfo } from '../../../lib/requestErrors';
 
 /** Board 02 C2: rate the handyman once after completion (POST /assignments/:id/rating). */
 export default function RateRoute() {
-  const { t } = useT();
+  const { t, locale } = useT();
   const client = useApi();
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -60,7 +76,17 @@ export default function RateRoute() {
     req.data ? t('rate.order', { number: req.data.number }) : null,
   ]
     .filter(Boolean)
-    .join(' • ');
+    .join(' · ');
+
+  // Board C2: what was paid — job fee, tip (or "—") and the total.
+  const paid = a.price ? (
+    <Card style={styles.summary} testID="rate-paid">
+      <PaidLine label={t('tip.workFee')} value={formatMoney(a.price.total, locale)} />
+      <PaidLine label={t('tip.tipLine')} value={a.tipAmount ? formatMoney(a.tipAmount, locale) : '—'} />
+      <View style={styles.divider} />
+      <PaidLine label={t('tip.total')} value={formatMoney(a.price.total + (a.tipAmount ?? 0), locale)} strong />
+    </Card>
+  ) : null;
 
   return (
     <Screen scroll edges={['top', 'bottom']} testID="rate-screen">
@@ -71,9 +97,28 @@ export default function RateRoute() {
           <Button title={t('pay.toJob')} onPress={done} testID="rate-back" />
         </>
       ) : (
-        <RatingForm title={t('rate.done')} subtitle={subtitle} heading={t('rate.title')} submitting={busy} error={error} onSubmit={(r) => void submit(r)} testID="rate-form" />
+        <RatingForm title={t('rate.done')} subtitle={subtitle} heading={t('rate.title')} submitting={busy} error={error} onSubmit={(r) => void submit(r)} testID="rate-form">
+          {paid}
+        </RatingForm>
       )}
       <Button variant="ghost" title={t('rate.later')} onPress={() => router.dismissTo('/orders' as never)} testID="rate-later" />
     </Screen>
   );
 }
+
+function PaidLine({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+  return (
+    <View style={styles.row}>
+      <AppText variant={strong ? 'bodyStrong' : 'body'} color={strong ? 'text' : 'textMuted'}>
+        {label}
+      </AppText>
+      <AppText variant="bodyStrong">{value}</AppText>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  summary: { marginBottom: spacing.md },
+  divider: { height: 1, backgroundColor: colors.border, marginVertical: spacing.xs },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: spacing.xs },
+});

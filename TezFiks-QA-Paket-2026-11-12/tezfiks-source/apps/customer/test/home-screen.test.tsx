@@ -1,5 +1,7 @@
-import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import path from 'node:path';
+import { StyleSheet } from 'react-native';
+import { typography } from '@tezfiks/mobile';
 import { IDS, account, assignment, detail, summary } from './fixtures';
 import { ok, on, resetApp, signedInCustomer } from './screen-helpers';
 
@@ -31,6 +33,22 @@ describe('customer home (board 02 B1/B2)', () => {
     expect(screen.getAllByText('icon:tools').length).toBeGreaterThan(0);
     const reverse = api.find('GET', '/geo/reverse')[0];
     expect(reverse.query).toEqual({ lat: '40.4093', lng: '49.8671' });
+  });
+
+  it('UX-C09 / UX-C10 / B1: a 48 dp bell whose "9+" badge grows with its text, and equal-height category tiles', async () => {
+    signedInCustomer({ extra: [on('GET', '/notifications/unread-count', () => ok({ count: 12 }))] });
+    await renderRouter(APP_DIR, { initialUrl: '/' });
+    await waitFor(() => expect(within(screen.getByTestId('home-bell-badge')).getByText('9+')).toBeTruthy());
+    expect(StyleSheet.flatten(screen.getByTestId('home-bell').props.style)).toMatchObject({ width: 48, height: 48 });
+    const badge = StyleSheet.flatten(screen.getByTestId('home-bell-badge').props.style);
+    expect(badge.height).toBeUndefined();
+    expect(badge.minHeight).toBeGreaterThanOrEqual(18);
+    // "kartlar eyni hündürlükdə": every tile name reserves two lines, wrapped or not.
+    await waitFor(() => expect(screen.getByTestId('category-tile-plumbing')).toBeTruthy());
+    const names = screen.getAllByTestId(/^category-tile-.+-name$/);
+    expect(names.length).toBeGreaterThan(1);
+    const heights = new Set(names.map((n) => StyleSheet.flatten(n.props.style).minHeight));
+    expect([...heights]).toEqual([typography.bodyStrong.lineHeight * 2]);
   });
 
   it('the Avto ustaları toggle shows the auto services and the on-site hint', async () => {
@@ -153,8 +171,10 @@ describe('customer home (board 02 B1/B2)', () => {
     await fireEvent.press(screen.getByTestId('home-search'));
     await waitFor(() => expect(screen.getByTestId('categories-screen')).toBeTruthy());
     expect(r.getPathname()).toBe('/categories');
-    await waitFor(() => expect(screen.getByText('Ev sistemləri')).toBeTruthy());
-    expect(screen.getByText('Tamamlama və dizayn')).toBeTruthy();
+    // Design change (board 02 B2): group headers are muted uppercase captions (Azerbaijani i → İ); screen readers get the name.
+    await waitFor(() => expect(screen.getByText('EV SİSTEMLƏRİ')).toBeTruthy());
+    expect(screen.getByText('TAMAMLAMA VƏ DİZAYN')).toBeTruthy();
+    expect(screen.getByLabelText('Ev sistemləri')).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId('category-search'), 'QAPI');
     expect(screen.getByTestId('category-tile-doors-locks')).toBeTruthy();
     expect(screen.queryByTestId('category-tile-plumbing')).toBeNull();

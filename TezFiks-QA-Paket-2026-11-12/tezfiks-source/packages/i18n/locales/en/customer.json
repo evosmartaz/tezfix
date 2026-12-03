@@ -7,7 +7,7 @@
     "otpSubtitle": "Enter the 6-digit code sent via WhatsApp to {{phone}}",
     "verify": "Verify",
     "resend": "Resend code",
-    "resendIn": "Resend code ({{time}})",
+    "resendIn": "Resend code · {{time}}",
     "codeSent": "A new code has been sent",
     "changeNumber": "Change number",
     "devCodeHint": "Test mode: your code is {{code}}",
@@ -24,7 +24,10 @@
     "lead": "Verified handymen for home and car — at your door in minutes.",
     "feature1": "Handymen with verified documents",
     "feature2": "Average wait 1–3 minutes",
-    "feature3": "Cash or card — card payments carry the TezFiks Guarantee"
+    "feature3": "Cash or card — card payments carry the TezFiks Guarantee",
+    "termsWithLinks": "By continuing you accept the {{terms}} and the {{privacy}}",
+    "termsLink": "terms of use",
+    "privacyLink": "privacy policy"
   },
   "tabs": {
     "home": "Home",
@@ -47,16 +50,17 @@
     "activeRequest": "Active order {{number}}",
     "debtTitle": "Your balance is in debt",
     "debtMessage": "Debt: {{amount}}. Top up to place a new order",
-    "business": "Business order",
-    "businessHint": "Get quotes from handymen and companies for corporate work",
-    "allShort": "All ({{count}})"
+    "business": "Business order (B2B)",
+    "businessHint": "Get a quote for offices and sites",
+    "allShort": "All ({{count}})",
+    "carLocation": "Car location: {{place}}"
   },
   "placeholder": {
     "comingSoon": "This section is coming soon"
   },
   "onboarding": {
     "accountTypeTitle": "Choose an account type",
-    "accountTypeSubtitle": "How will you place orders?"
+    "accountTypeSubtitle": "You can change it later in your profile"
   },
   "account": {
     "individualHint": "Personal orders for home and car",
@@ -85,6 +89,7 @@
   },
   "request": {
     "title": "New order",
+    "titleWith": "Order — {{name}}",
     "service": "Service",
     "chooseService": "Choose a service",
     "change": "Change",
@@ -109,6 +114,7 @@
       "descriptionTooLong": "The description is too long",
       "tooManyPhotos": "Too many photos",
       "addressRequired": "Choose the address on the map",
+      "addressConfirm": "Confirm the address: enter the street and building",
       "addressTooLong": "An address field is too long",
       "scheduleRequired": "Choose a date and time",
       "scheduleTooSoon": "The chosen time is too soon",
@@ -125,7 +131,7 @@
   },
   "address": {
     "title": "Address",
-    "subtitle": "Move the map to place the pin exactly",
+    "subtitle": "Move the map, tap the spot you need or search for the address",
     "choose": "Choose the address",
     "locating": "Finding the address...",
     "useMyLocation": "My location",
@@ -141,7 +147,27 @@
     "entranceShort": "entrance {{value}}",
     "floorShort": "floor {{value}}",
     "apartmentShort": "flat {{value}}",
-    "labelRequired": "Give the address a name to save it (for example: Home)"
+    "labelRequired": "Give the address a name to save it (for example: Home)",
+    "confirmTitle": "Confirm the address",
+    "streetNotFound": "No street address found",
+    "streetNotFoundInfo": "No street address was found. The point picked on the map is shown — type the address and confirm it so the handyman arrives at the right place.",
+    "streetLabel": "Street and building",
+    "streetPlaceholder": "E.g. Ataturk ave. 45",
+    "streetRequired": "Enter the street and building",
+    "unitLabel": "Flat / floor",
+    "optional": "optional",
+    "apartmentPlaceholder": "Flat, e.g. 12",
+    "floorPlaceholder": "Floor, e.g. 4",
+    "pinPoint": "Point picked on the map: {{coords}}",
+    "searchOpen": "Search for the address",
+    "searchPlaceholder": "Street, building or place",
+    "searchClear": "Clear the search",
+    "searching": "Searching...",
+    "searchEmpty": "Nothing found. Try other words or choose the address on the map.",
+    "searchUnavailable": "Address search is not available right now. Choose the address on the map.",
+    "searchFailed": "The search failed. Check the internet connection and try again.",
+    "placeFailed": "Could not open this address. Pick another one or choose the address on the map.",
+    "searchOnMap": "Choose on the map"
   },
   "photos": {
     "title": "Photos",
@@ -164,8 +190,11 @@
     "unsure": "We could not tell the service for sure. Pick one below"
   },
   "searching": {
-    "title": "Looking for handymen nearby...",
-    "reach": "Your order was sent to handymen within {{km}} km. Average wait: 1-3 minutes",
+    "title": "Looking for handymen nearby",
+    "reach": "Your order was sent to handymen within {{km}} km. Average wait 1–3 minutes.",
+    "radius": "Search radius",
+    "freeUntilAccept": "Cancelling is free until a handyman accepts",
+    "stop": "Stop searching",
     "endsIn": "Search ends in",
     "emergencyHeld": "The emergency fee ({{amount}}) is held on your balance",
     "cancel": "Cancel order",
@@ -210,9 +239,14 @@
     "cancelKind": "Cancellation",
     "kindFree": "Free cancellation",
     "kindLate": "Late cancellation (charged)",
-    "lateNote": "Cancelled after the free-cancel window. The charged amount is shown in your wallet history.",
     "findNew": "Find a new handyman",
-    "toHome": "Home"
+    "toHome": "Home",
+    "title": "Order {{number}}",
+    "cancelledByYou": "You cancelled the order",
+    "cancelReason": "Reason",
+    "penalty": "Penalty charged",
+    "penaltyCharged": "{{amount}} was charged to your balance",
+    "cancelNote": "You can cancel for free within {{min}} minutes after a handyman accepts. The order is closed and the handyman will not come."
   },
   "slotStatus": {
     "OPEN": "Searching",
@@ -235,6 +269,7 @@
   "tracking": {
     "title": "Order tracking",
     "etaAway": "{{minutes}} min away",
+    "etaPin": "~{{minutes}} min",
     "phase": {
       "accepted": "The handyman accepted your order and will set off soon",
       "enRoute": "The handyman is on the way — your order is accepted",
@@ -244,14 +279,14 @@
       "completed": "Job completed",
       "cancelled": "This handyman's job has ended"
     },
-    "callLocked": "Call locked",
+    "callWhenNear": "Call · when {{min}} min away",
     "lockedHint": "Safety rule: calls and messages open when the handyman is about 5 minutes away.",
     "phone": "Phone: {{phone}}",
     "otherHandymen": "Other handymen on this order",
     "steps": {
       "accepted": "Order accepted",
       "enRoute": "On the way",
-      "arrived": "Arrived",
+      "arrived": "Handyman arrived",
       "completed": "Job completed"
     },
     "pay": "See the price and pay",
@@ -263,7 +298,8 @@
     "tip": "Tip the handyman",
     "rate": "Rate",
     "guarantee": "Guarantee claim",
-    "freeCancel": "Free cancellation ends in",
+    "freeCancelLeft": "Free cancellation: {{time}} left",
+    "freeCancelAfter": "After that, cancelling costs {{amount}}",
     "cancel": "Cancel this handyman",
     "cancelTitle": "Cancel the handyman?",
     "cancelFree": "Cancelling is free.",
@@ -286,15 +322,15 @@
   },
   "pay": {
     "title": "Payment",
+    "job": "Job",
     "handyman": "Handyman",
     "agreed": "Agreed price",
     "methodTitle": "Choose how to pay",
-    "cash": "Cash — pay at the door",
+    "cash": "Cash — to the handyman",
     "cashHint": "You pay the handyman directly when the job is done",
-    "card": "Pay by card",
+    "card": "Card — through TezFiks",
     "cardHint": "Secure payment · TezFiks Guarantee included",
-    "guaranteeIncluded": "TezFiks Guarantee included",
-    "guaranteeTitle": "What is the TezFiks Guarantee?",
+    "guaranteeTitle": "TezFiks Guarantee",
     "guaranteeText": "If something is wrong with a job paid by card, TezFiks sends a handyman again on your request and resolves it under its own control.",
     "testCard": "Test mode: card 4242 4242 4242 4242 succeeds, 4000 0000 0000 0002 is declined",
     "payAmount": "Pay {{amount}}",
@@ -322,13 +358,15 @@
     "title": "Tip the handyman",
     "subtitle": "Payment successful. You can leave the handyman a tip if you like",
     "custom": "Other amount, ₼",
+    "optional": "Tip (optional)",
+    "other": "Other",
     "send": "Tip {{amount}}",
     "skip": "Skip",
     "thanks": "Thank you! The tip goes to the handyman",
     "notAvailable": "Tips are only possible for jobs paid by card",
     "workFee": "Work",
     "tipLine": "Tip",
-    "total": "Total"
+    "total": "Total paid"
   },
   "rate": {
     "done": "Job completed!",
@@ -381,7 +419,7 @@
     "topUpSuccess": "Balance topped up by {{amount}}",
     "history": "Transaction history",
     "empty": "No transactions yet",
-    "feeNote": "The balance covers emergency fees and cancellation penalties. The job itself is paid to the handyman.",
+    "feeNote": "The balance covers emergency fees and cancellation penalties. You pay for the job in cash to the handyman or by card through TezFiks.",
     "request": "Order {{number}}",
     "project": "Project {{number}}"
   },
@@ -403,6 +441,8 @@
   },
   "profile": {
     "editTitle": "Edit profile",
+    "personal": "Personal details",
+    "help": "Help & support",
     "removePhoto": "Remove photo",
     "nameTooLong": "The name is too long",
     "saved": "Profile updated",

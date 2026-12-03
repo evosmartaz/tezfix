@@ -114,8 +114,20 @@ export default function TipRoute() {
         </>
       ) : (
         <>
+          {/* Board C2: "Bəxşiş (istəyə bağlı)" card, chips 2 ₼ / 5 ₼ / 10 ₼ / Digər (none preselected, UX-C17). */}
           <Card style={styles.block}>
-            <AmountPicker presets={TIP_PRESETS} value={value} onChange={setValue} label={t('tip.custom')} error={error} testID="tip-amount" />
+            <AppText variant="h3" style={styles.cardTitle}>
+              {t('tip.optional')}
+            </AppText>
+            <AmountPicker
+              presets={TIP_PRESETS}
+              value={value}
+              onChange={setValue}
+              label={t('tip.custom')}
+              otherLabel={t('tip.other')}
+              error={error}
+              testID="tip-amount"
+            />
             {/* UX-C18: what was paid for the work, the tip and the sum. */}
             <View style={styles.divider} />
             {a.price ? <Line label={t('tip.workFee')} value={formatMoney(a.price.total, locale)} testID="tip-work" /> : null}
@@ -144,7 +156,7 @@ function Line({ label, value, strong, testID }: { label: string; value: string; 
       <AppText variant={strong ? 'bodyStrong' : 'body'} color={strong ? 'text' : 'textMuted'}>
         {label}
       </AppText>
-      <AppText variant="bodyStrong" color={strong ? 'primary' : 'text'}>
+      <AppText variant="bodyStrong" color="text">
         {value}
       </AppText>
     </View>
@@ -156,6 +168,7 @@ const styles = StyleSheet.create({
   line: { marginVertical: spacing.sm },
   gap: { height: spacing.sm },
   block: { marginBottom: spacing.lg },
+  cardTitle: { marginBottom: spacing.md },
   divider: { height: 1, backgroundColor: colors.border, marginVertical: spacing.sm },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: spacing.xs },
 });

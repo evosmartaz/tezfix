@@ -6,6 +6,6 @@ module.exports = {
   testTimeout: 30000,
   testMatch: ['<rootDir>/test/**/*.test.ts?(x)'],
   transformIgnorePatterns: [
-    'node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|react-native-maps|socket.io-client|engine.io-client|@socket.io/.*|standard-navigation|@tezfiks/.*)',
+    'node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@maplibre/.*|socket.io-client|engine.io-client|@socket.io/.*|standard-navigation|@tezfiks/.*)',
   ],
 };

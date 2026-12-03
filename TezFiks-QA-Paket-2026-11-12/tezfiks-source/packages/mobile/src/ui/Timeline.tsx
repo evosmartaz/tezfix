@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useT } from '../i18n';
 import { colors, radii, spacing } from '../theme/tokens';
 import { AppText } from './Text';
 
@@ -16,10 +17,11 @@ export interface TimelineStep {
 
 /**
  * Vertical status list (Sifariş qəbul edildi 14:02 → Usta yola çıxdı → Usta ünvana çatdı → İş tamamlandı).
- * Done steps get a filled check, the current step an outlined ring with its time in a blue pill, pending steps an
- * empty circle and muted text (UX-C06, UX-P13).
+ * Done steps get a filled check and their time, the current step an outlined ring with "İndi" (or its time) in a grey
+ * pill, pending steps an empty circle, muted text and "gözlənilir" (components board TimelineStep, UX-C06, UX-P13).
  */
 export function Timeline({ steps, testID = 'timeline' }: { steps: TimelineStep[]; testID?: string }) {
+  const { t } = useT();
   return (
     <View testID={testID}>
       {steps.map((step) => {
@@ -42,15 +44,15 @@ export function Timeline({ steps, testID = 'timeline' }: { steps: TimelineStep[]
             <AppText variant={pending ? 'body' : 'bodyStrong'} color={pending ? 'textMuted' : 'text'} style={styles.label}>
               {step.label}
             </AppText>
-            {step.state === 'current' && step.time ? (
+            {step.state === 'current' ? (
               <View style={styles.nowPill}>
                 <AppText variant="caption" color="primary">
-                  {step.time}
+                  {step.time ?? t('common:timeline.now')}
                 </AppText>
               </View>
             ) : (
               <AppText variant="small" color="textMuted">
-                {step.time ?? '—'}
+                {step.time ?? (pending ? t('common:timeline.pending') : '—')}
               </AppText>
             )}
           </View>

@@ -46,15 +46,16 @@ describe('pro home (board 03 B1)', () => {
     await renderRouter(APP_DIR, { initialUrl: '/' });
     await waitFor(() => expect(screen.getByTestId('home-approved')).toBeTruthy());
     expect(screen.getByText('Salam, Elvin')).toBeTruthy();
-    expect(screen.getByTestId('home-identity').props.children).toBe('Elvin M. • Santexnik');
     await waitFor(() => expect(screen.getByTestId('stat-jobs')).toBeTruthy());
     expect(screen.getByText('5')).toBeTruthy();
     expect(screen.getByText(/^120\s₼$/)).toBeTruthy();
-    expect(screen.getByText(/^-50\s₼$/)).toBeTruthy();
+    expect(screen.getByText(/^50\s₼$/)).toBeTruthy(); // board U-B0/U-B1 "Haqq" tile: "50 ₼", no minus sign
     expect(screen.getByText('OFLAYN')).toBeTruthy();
 
     await fireEvent.press(screen.getByTestId('online-toggle'));
     await waitFor(() => expect(screen.getByText('ONLAYN')).toBeTruthy());
+    // board U-B1: the map with the identity pill appears once online (U-B0 offline has no map)
+    expect(screen.getByTestId('home-identity').props.children).toBe('Elvin M. • Santexnik');
     const post = calls.find((c) => c.method === 'POST' && c.path === '/pro/online');
     expect(post?.body).toEqual({ online: true, location: { lat: 40.4093, lng: 49.8671 } });
     expect(Location.startLocationUpdatesAsync).toHaveBeenCalledWith(
@@ -79,6 +80,18 @@ describe('pro home (board 03 B1)', () => {
       { online: false },
     ]);
     expect(trackingMode()).toBe('none');
+  });
+
+  it('UX-P17: the map pill names the first trade and counts the others', async () => {
+    const trade = (n: number, name: string) => ({ id: UUID(800 + n), slug: `t${n}`, name, icon: null, vertical: 'HOME' as const });
+    setup({ profile: proProfile({ trades: [trade(1, 'Santexnik'), trade(2, 'Kombi / istilik'), trade(3, 'Kondisioner')] }) });
+    await renderRouter(APP_DIR, { initialUrl: '/' });
+    await waitFor(() => expect(screen.getByTestId('home-approved')).toBeTruthy());
+    expect(screen.getByText('Kondisioner')).toBeTruthy(); // every trade is listed as a chip above
+    // board U-B1: the map (and its pill) shows once online
+    await fireEvent.press(screen.getByTestId('online-toggle'));
+    await waitFor(() => expect(screen.getByTestId('home-identity')).toBeTruthy());
+    expect(screen.getByTestId('home-identity').props.children).toBe('Elvin M. • Santexnik +2');
   });
 
   it('does not go online without the location permission', async () => {
@@ -120,14 +133,23 @@ describe('incoming offer (board 03 B2)', () => {
     await fireEvent.press(screen.getByTestId('online-toggle'));
     await waitFor(() => expect(screen.getByTestId('offer-modal')).toBeTruthy());
 
-    expect(screen.getByText('Yeni sifariş!')).toBeTruthy();
-    expect(screen.getByTestId('offer-service').props.children).toBe('Santexnik — kran təmiri — Mətbəxdə kran damcılayır');
-    expect(screen.getByTestId('offer-address').props.children).toBe('Atatürk pr. 45, Nərimanov');
-    expect(screen.getByTestId('offer-distance').props.children).toBe('2,4 km • ~12 dəq');
-    expect(screen.getByTestId('offer-customer').props.children).toBe('Nizami T. • ★ 4.8');
+    // Board U-B2: "Yeni sifariş" title, category with the description under it, "district · street" (UX-P06), "·" separators
+    expect(screen.getByText('Yeni sifariş')).toBeTruthy();
+    expect(screen.getByTestId('offer-service').props.children).toBe('Santexnik — kran təmiri');
+    expect(screen.getByTestId('offer-service-sub').props.children).toBe('Mətbəxdə kran damcılayır');
+    expect(screen.getByTestId('offer-address').props.children).toBe('Nərimanov · Atatürk pr. 45');
+    expect(screen.getByTestId('offer-distance').props.children).toBe('2,4 km · ~12 dəq');
+    expect(screen.getByTestId('offer-customer').props.children).toBe('Nizami T. · ★ 4.8');
     expect(screen.getByText('TƏCİLİ')).toBeTruthy();
     expect(screen.getByText('Qəbul etdikdə balansınızdan 10 ₼ platforma haqqı rezerv edilir')).toBeTruthy(); // UX-P04/P15
-    expect(screen.getByText(/Qəbul üçün (29|30) saniyə/)).toBeTruthy();
+    // UX-P05: the platform never prices work; the box says the price is agreed on site
+    expect(screen.getByText('Qiymət yerində razılaşdırılır')).toBeTruthy();
+    expect(screen.queryByText(/orta iş/)).toBeNull();
+    // the red pill reads "0:30"; screen readers still hear "Qəbul üçün 30 saniyə"
+    expect(screen.getByTestId('offer-countdown-text').props.children).toMatch(/^0:(29|30)$/);
+    expect(screen.getByLabelText(/Qəbul üçün (29|30) saniyə/)).toBeTruthy();
+    expect(screen.getByTestId('offer-countdown').props.accessibilityLiveRegion).toBe('polite'); // UX-P18
+    expect(screen.getByText('Qəbul et')).toBeTruthy(); // UX-P18: no "✓" in the label
     expect(Vibration.vibrate).toHaveBeenCalledTimes(1);
     expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledWith(
       expect.objectContaining({ trigger: { channelId: 'offers_v1' } }),

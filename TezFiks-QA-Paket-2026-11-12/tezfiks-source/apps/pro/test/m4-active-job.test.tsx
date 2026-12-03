@@ -1,8 +1,9 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { router } from 'expo-router';
 import path from 'node:path';
-import { Linking, Share } from 'react-native';
+import { Linking, Share, StyleSheet, type ViewStyle } from 'react-native';
 import * as Location from 'expo-location';
+import { colors } from '@tezfiks/mobile';
 import type { ProAssignment } from '@tezfiks/shared';
 import { header, resetApp, clientEmits, emitServerEvent, UUID } from './pro-helpers';
 import { assignment, proProfile } from './fixtures';
@@ -42,16 +43,20 @@ describe('active job (board 03 B3) — solo handyman', () => {
     await renderRouter(APP_DIR, { initialUrl: `/job/${JOB}` });
     await waitFor(() => expect(screen.getByTestId('job-full')).toBeTruthy());
 
-    expect(screen.getByText('Aktiv sifariş #2847')).toBeTruthy();
+    expect(screen.getByText('Sifariş #2847')).toBeTruthy(); // board U-B3 header: "Sifariş #2847" + status pill
     expect(screen.getByTestId('job-timeline-accepted').props.accessibilityState).toEqual({ checked: true });
     expect(screen.getByTestId('job-timeline-enRoute').props.accessibilityState).toEqual({ checked: false });
-    expect(screen.getAllByText('Sifariş qəbul edildi').length).toBe(2); // status badge + timeline step
+    // UX-P14: the handyman's own job speaks in the 1st person (board U-B3)
+    expect(screen.getByText('Qəbul etdim')).toBeTruthy(); // status badge
+    expect(screen.getByText('Sifarişi qəbul etdim')).toBeTruthy(); // timeline step
+    expect(screen.getByText('İşi tamamladım')).toBeTruthy(); // timeline step
     expect(screen.getAllByText('Yola çıxdım').length).toBe(2); // timeline step + button
     expect(screen.getByTestId('job-customer-name').props.children).toBe('Nizami T.');
     expect(screen.getByTestId('job-customer-sub').props.children).toBe('★ 4.8');
     expect(screen.getByTestId('job-contact-locked')).toBeTruthy();
     expect(screen.queryByTestId('job-call')).toBeNull();
-    expect(screen.getByTestId('job-address').props.children).toBe('Atatürk pr. 45, Nərimanov');
+    // UX-P06: the same "district · street" line as the offer, then the flat details
+    expect(screen.getByTestId('job-address').props.children).toBe('Nərimanov · Atatürk pr. 45');
     expect(screen.getByTestId('job-address-details').props.children).toBe('Giriş 2, Mərtəbə 5, Mənzil 12');
     expect(screen.getByTestId('job-description').props.children).toBe('Mətbəxdə kran damcılayır');
     expect(screen.getByTestId('job-fee').props.children).toMatch(/^Platforma haqqı: 10\s₼ · rezerv edilib$/); // UX-P04
@@ -212,12 +217,20 @@ describe('active job (board 03 B3) — solo handyman', () => {
     });
     const r = await renderRouter(APP_DIR, { initialUrl: `/job/${JOB}` });
     await waitFor(() => expect(screen.getByTestId('job-complete')).toBeTruthy());
-    expect(screen.getByText('✓ İşi tamamla')).toBeTruthy();
+    expect(screen.getByText('İşi tamamla')).toBeTruthy(); // UX-P18: no "✓" in the label
     await fireEvent.press(screen.getByTestId('job-complete'));
     await waitFor(() => expect(screen.getByTestId('price-screen')).toBeTruthy());
     expect(r.getPathname()).toBe(`/job/${JOB}/price`);
     expect(screen.getByText('İşi tamamla #2847')).toBeTruthy();
     expect(screen.getByText('Qiymət daxil edilmədən sifariş bağlana bilməz. Daxil etdiyiniz məbləğ müştərinin tətbiqində təsdiq üçün göstəriləcək.')).toBeTruthy();
+    expect(screen.getByText('Qiyməti təsdiqlə və işi bitir')).toBeTruthy(); // UX-P18
+    // UX-P16: no company note for a solo handyman; the field being typed into is outlined and tagged
+    expect(screen.queryByText(/Şirkət ustasınızsa/)).toBeNull();
+    const fieldStyle = (f: string) => StyleSheet.flatten(screen.getByTestId(`price-${f}-field`).props.style) as ViewStyle;
+    expect(fieldStyle('labor')).toMatchObject({ borderWidth: 2, borderColor: colors.primary });
+    expect(fieldStyle('materials').borderColor).not.toBe(colors.primary);
+    expect(screen.getByTestId('price-labor-editing')).toBeTruthy();
+    expect(screen.queryByTestId('price-materials-editing')).toBeNull();
 
     // a zero total is refused locally
     await fireEvent.press(screen.getByTestId('price-submit'));
@@ -228,6 +241,8 @@ describe('active job (board 03 B3) — solo handyman', () => {
     await fireEvent.press(screen.getByTestId('price-keypad-3'));
     await fireEvent.press(screen.getByTestId('price-keypad-5'));
     await fireEvent.press(screen.getByTestId('price-materials'));
+    expect(fieldStyle('materials')).toMatchObject({ borderWidth: 2, borderColor: colors.primary });
+    expect(screen.getByTestId('price-materials-editing')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('price-keypad-1'));
     await fireEvent.press(screen.getByTestId('price-keypad-0'));
     expect(screen.getByTestId('price-labor-value').props.children).toMatch(/^35,00\s₼$/);
@@ -425,7 +440,7 @@ describe('company worker job (board 04): location only', () => {
       company: { id: UUID(9), name: 'FixPro MMC' },
       requestNumber: 2851,
       category: { id: UUID(701), slug: 'rozetka', name: 'Elektrik — rozetka dəyişimi', icon: null, vertical: 'HOME' },
-      address: { ...assignment().address, formatted: 'Xətai rayonu, Məhəmməd Hadi küç. 12' },
+      address: { ...assignment().address, formatted: 'Xətai rayonu, Məhəmməd Hadi küç. 12', district: 'Xətai', street: 'Məhəmməd Hadi küç.', building: '12' },
       description: 'GİZLİ TƏSVİR',
       price: { labor: 3500, materials: 1000, total: 4500 },
       fee: { amount: 1000, captured: false, refunded: false },
@@ -443,11 +458,16 @@ describe('company worker job (board 04): location only', () => {
     installPro({ me: { handyman: WORKER_ME }, profile: workerProfile('MANAGER'), assignments: [workerJob()] });
     await renderRouter(APP_DIR, { initialUrl: `/job/${JOB}` });
     await waitFor(() => expect(screen.getByTestId('job-limited')).toBeTruthy());
-    expect(screen.getByTestId('job-assigned-by').props.children).toBe('Sifariş #2851 • FixPro MMC tərəfindən təyin edildi');
+    // board P3 pill (UX-W09 "#2851" number format)
+    expect(screen.getByTestId('job-assigned-by').props.children).toBe('#2851 · FixPro MMC tərəfindən təyin edildi');
     expect(screen.getByText('Sifariş məkanı')).toBeTruthy();
-    expect(screen.getByTestId('job-address').props.children).toBe('Xətai rayonu, Məhəmməd Hadi küç. 12');
+    expect(screen.getByTestId('job-address').props.children).toBe('Xətai · Məhəmməd Hadi küç. 12'); // UX-P06 "district · street"
     expect(screen.getByTestId('job-category').props.children).toBe('Elektrik — rozetka dəyişimi');
-    expect(screen.getByTestId('job-limited-note')).toBeTruthy();
+    // UX-P11: the note says exactly what is shown and where the rest is
+    expect(screen.getByTestId('job-limited-note').props.children).toBe(
+      'Sizə məkan, iş və müştərinin adı ilə şəkli göstərilir. Qiymət və əlaqə məlumatları idarəedicidədir.',
+    );
+    expect(screen.getByText('Sifarişi qəbul etdim')).toBeTruthy(); // 1st-person timeline for the worker too (UX-P14)
     expect(screen.getByText('Google Maps')).toBeTruthy();
     expect(screen.getByText('Waze')).toBeTruthy();
     expect(screen.getByText('Paylaş')).toBeTruthy();
@@ -476,6 +496,39 @@ describe('company worker job (board 04): location only', () => {
     await fireEvent.press(screen.getByTestId('job-nav-google'));
     expect(Linking.openURL).toHaveBeenCalledWith('google.navigation:q=40.402,49.871');
     share.mockRestore();
+  });
+
+  it('board P3 / UX-P11: "İdarəediciyə zəng" next to "Yola çıxdım" calls the manager who assigned the job', async () => {
+    installPro({
+      me: { handyman: WORKER_ME },
+      profile: workerProfile('MANAGER'),
+      assignments: [workerJob({ company: { id: UUID(9), name: 'FixPro MMC', managerPhone: '+994551112233' } })],
+    });
+    await renderRouter(APP_DIR, { initialUrl: `/job/${JOB}` });
+    await waitFor(() => expect(screen.getByTestId('job-call-manager')).toBeTruthy());
+    expect(screen.getByText('İdarəediciyə zəng')).toBeTruthy();
+    expect(screen.getByTestId('job-en-route')).toBeTruthy();
+    // The manager's number is dialled, never shown as text.
+    expect(screen.queryByText(/551112233/)).toBeNull();
+    await fireEvent.press(screen.getByTestId('job-call-manager'));
+    expect(Linking.openURL).toHaveBeenCalledWith('tel:+994551112233');
+  });
+
+  it('no "İdarəediciyə zəng" without a manager phone or after the job ended', async () => {
+    installPro({
+      me: { handyman: WORKER_ME },
+      profile: workerProfile('MANAGER'),
+      assignments: [
+        workerJob({
+          status: 'COMPLETED',
+          completedAt: new Date().toISOString(),
+          company: { id: UUID(9), name: 'FixPro MMC', managerPhone: '+994551112233' },
+        }),
+      ],
+    });
+    await renderRouter(APP_DIR, { initialUrl: `/job/${JOB}` });
+    await waitFor(() => expect(screen.getByTestId('job-limited')).toBeTruthy());
+    expect(screen.queryByTestId('job-call-manager')).toBeNull();
   });
 
   it('MANAGER-priced company: an arrived worker sees no price step, and the price screen refuses', async () => {
@@ -540,7 +593,7 @@ describe('home "Bu gün" for company workers', () => {
     installPro({ assignments: [soloJob({ status: 'EN_ROUTE', enRouteAt: new Date().toISOString() })] });
     const r = await renderRouter(APP_DIR, { initialUrl: '/' });
     await waitFor(() => expect(screen.getByTestId('home-active-job')).toBeTruthy());
-    expect(screen.getByText('Usta yolda')).toBeTruthy();
+    expect(screen.getByText('Yoldayam')).toBeTruthy(); // UX-P14: the handyman's own status in the 1st person
     await fireEvent.press(screen.getByTestId('home-active-job'));
     await waitFor(() => expect(r.getPathname()).toBe(`/job/${JOB}`));
   });

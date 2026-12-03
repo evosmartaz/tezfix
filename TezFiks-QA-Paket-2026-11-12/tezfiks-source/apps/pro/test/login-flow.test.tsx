@@ -10,15 +10,15 @@ describe('pro login screen', () => {
     await renderRouter(APP_DIR, { initialUrl: '/' });
     await waitFor(() => expect(screen.getByTestId('phone-screen')).toBeTruthy());
     expect(screen.getByText('Yaxınlıqdakı sifarişlər — öz qrafikinizlə')).toBeTruthy();
-    expect(screen.queryByText('Lazım olan anda usta — ev və avto üçün')).toBeNull();
+    expect(screen.queryByText('Lazım olan anda usta')).toBeNull();
 
     await fireEvent.press(screen.getByTestId('language-picker-en'));
     await waitFor(() => expect(screen.getByText('Jobs near you — on your own schedule')).toBeTruthy());
-    expect(screen.queryByText('A handyman when you need one — for home and car')).toBeNull();
+    expect(screen.queryByText('A handyman when you need one')).toBeNull();
 
     await fireEvent.press(screen.getByTestId('language-picker-ru'));
     await waitFor(() => expect(screen.getByText('Заказы рядом — в удобное вам время')).toBeTruthy());
-    expect(screen.queryByText('Мастер, когда он нужен — для дома и авто')).toBeNull();
+    expect(screen.queryByText('Мастер, когда он нужен')).toBeNull();
 
     await fireEvent.press(screen.getByTestId('language-picker-az'));
     await waitFor(() => expect(screen.getByText('Yaxınlıqdakı sifarişlər — öz qrafikinizlə')).toBeTruthy());

@@ -8,22 +8,27 @@ export const MAPBOX_DEFAULT_STYLE = 'mapbox/streets-v12';
 
 export interface MobileExtra {
   apiUrl: string;
-  /** True when GOOGLE_MAPS_ANDROID_KEY was set at build time; otherwise maps use OpenStreetMap tiles. */
-  hasGoogleMapsKey: boolean;
-  /** Mapbox public token (EXPO_PUBLIC_MAPBOX_TOKEN at build time); when set, maps use Mapbox tiles. */
+  /** Mapbox public token (EXPO_PUBLIC_MAPBOX_TOKEN at build time) for the map tiles; null = "map unavailable". */
   mapboxToken: string | null;
   /** Mapbox style id ("owner/style") of those tiles. */
   mapboxStyle: string;
+  /** Terms of use page (EXPO_PUBLIC_TERMS_URL); with the privacy page set too, A1 shows both as links (UX-C14). */
+  termsUrl: string | null;
+  /** Privacy policy page (EXPO_PUBLIC_PRIVACY_URL). */
+  privacyUrl: string | null;
 }
+
+const webUrl = (v: unknown): string | null => (typeof v === 'string' && /^https?:\/\/\S+$/i.test(v.trim()) ? v.trim() : null);
 
 /** Reads `expo.extra` written by app.config.ts. */
 export function getExtra(): MobileExtra {
-  const extra = (Constants.expoConfig?.extra ?? {}) as Partial<MobileExtra>;
+  const extra = (Constants.expoConfig?.extra ?? {}) as Partial<Record<keyof MobileExtra, unknown>>;
   return {
     apiUrl: typeof extra.apiUrl === 'string' && extra.apiUrl ? extra.apiUrl : DEFAULT_API_URL,
-    hasGoogleMapsKey: extra.hasGoogleMapsKey === true,
     mapboxToken: typeof extra.mapboxToken === 'string' && extra.mapboxToken ? extra.mapboxToken : null,
     mapboxStyle: typeof extra.mapboxStyle === 'string' && extra.mapboxStyle ? extra.mapboxStyle : MAPBOX_DEFAULT_STYLE,
+    termsUrl: webUrl(extra.termsUrl),
+    privacyUrl: webUrl(extra.privacyUrl),
   };
 }
 

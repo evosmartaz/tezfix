@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AppState, Text } from 'react-native';
+import { AppState, StyleSheet, Text } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { latLngToCell } from 'h3-js';
 import * as Notifications from 'expo-notifications';
@@ -10,13 +10,14 @@ import { createMemoryStorage } from '../src/storage';
 import { NOTIFICATION_CHANNELS, registerForPush } from '../src/push';
 import { ensureCameraPermission, ensureLocationPermission, ensureNotificationPermission, toPermissionResult } from '../src/permissions';
 import { buildDeepLink, googleNavigationUrl, inviteTokenFromUrl, parseDeepLink, wazeUrl } from '../src/linking';
-import { cellCenter, hexagonCoordinates, regionForPoints, BAKU_REGION } from '../src/map/geo';
-import { H3Hexagons, TfMapView } from '../src/map/TfMapView';
+import { boundsForRegion, cellCenter, hexagonCoordinates, regionForPoints, BAKU_REGION } from '../src/map/geo';
+import { H3Hexagons, TfMapView, type TfMapRef } from '../src/map/TfMapView';
 import { Keypad } from '../src/ui/Keypad';
 import { Avatar } from '../src/ui/Avatar';
 import { Money } from '../src/ui/Money';
 import { Stars, starIcons } from '../src/ui/Stars';
 import { Timeline } from '../src/ui/Timeline';
+import { colors } from '../src/theme/tokens';
 import { SocketProvider, useSocketEvent, useSocketConnected } from '../src/socket';
 import { initI18n } from '../src/i18n';
 import { makeMe } from './fixtures';
@@ -140,45 +141,100 @@ describe('map helpers', () => {
     expect(r.latitudeDelta).toBeCloseTo(0.14);
   });
 
-  it('renders OpenStreetMap tiles when there is no Google key and hexagon polygons', async () => {
-    await render(
-      <TfMapView useGoogleTiles={false}>
-        <H3Hexagons cells={[cell]} />
-      </TfMapView>,
-    );
-    expect(screen.getByTestId('tf-map').props.mapType).toBe('none');
-    expect(screen.getByTestId('UrlTile').props.urlTemplate).toBe('https://tile.openstreetmap.org/{z}/{x}/{y}.png');
-    expect(screen.getByTestId('Polygon').props.coordinates).toHaveLength(6);
-  });
-
-  it('uses Google tiles when the build has a key', async () => {
-    await render(<TfMapView useGoogleTiles />);
-    expect(screen.getByTestId('tf-map').props.mapType).toBe('standard');
-    expect(screen.queryByTestId('UrlTile')).toBeNull();
-  });
-
-  describe('with a Mapbox token in the build', () => {
+  // BUG-003 (2026-11-25): the Google Maps SDK drew nothing without a Google key (black map), Mapbox tiles included, and
+  // the OpenStreetMap fallback is blocked for apps. The map now runs on MapLibre with Mapbox tiles only.
+  describe('TfMapView on MapLibre', () => {
     const extra = (Constants.expoConfig as { extra: Record<string, unknown> }).extra;
     const saved = { ...extra };
+    const { mapCamera } = jest.requireMock('@maplibre/maplibre-react-native') as { mapCamera: { fitBounds: jest.Mock } };
     afterEach(() => {
       for (const k of Object.keys(extra)) delete extra[k];
       Object.assign(extra, saved);
+      mapCamera.fitBounds.mockClear();
     });
 
-    it('draws Mapbox tiles (@2x, 512 px images) with the Mapbox attribution, ahead of a Google key', async () => {
-      Object.assign(extra, { mapboxToken: 'pk.test-token', hasGoogleMapsKey: true });
-      await render(<TfMapView />);
-      expect(screen.getByTestId('tf-map').props.mapType).toBe('none');
-      const tile = screen.getByTestId('UrlTile').props;
-      expect(tile.urlTemplate).toBe('https://api.mapbox.com/styles/v1/mapbox/streets-v12/tiles/256/{z}/{x}/{y}@2x?access_token=pk.test-token');
-      expect(tile.tileSize).toBe(512);
+    it('draws Mapbox raster tiles (512 px, @2x) over a light background, with the Mapbox attribution and hexagon polygons', async () => {
+      Object.assign(extra, { mapboxToken: 'pk.test-token' });
+      await render(
+        <TfMapView>
+          <H3Hexagons cells={[cell]} />
+        </TfMapView>,
+      );
+      const style = screen.getByTestId('tf-map').props.mapStyle;
+      expect(style.layers.map((l: { id: string }) => l.id)).toEqual(['background', 'mapbox']);
+      expect(style.sources.mapbox).toMatchObject({
+        type: 'raster',
+        tileSize: 512,
+        tiles: ['https://api.mapbox.com/styles/v1/mapbox/streets-v12/tiles/512/{z}/{x}/{y}@2x?access_token=pk.test-token'],
+      });
       expect(screen.getByTestId('tf-map-attribution').props.children).toBe('© Mapbox © OpenStreetMap');
+      const ring = screen.getByTestId('Polygon').props.data.geometry.coordinates[0] as [number, number][];
+      expect(ring).toHaveLength(7);
+      expect(ring[6]).toEqual(ring[0]);
     });
 
     it('uses a configured Mapbox Studio style', async () => {
       Object.assign(extra, { mapboxToken: 'pk.test-token', mapboxStyle: 'evosmart/brand-v2' });
       await render(<TfMapView />);
-      expect(screen.getByTestId('UrlTile').props.urlTemplate).toContain('/styles/v1/evosmart/brand-v2/tiles/256/');
+      expect(screen.getByTestId('tf-map').props.mapStyle.sources.mapbox.tiles[0]).toContain('/styles/v1/evosmart/brand-v2/tiles/512/');
+    });
+
+    it('says the map is unavailable instead of showing an empty map when the build has no token', async () => {
+      Object.assign(extra, { mapboxToken: null });
+      await render(<TfMapView />);
+      expect(screen.queryByTestId('tf-map')).toBeNull();
+      expect(screen.getByTestId('tf-map-unavailable')).toBeTruthy();
+    });
+
+    it('opens on the initial region, reports where the map settled and moves the camera on request', async () => {
+      const onSettled = jest.fn();
+      const ref = React.createRef<TfMapRef>();
+      await render(<TfMapView ref={ref} onRegionChangeComplete={onSettled} />);
+      expect(screen.getByTestId('Camera').props.initialViewState).toEqual({ bounds: boundsForRegion(BAKU_REGION) });
+
+      await fireEvent(screen.getByTestId('tf-map'), 'regionDidChange', {
+        nativeEvent: { center: [49.9, 40.38], bounds: [49.895, 40.375, 49.905, 40.385], zoom: 15, bearing: 0, pitch: 0, animated: false, userInteraction: true },
+      });
+      expect(onSettled).toHaveBeenCalledTimes(1);
+      const settled = onSettled.mock.calls[0][0];
+      expect(settled.latitude).toBe(40.38);
+      expect(settled.longitude).toBe(49.9);
+      expect(settled.latitudeDelta).toBeCloseTo(0.01);
+      expect(settled.longitudeDelta).toBeCloseTo(0.01);
+
+      const target = { latitude: 40.41, longitude: 49.87, latitudeDelta: 0.01, longitudeDelta: 0.01 };
+      await act(async () => ref.current?.animateToRegion(target, 300));
+      expect(mapCamera.fitBounds).toHaveBeenCalledWith(boundsForRegion(target), { duration: 300 });
+    });
+
+    it('reports a tap as the tapped point and glides there keeping the zoom (Bolt-style tap-to-pick)', async () => {
+      const { easeTo } = jest.requireMock('@maplibre/maplibre-react-native').mapCamera as { easeTo: jest.Mock };
+      easeTo.mockClear();
+      const onTap = jest.fn();
+      const ref = React.createRef<TfMapRef>();
+      await render(<TfMapView ref={ref} onPress={onTap} />);
+
+      await fireEvent(screen.getByTestId('tf-map'), 'press', { nativeEvent: { lngLat: [49.9, 40.38], point: [120, 340] } });
+      expect(onTap).toHaveBeenCalledWith({ latitude: 40.38, longitude: 49.9 });
+
+      await act(async () => ref.current?.panTo({ latitude: 40.38, longitude: 49.9 }));
+      // Centre only: no zoom or bounds, so the zoom the user chose stays.
+      expect(easeTo).toHaveBeenCalledWith({ center: [49.9, 40.38], duration: 400 });
+    });
+
+    it('passes no tap handler to the map when the screen does not ask for taps', async () => {
+      await render(<TfMapView />);
+      expect(screen.getByTestId('tf-map').props.onPress).toBeUndefined();
+    });
+
+    it('follows a controlled region and keeps the camera still while the region keeps its values', async () => {
+      const view = await render(<TfMapView region={{ latitude: 40.4, longitude: 49.8, latitudeDelta: 0.02, longitudeDelta: 0.02 }} />);
+      const first = screen.getByTestId('Camera').props.bounds;
+      expect(first).toEqual(boundsForRegion({ latitude: 40.4, longitude: 49.8, latitudeDelta: 0.02, longitudeDelta: 0.02 }));
+      await view.rerender(<TfMapView region={{ latitude: 40.4, longitude: 49.8, latitudeDelta: 0.02, longitudeDelta: 0.02 }} />);
+      expect(screen.getByTestId('Camera').props.bounds).toBe(first);
+      await view.rerender(<TfMapView region={{ latitude: 40.5, longitude: 49.8, latitudeDelta: 0.02, longitudeDelta: 0.02 }} />);
+      expect(screen.getByTestId('Camera').props.bounds).not.toBe(first);
     });
   });
 });
@@ -218,18 +274,48 @@ describe('UI kit pieces', () => {
     expect(onChange).toHaveBeenCalledWith(4);
   });
 
-  it('Timeline shows times and dashes', async () => {
+  it('editable stars are 48 dp controls; empty ones are solid light grey, chosen ones dark (App UI.02 C2)', async () => {
+    await render(<Stars value={3} onChange={jest.fn()} size={36} />);
+    for (let i = 1; i <= 5; i++) {
+      const box = StyleSheet.flatten(screen.getByTestId(`stars-${i}`).props.style);
+      expect([box.width, box.height]).toEqual([48, 48]);
+    }
+    const icon = (i: number) => screen.getByTestId(`stars-icon-${i}`);
+    expect(icon(3).props.children).toBe('icon:star');
+    expect(icon(3).props.iconColor).toBe(colors.star);
+    expect(icon(4).props.children).toBe('icon:star');
+    expect(icon(4).props.iconColor).toBe(colors.border);
+  });
+
+  it('Timeline shows times, "İndi" on the current step and "gözlənilir" on pending ones (UX-C06)', async () => {
     await render(
       <Timeline
         steps={[
           { key: 'accepted', label: 'Sifariş qəbul edildi', time: '14:02', state: 'done' },
-          { key: 'enroute', label: 'Yola çıxdım', time: '14:05', state: 'current' },
+          { key: 'enroute', label: 'Yola çıxdım', state: 'current' },
           { key: 'arrived', label: 'Ünvana çatdım', state: 'pending' },
+          { key: 'completed', label: 'İşi tamamladım', state: 'pending' },
         ]}
       />,
     );
     expect(screen.getByText('14:02')).toBeTruthy();
+    expect(screen.getByText('İndi')).toBeTruthy();
+    expect(screen.getAllByText('gözlənilir')).toHaveLength(2);
+    expect(screen.queryByText('—')).toBeNull();
+  });
+
+  it('Timeline keeps a given time on the current step and a dash on a done step without one', async () => {
+    await render(
+      <Timeline
+        steps={[
+          { key: 'accepted', label: 'Sifariş qəbul edildi', time: null, state: 'done' },
+          { key: 'enroute', label: 'Yola çıxdım', time: '14:05', state: 'current' },
+        ]}
+      />,
+    );
+    expect(screen.getByText('14:05')).toBeTruthy();
     expect(screen.getByText('—')).toBeTruthy();
+    expect(screen.queryByText('İndi')).toBeNull();
   });
 });
 

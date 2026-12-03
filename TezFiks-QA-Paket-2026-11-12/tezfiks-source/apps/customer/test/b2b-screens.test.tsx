@@ -1,5 +1,6 @@
 import { fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import path from 'node:path';
+import { StyleSheet } from 'react-native';
 import type { ProjectDetail } from '@tezfiks/shared';
 import { IDS } from './fixtures';
 import { M3, companyQuote, invoice, project, projectSummary, quote, report } from './fixtures-m3';
@@ -61,6 +62,9 @@ describe('business order form (board 02 D)', () => {
     setup();
     const r = await renderRouter(APP_DIR, { initialUrl: '/' });
     await waitFor(() => expect(screen.getByTestId('home-business')).toBeTruthy());
+    // UX-C19 (board B1): a labelled card.
+    expect(within(screen.getByTestId('home-business')).getByText('Biznes sifarişi (B2B)')).toBeTruthy();
+    expect(within(screen.getByTestId('home-business')).getByText('Ofis və obyektlər üçün qiymət təklifi alın')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('home-business'));
     await waitFor(() => expect(r.getPathname()).toBe('/project/new'));
     expect(screen.getByTestId('project-company')).toBeTruthy();
@@ -90,6 +94,10 @@ describe('business order form (board 02 D)', () => {
     await fireEvent.press(screen.getByTestId('project-date-to'));
     expect(screen.getByTestId('project-date-from-value').props.children).toBe('15.10.2099');
     expect(screen.getByText('5 iş günü')).toBeTruthy();
+    // UX-C09 (board D): the −/+ buttons are 48×48.
+    for (const id of ['project-workers-dec', 'project-workers-inc']) {
+      expect(StyleSheet.flatten(screen.getByTestId(id).props.style)).toMatchObject({ width: 48, height: 48 });
+    }
     await fireEvent.press(screen.getByTestId('project-workers-inc'));
     await fireEvent.press(screen.getByTestId('project-workers-inc'));
     await fireEvent.changeText(screen.getByTestId('project-description'), 'Ofis divarlarının rənglənməsi');

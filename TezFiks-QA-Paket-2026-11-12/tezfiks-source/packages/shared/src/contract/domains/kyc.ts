@@ -9,6 +9,8 @@ export const KycStatusSchema = z.object({
   reviewedAt: IsoDateTime.nullable(),
   rejectReason: z.string().nullable(),
   attemptsLeft24h: z.int(),
+  /** Why a TezFiks admin blocked this profile or company; only while BLOCKED (board U-A3 "Səbəb", UX-P10). */
+  blockedReason: z.string().nullable().optional(),
 });
 export type KycStatus = z.infer<typeof KycStatusSchema>;
 

@@ -25,7 +25,8 @@ describe('customer login flow (router level)', () => {
     // The first full router render is slow under parallel jest workers (BUG-001), so it gets a longer wait.
     await waitFor(() => expect(screen.getByTestId('phone-screen')).toBeTruthy(), { timeout: 10_000 });
     expect(r.getPathname()).toBe('/phone');
-    expect(screen.getByText('Telefon nömrəsi ilə daxil olun')).toBeTruthy();
+    // App UI.02 A1 labels the field "Telefon nömrəsi" (was the "Telefon nömrəsi ilə daxil olun" title).
+    expect(screen.getByText('Telefon nömrəsi')).toBeTruthy();
 
     await fireEvent.changeText(screen.getByTestId('phone-input'), '050 123 45 67');
     await fireEvent.press(screen.getByTestId('phone-continue'));

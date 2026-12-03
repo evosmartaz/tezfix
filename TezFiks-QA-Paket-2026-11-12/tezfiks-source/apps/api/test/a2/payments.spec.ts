@@ -84,8 +84,16 @@ describe('A2 payments and test checkout', () => {
     expect(html).toContain('TEST REJİMİ');
     expect(html).toContain('20,00');
     expect(html).toContain('Balansın artırılması');
-    expect(html).toContain('#2F5BFF');
+    // App UI.02 (design/v3) is monochrome: black primary, the old blue brand colour is gone.
+    expect(html).toContain('#111111');
+    expect(html).not.toContain('#2F5BFF');
     expect(html).toContain('name="viewport"');
+    // Board C1b: secure-payment header, neutral placeholders, auto grouping and the storage note.
+    expect(html).toContain('TezFiks — Təhlükəsiz ödəniş');
+    expect(html).toContain('placeholder="0000 0000 0000 0000"');
+    expect(html).toContain('placeholder="AA/İİ"');
+    expect(html).toContain('Kart məlumatları TezFiks-də saxlanmır.');
+    expect(html).not.toContain('data-testid="order-ref"');
 
     const res = await submitCheckout(t, out.checkoutUrl, { card: OK_CARD });
     expect(res.status).toBe(303);
@@ -558,6 +566,9 @@ describe('A2 payments and test checkout', () => {
     const html = await (await openCheckout(t, checkoutUrl, 'en')).text();
     expect(html).toContain('Payment for the job');
     expect(html).toContain('₼45.00');
+    // Board C1b: the row names the order ("Order #2847 | ₼45.00").
+    const req = await t.prisma.assignment.findUniqueOrThrow({ where: { id: a.id }, select: { request: { select: { number: true } } } });
+    expect(html).toContain(`<div class="ref" data-testid="order-ref">Order #${req.request.number}</div>`);
 
     const s1 = await payments.settle(intent.id, 'SUCCEEDED');
     const s2 = await payments.settle(intent.id, 'SUCCEEDED');

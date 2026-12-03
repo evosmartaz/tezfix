@@ -7,7 +7,7 @@
     "otpSubtitle": "{{phone}} nömrəsinə WhatsApp ilə göndərilən 6 rəqəmli kodu daxil edin",
     "verify": "Təsdiqlə",
     "resend": "Kodu yenidən göndər",
-    "resendIn": "Kodu yenidən göndər ({{time}})",
+    "resendIn": "Kodu yenidən göndər · {{time}}",
     "codeSent": "Yeni kod göndərildi",
     "changeNumber": "Nömrəni dəyiş",
     "devCodeHint": "Test rejimi: kodunuz {{code}}",
@@ -24,7 +24,10 @@
     "lead": "Ev və avto üçün yoxlanılmış ustalar — bir neçə dəqiqəyə qapınızda.",
     "feature1": "Sənədləri yoxlanılmış ustalar",
     "feature2": "Orta gözləmə 1–3 dəqiqə",
-    "feature3": "Nağd və ya kartla — kartda TezFiks Zəmanəti"
+    "feature3": "Nağd və ya kartla — kartda TezFiks Zəmanəti",
+    "termsWithLinks": "Davam etməklə {{terms}} və {{privacy}} ilə razılaşırsınız",
+    "termsLink": "İstifadə şərtləri",
+    "privacyLink": "Məxfilik siyasəti"
   },
   "tabs": {
     "home": "Əsas",
@@ -46,16 +49,17 @@
     "activeRequest": "Aktiv sifariş {{number}}",
     "debtTitle": "Balansınızda borc var",
     "debtMessage": "Borc: {{amount}}. Yeni sifariş üçün balansı artırın",
-    "business": "Biznes sifarişi",
-    "businessHint": "Korporativ işlər üçün ustalardan və şirkətlərdən qiymət təklifləri alın",
-    "allShort": "Hamısı ({{count}})"
+    "business": "Biznes sifarişi (B2B)",
+    "businessHint": "Ofis və obyektlər üçün qiymət təklifi alın",
+    "allShort": "Hamısı ({{count}})",
+    "carLocation": "Maşının yeri: {{place}}"
   },
   "placeholder": {
     "comingSoon": "Bu bölmə tezliklə hazır olacaq"
   },
   "onboarding": {
     "accountTypeTitle": "Hesab tipini seçin",
-    "accountTypeSubtitle": "Sifarişləri necə verəcəksiniz?"
+    "accountTypeSubtitle": "Sonradan profildən dəyişə bilərsiniz"
   },
   "account": {
     "individualHint": "Ev və avto üçün şəxsi sifarişlər",
@@ -84,6 +88,7 @@
   },
   "request": {
     "title": "Sifariş yarat",
+    "titleWith": "Sifariş — {{name}}",
     "service": "Xidmət",
     "chooseService": "Xidməti seçin",
     "change": "Dəyiş",
@@ -108,6 +113,7 @@
       "descriptionTooLong": "Təsvir çox uzundur",
       "tooManyPhotos": "Şəkillərin sayı limiti keçir",
       "addressRequired": "Ünvanı xəritədə seçin",
+      "addressConfirm": "Ünvanı təsdiqləyin: küçə və binanı yazın",
       "addressTooLong": "Ünvan sahəsi çox uzundur",
       "scheduleRequired": "Tarix və saatı seçin",
       "scheduleTooSoon": "Seçilmiş vaxt çox yaxındır",
@@ -124,7 +130,7 @@
   },
   "address": {
     "title": "Ünvan",
-    "subtitle": "Xəritəni sürüşdürüb pinin yerini dəqiqləşdirin",
+    "subtitle": "Xəritəni sürüşdürün, istədiyiniz yerə toxunun və ya ünvanı axtarın",
     "choose": "Ünvanı seçin",
     "locating": "Ünvan müəyyən edilir...",
     "useMyLocation": "Mənim yerim",
@@ -140,7 +146,27 @@
     "entranceShort": "giriş {{value}}",
     "floorShort": "mərtəbə {{value}}",
     "apartmentShort": "mənzil {{value}}",
-    "labelRequired": "Ünvanı yadda saxlamaq üçün ona ad verin (məsələn: Ev)"
+    "labelRequired": "Ünvanı yadda saxlamaq üçün ona ad verin (məsələn: Ev)",
+    "confirmTitle": "Ünvanı təsdiqləyin",
+    "streetNotFound": "Küçə ünvanı tapılmadı",
+    "streetNotFoundInfo": "Küçə ünvanı tapılmadı. Xəritədə seçilmiş nöqtə göstərilir — ustanın düz gəlməsi üçün ünvanı yazın və təsdiqləyin.",
+    "streetLabel": "Küçə və bina",
+    "streetPlaceholder": "Məs.: Atatürk pr. 45",
+    "streetRequired": "Küçə və binanı yazın",
+    "unitLabel": "Mənzil / mərtəbə",
+    "optional": "istəyə bağlı",
+    "apartmentPlaceholder": "Mənzil, məs.: 12",
+    "floorPlaceholder": "Mərtəbə, məs.: 4",
+    "pinPoint": "Xəritədə seçilmiş nöqtə: {{coords}}",
+    "searchOpen": "Ünvanı axtarın",
+    "searchPlaceholder": "Küçə, bina və ya məkan",
+    "searchClear": "Axtarışı təmizlə",
+    "searching": "Axtarılır...",
+    "searchEmpty": "Heç nə tapılmadı. Başqa cür yazın və ya ünvanı xəritədə seçin.",
+    "searchUnavailable": "Ünvan axtarışı hazırda işləmir. Ünvanı xəritədə seçin.",
+    "searchFailed": "Axtarış alınmadı. İnterneti yoxlayıb yenidən cəhd edin.",
+    "placeFailed": "Bu ünvanı açmaq alınmadı. Başqasını seçin və ya ünvanı xəritədə seçin.",
+    "searchOnMap": "Xəritədə seçin"
   },
   "photos": {
     "title": "Şəkillər",
@@ -163,8 +189,11 @@
     "unsure": "Xidməti dəqiq müəyyən edə bilmədik. Aşağıdakılardan birini seçin"
   },
   "searching": {
-    "title": "Yaxınlıqdakı ustalar axtarılır...",
-    "reach": "Sifarişiniz {{km}} km radiusdakı ustalara göndərildi. Orta gözləmə müddəti: 1-3 dəqiqə",
+    "title": "Yaxınlıqdakı ustalar axtarılır",
+    "reach": "Sifarişiniz {{km}} km radiusdakı ustalara göndərildi. Orta gözləmə 1–3 dəqiqə.",
+    "radius": "Axtarış radiusu",
+    "freeUntilAccept": "Usta qəbul edənə qədər ləğv pulsuzdur",
+    "stop": "Axtarışı dayandır",
     "endsIn": "Axtarışın bitməsinə",
     "emergencyHeld": "Təcili sifariş haqqı ({{amount}}) balansınızda bloklanıb",
     "cancel": "Sifarişi ləğv et",
@@ -208,9 +237,14 @@
     "cancelKind": "Ləğv növü",
     "kindFree": "Pulsuz ləğv",
     "kindLate": "Gec ləğv (ödənişli)",
-    "lateNote": "Pulsuz ləğv müddəti bitdikdən sonra ləğv edildi. Tutulan məbləğ Pul kisəsi tarixçəsində görünür.",
     "findNew": "Yeni usta tap",
-    "toHome": "Ana səhifə"
+    "toHome": "Ana səhifə",
+    "title": "Sifariş {{number}}",
+    "cancelledByYou": "Siz sifarişi ləğv etdiniz",
+    "cancelReason": "Səbəb",
+    "penalty": "Tutulan cərimə",
+    "penaltyCharged": "Balansınızdan {{amount}} tutuldu",
+    "cancelNote": "Pulsuz ləğv müddəti usta qəbul etdikdən sonra {{min}} dəqiqədir. Sifariş bağlanıb, usta artıq gəlməyəcək."
   },
   "slotStatus": {
     "OPEN": "Axtarılır",
@@ -233,6 +267,7 @@
   "tracking": {
     "title": "Sifarişin izlənməsi",
     "etaAway": "{{minutes}} dəq məsafədə",
+    "etaPin": "~{{minutes}} dəq",
     "phase": {
       "accepted": "Usta sifarişinizi qəbul etdi və tezliklə yola çıxacaq",
       "enRoute": "Usta yola çıxıb — sifarişiniz qəbul edildi",
@@ -242,14 +277,14 @@
       "completed": "İş tamamlandı",
       "cancelled": "Bu usta ilə sifariş bitib"
     },
-    "callLocked": "Zəng bağlıdır",
+    "callWhenNear": "Zəng · {{min}} dəq qalanda",
     "lockedHint": "Təhlükəsizlik qaydası: zəng və mesajlaşma usta çatmağına təxminən 5 dəqiqə qaldıqda aktivləşir.",
     "phone": "Telefon: {{phone}}",
     "otherHandymen": "Bu sifarişin digər ustaları",
     "steps": {
       "accepted": "Sifariş qəbul edildi",
       "enRoute": "Usta yola çıxdı",
-      "arrived": "Ünvana çatdı",
+      "arrived": "Usta ünvana çatdı",
       "completed": "İş tamamlandı"
     },
     "pay": "Qiyməti gör və ödə",
@@ -261,7 +296,8 @@
     "tip": "Ustaya bəxşiş ver",
     "rate": "Qiymətləndir",
     "guarantee": "Zəmanət müraciəti",
-    "freeCancel": "Pulsuz ləğv üçün qalan vaxt",
+    "freeCancelLeft": "Pulsuz ləğv: {{time}} qalıb",
+    "freeCancelAfter": "Sonra ləğv etsəniz {{amount}} tutulur",
     "cancel": "Ustanı ləğv et",
     "cancelTitle": "Ustanı ləğv edirsiniz?",
     "cancelFree": "Ləğv pulsuzdur.",
@@ -284,15 +320,15 @@
   },
   "pay": {
     "title": "Ödəniş",
+    "job": "İş",
     "handyman": "Usta",
     "agreed": "Razılaşdırılmış qiymət",
     "methodTitle": "Ödəniş üsulunu seçin",
-    "cash": "Nağd — qapıda ödəmə",
+    "cash": "Nağd — ustaya",
     "cashHint": "İş bitəndə birbaşa ustaya ödəyirsiniz",
-    "card": "Kartla ödəmə",
+    "card": "Kartla — TezFiks vasitəsilə",
     "cardHint": "Təhlükəsiz ödəniş · TezFiks Zəmanəti daxildir",
-    "guaranteeIncluded": "TezFiks Zəmanəti daxildir",
-    "guaranteeTitle": "TezFiks Zəmanəti nədir?",
+    "guaranteeTitle": "TezFiks Zəmanəti",
     "guaranteeText": "Kartla ödənişdə görülən işdə problem yaranarsa, müraciətiniz əsasında TezFiks yenidən usta yönləndirir və məsələni öz nəzarətində həll edir.",
     "testCard": "Test rejimi: 4242 4242 4242 4242 kartı uğurlu, 4000 0000 0000 0002 kartı rədd edilir",
     "payAmount": "{{amount}} ödə",
@@ -320,13 +356,15 @@
     "title": "Ustaya bəxşiş",
     "subtitle": "Ödəniş uğurla tamamlandı. İstəsəniz ustaya bəxşiş verə bilərsiniz",
     "custom": "Başqa məbləğ, ₼",
+    "optional": "Bəxşiş (istəyə bağlı)",
+    "other": "Digər",
     "send": "{{amount}} bəxşiş ver",
     "skip": "Keç",
     "thanks": "Təşəkkürlər! Bəxşiş ustaya çatdırılacaq",
     "notAvailable": "Bəxşiş yalnız kartla ödənilmiş işlər üçün mümkündür",
     "workFee": "İş haqqı",
     "tipLine": "Bəxşiş",
-    "total": "Cəmi"
+    "total": "Cəmi ödənildi"
   },
   "rate": {
     "done": "İş tamamlandı!",
@@ -379,7 +417,7 @@
     "topUpSuccess": "Balans {{amount}} artırıldı",
     "history": "Əməliyyat tarixçəsi",
     "empty": "Hələ əməliyyat yoxdur",
-    "feeNote": "Balans təcili sifariş haqqı və ləğv cərimələri üçün istifadə olunur. İşin haqqı birbaşa ustaya ödənilir.",
+    "feeNote": "Balans təcili sifariş haqqı və ləğv cərimələri üçün istifadə olunur. İşin haqqını nağd ustaya və ya kartla TezFiks vasitəsilə ödəyirsiniz.",
     "request": "Sifariş {{number}}",
     "project": "Layihə {{number}}"
   },
@@ -401,6 +439,8 @@
   },
   "profile": {
     "editTitle": "Profili redaktə et",
+    "personal": "Şəxsi məlumatlar",
+    "help": "Kömək və dəstək",
     "removePhoto": "Şəkli sil",
     "nameTooLong": "Ad çox uzundur",
     "saved": "Profil yeniləndi",

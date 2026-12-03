@@ -183,7 +183,8 @@ describe('B2 KYC: submission, admin review, resubmit limit, access logging', () 
   it('NOT_FOUND without a profile; INVALID_STATE for company workers and blocked profiles; consent must be accepted', async () => {
     const u = await proUser(t);
     await expect(t.client(u.token).call(api.kyc.submit, { body: await kycBody(t, u.token) })).rejects.toMatchObject({ code: 'NOT_FOUND', status: 404 });
-    expect(await t.client(u.token).call(api.kyc.status)).toEqual({ status: 'NONE', submittedAt: null, reviewedAt: null, rejectReason: null, attemptsLeft24h: 3 });
+    // blockedReason: additive contract field (App UI.02 UX-P10), null unless the profile is BLOCKED.
+    expect(await t.client(u.token).call(api.kyc.status)).toEqual({ status: 'NONE', submittedAt: null, reviewedAt: null, rejectReason: null, blockedReason: null, attemptsLeft24h: 3 });
 
     const c = await createCompany(t, { workers: 1 });
     const w = c.workers[0]!;

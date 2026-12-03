@@ -46,17 +46,35 @@ export async function clearOfferAlert(offerId: string): Promise<void> {
   }
 }
 
+/** Server push type of a new offer (apps/api notifications: data.type). */
+export const OFFER_NEW_PUSH_TYPE = 'OFFER_NEW';
+
+/** Screens that currently show an offer card: the solo offer sheet, the company dispatch list. */
+const visibleOfferCards = new Set<string>();
+
+/** Marks an offer card source (e.g. 'solo', 'company') as on screen or gone. */
+export function setOfferCardVisible(source: string, visible: boolean): void {
+  if (visible) visibleOfferCards.add(source);
+  else visibleOfferCards.delete(source);
+}
+
+export function isOfferCardVisible(): boolean {
+  return visibleOfferCards.size > 0;
+}
+
 /**
  * Foreground presentation: offer alerts go to the tray with sound but without a heads-up banner (the modal is on
- * screen); every other notification is shown normally.
+ * screen); the server's OFFER_NEW push gets no banner either while an offer card is shown (UX-P19: the card already
+ * shows the offer). Every other notification is shown normally.
  */
 export function installNotificationHandler(): void {
   try {
     Notifications.setNotificationHandler({
       handleNotification: async (n) => {
-        const kind = (n.request.content.data as { kind?: string } | null)?.kind;
-        const offerAlert = kind === OFFER_ALERT_KIND;
-        return { shouldShowBanner: !offerAlert, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false };
+        const data = n.request.content.data as { kind?: string; type?: string } | null;
+        const offerAlert = data?.kind === OFFER_ALERT_KIND;
+        const offerPushOverCard = data?.type === OFFER_NEW_PUSH_TYPE && isOfferCardVisible();
+        return { shouldShowBanner: !offerAlert && !offerPushOverCard, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false };
       },
     });
   } catch {

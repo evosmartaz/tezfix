@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, LegalForm, type CustomerType } from '@tezfiks/shared';
-import { AppText, Button, Card, Header, Screen, TextField, colors, errorMessage, spacing, useAuth, useRuntime, useT } from '@tezfiks/mobile';
+import { AppText, Button, Card, Header, Screen, TextField, colors, errorMessage, radii, spacing, useAuth, useRuntime, useT } from '@tezfiks/mobile';
 import {
   buildAccountBody,
   emptyAccountForm,
@@ -67,17 +67,18 @@ export default function AccountTypeRoute() {
         testID={`account-type-${type}`}
         accessibilityLabel={t(`common:customerType.${type}`)}
       >
+        {/* Board A3: icon in a rounded square, H3 title with a muted description, radio on the right. */}
         <View style={styles.typeRow}>
-          <View style={styles.typeIcon}>
-            <Ionicons name={icon} size={22} color={colors.primaryDark} />
+          <View style={[styles.typeIcon, selected ? styles.typeIconOn : null]}>
+            <Ionicons name={icon} size={22} color={colors.primary} />
           </View>
           <View style={styles.flex}>
-            <AppText variant="bodyStrong">{t(`common:customerType.${type}`)}</AppText>
-            <AppText variant="caption" color="textMuted">
+            <AppText variant="h3">{t(`common:customerType.${type}`)}</AppText>
+            <AppText variant="small" color="textMuted">
               {t(type === 'INDIVIDUAL' ? 'account.individualHint' : 'account.companyHint')}
             </AppText>
           </View>
-          <Ionicons name={selected ? 'radio-button-on' : 'radio-button-off'} size={22} color={selected ? colors.primary : colors.borderStrong} />
+          <Ionicons name={selected ? 'radio-button-on' : 'radio-button-off'} size={24} color={selected ? colors.primary : colors.borderStrong} />
         </View>
       </Card>
     );
@@ -172,19 +173,22 @@ const styles = StyleSheet.create({
   typeCard: { marginBottom: spacing.md },
   typeRow: { flexDirection: 'row', alignItems: 'center' },
   typeIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.primarySoft,
+    width: 48,
+    height: 48,
+    borderRadius: radii.md,
+    backgroundColor: colors.surfaceMuted,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: spacing.md,
   },
+  // The selected card is filled grey, so its icon square turns white (board A3).
+  typeIconOn: { backgroundColor: colors.surface },
   company: { marginBottom: spacing.md },
   sectionTitle: { marginBottom: spacing.md },
   label: { marginBottom: spacing.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginBottom: spacing.md },
-  chip: { borderWidth: 1, borderColor: colors.border, borderRadius: 999, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
+  // 48 dp touch target (UX-C09).
+  chip: { minHeight: 48, justifyContent: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
   chipOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
-  chipTextOn: { color: colors.primaryDark, fontFamily: 'Inter_600SemiBold' },
+  chipTextOn: { color: colors.primary, fontFamily: 'Inter_600SemiBold' },
 });

@@ -1,9 +1,9 @@
 'use client';
 
-import { useId, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Save } from 'lucide-react';
+import { AlertTriangle, Save } from 'lucide-react';
 import type { CompanyView, FinalPriceEntry } from '@tezfiks/shared';
 import { FormError, FormField } from '@/components/form-field';
 import { PanelMap, BAKU_CENTER } from '@/components/map/panel-map';
@@ -12,7 +12,41 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { updateSettingsAction } from '../actions';
-import { settingsBody, settingsFormOf, type SettingsForm } from '../mappers';
+import { settingsBody, settingsDirty, settingsFormOf, type SettingsForm } from '../mappers';
+
+/**
+ * While the form has unsaved changes, closing the tab asks the browser's "leave site?" question and an in-app link asks
+ * `message` first (UX-W14). Links that open a new tab or carry a modifier key are left alone.
+ */
+function useLeaveGuard(active: boolean, message: string) {
+  const state = useRef({ active, message });
+  state.current = { active, message };
+  useEffect(() => {
+    function beforeUnload(e: BeforeUnloadEvent) {
+      if (!state.current.active) return;
+      e.preventDefault();
+      e.returnValue = '';
+    }
+    function click(e: MouseEvent) {
+      if (!state.current.active || e.defaultPrevented || e.button !== 0) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.('a[href]');
+      if (!(a instanceof HTMLAnchorElement) || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
+      const href = a.getAttribute('href') ?? '';
+      if (href.startsWith('#') || href.startsWith('tel:') || href.startsWith('mailto:')) return;
+      if (!window.confirm(state.current.message)) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }
+    window.addEventListener('beforeunload', beforeUnload);
+    document.addEventListener('click', click, true);
+    return () => {
+      window.removeEventListener('beforeunload', beforeUnload);
+      document.removeEventListener('click', click, true);
+    };
+  }, []);
+}
 
 export interface TradeOption {
   id: string;
@@ -30,9 +64,12 @@ export function CompanySettingsForm({ company, tradeOptions }: { company: Compan
   const router = useRouter();
   const id = useId();
   const [form, setForm] = useState<SettingsForm>(() => settingsFormOf(company));
+  const [saved, setSaved] = useState<SettingsForm>(() => settingsFormOf(company));
   const [field, setField] = useState<SettingsField | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const dirty = settingsDirty(saved, form);
+  useLeaveGuard(dirty, t('leaveConfirm'));
 
   // The company's current trades stay visible even if the catalogue no longer lists them.
   const options = useMemo(() => {
@@ -68,6 +105,7 @@ export function CompanySettingsForm({ company, tradeOptions }: { company: Compan
       if (r.ok) {
         toast.success(t('saved'));
         setForm(settingsFormOf(r.data));
+        setSaved(settingsFormOf(r.data));
         router.refresh();
       } else {
         setError(r.message);
@@ -115,8 +153,8 @@ export function CompanySettingsForm({ company, tradeOptions }: { company: Compan
             );
           })}
         </div>
-        <div className="rounded-lg bg-ink p-4 text-sm text-white/85">
-          <div className="mb-1 font-semibold text-primary">{t('finalPrice.howTitle')}</div>
+        <div className="rounded-2xl bg-ink p-4 text-sm text-white/75">
+          <div className="mb-1 font-semibold text-white">{t('finalPrice.howTitle')}</div>
           {t('finalPrice.how')}
         </div>
       </section>
@@ -208,10 +246,10 @@ export function CompanySettingsForm({ company, tradeOptions }: { company: Compan
         />
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <FormField label={t('lat')} htmlFor={`${id}-lat`} error={field === 'base' ? t('errors.base') : undefined}>
-            <Input id={`${id}-lat`} inputMode="decimal" value={form.baseLat} onChange={(e) => setForm({ ...form, baseLat: e.target.value })} />
+            <Input id={`${id}-lat`} inputMode="decimal" aria-invalid={field === 'base' || undefined} value={form.baseLat} onChange={(e) => setForm({ ...form, baseLat: e.target.value })} />
           </FormField>
           <FormField label={t('lng')} htmlFor={`${id}-lng`}>
-            <Input id={`${id}-lng`} inputMode="decimal" value={form.baseLng} onChange={(e) => setForm({ ...form, baseLng: e.target.value })} />
+            <Input id={`${id}-lng`} inputMode="decimal" aria-invalid={field === 'base' || undefined} value={form.baseLng} onChange={(e) => setForm({ ...form, baseLng: e.target.value })} />
           </FormField>
           <FormField label={t('baseAddress')} htmlFor={`${id}-addr`} error={field === 'baseAddress' ? t('errors.baseAddress') : undefined}>
             <Input
@@ -224,8 +262,21 @@ export function CompanySettingsForm({ company, tradeOptions }: { company: Compan
         </div>
       </section>
 
-      <div>
-        <Button type="submit" loading={busy} size="lg">
+      {/* UX-W14: sticky save bar with the unsaved-changes warning. "Yadda saxla" always works (no changes = a notice). */}
+      <div
+        className="sticky bottom-0 z-10 -mx-5 -mb-5 flex flex-col gap-3 rounded-b-2xl border-t border-border bg-surface/95 px-5 py-3 backdrop-blur sm:flex-row sm:items-center sm:justify-between"
+        data-testid="settings-save-bar"
+        data-dirty={dirty || undefined}
+      >
+        <span className="min-h-5 text-sm" aria-live="polite">
+          {dirty ? (
+            <span className="inline-flex items-center gap-2 rounded-xl bg-muted px-3 py-1.5 font-medium text-foreground">
+              <AlertTriangle className="size-4 shrink-0" aria-hidden />
+              {t('unsaved')}
+            </span>
+          ) : null}
+        </span>
+        <Button type="submit" loading={busy} size="lg" className="w-full sm:w-auto">
           <Save />
           {t('save')}
         </Button>

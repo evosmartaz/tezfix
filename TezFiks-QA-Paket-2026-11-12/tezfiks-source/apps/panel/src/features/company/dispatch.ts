@@ -347,9 +347,9 @@ export function workerMapState(w: Pick<WorkerLive, 'busy' | 'isOnline'>): Worker
 }
 
 export const WORKER_MARKER_COLORS: Record<WorkerMapState, string> = {
-  online: '#2F5BFF',
-  busy: '#F59E0B',
-  offline: '#94A3B8',
+  online: '#111111',
+  busy: '#6B6B6B',
+  offline: '#C9C9C9',
 };
 
 export interface WorkerMarker {
@@ -360,7 +360,7 @@ export interface WorkerMarker {
   label: string;
 }
 
-/** Map markers for workers with a known position (busy amber, free green, offline grey). */
+/** Map markers for workers with a known position (free black, busy dark grey, offline light grey: App UI.02 monochrome). */
 export function workerMarkers(items: readonly WorkerLive[], label: (w: WorkerLive) => string): WorkerMarker[] {
   return items
     .filter((w) => typeof w.lat === 'number' && typeof w.lng === 'number' && Number.isFinite(w.lat) && Number.isFinite(w.lng))

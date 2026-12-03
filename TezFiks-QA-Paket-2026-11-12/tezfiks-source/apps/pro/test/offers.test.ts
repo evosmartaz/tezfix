@@ -10,11 +10,13 @@ import {
   isLiveOffer,
   liveOfferMaxWindowMs,
   markAlerted,
+  offerAddressLine,
   offerWindowSec,
   openOffers,
   pruneExpired,
   removeOffer,
 } from '../src/lib/offers';
+import { installNotificationHandler, OFFER_ALERT_KIND, setOfferCardVisible } from '../src/online/alert';
 import { iso, offer, T0 } from './fixtures';
 
 describe('offer queue', () => {
@@ -123,6 +125,47 @@ describe('offer queue', () => {
     expect(reg.keyFor('b')).toBe('k2');
     reg.forget('a');
     expect(reg.keyFor('a')).toBe('k3');
+  });
+});
+
+describe('offer address line (UX-P06)', () => {
+  it('shows "district · street building" and never flat details', () => {
+    expect(offerAddressLine({ district: 'Nərimanov', street: 'Atatürk pr.', area: 'Atatürk pr. 45, Nərimanov' })).toBe('Nərimanov · Atatürk pr. 45');
+    // area without the district suffix: the street field is used
+    expect(offerAddressLine({ district: 'Xətai', street: 'M.Hadi küç.', area: 'M.Hadi küç. 12' })).toBe('Xətai · M.Hadi küç.');
+    // no district: the server's area text as it is
+    expect(offerAddressLine({ district: null, street: null, area: 'Ünvan dəqiqləşdirilir' })).toBe('Ünvan dəqiqləşdirilir');
+    expect(offerAddressLine({ district: 'Səbail', street: null, area: 'Səbail' })).toBe('Səbail');
+  });
+});
+
+describe('foreground notification handler (UX-P19)', () => {
+  type Handler = { handleNotification: (n: unknown) => Promise<{ shouldShowBanner: boolean; shouldShowList: boolean }> };
+  const push = (data: Record<string, unknown>) => ({ request: { content: { data } } });
+
+  it('hides the banner of the OFFER_NEW push only while an offer card is on screen; offer alerts never show one', async () => {
+    const Notifications = require('expo-notifications') as { setNotificationHandler: jest.Mock };
+    Notifications.setNotificationHandler.mockClear();
+    installNotificationHandler();
+    const handler = Notifications.setNotificationHandler.mock.calls.at(-1)![0] as Handler;
+    const banner = async (data: Record<string, unknown>) => (await handler.handleNotification(push(data))).shouldShowBanner;
+
+    expect(await banner({ type: 'OFFER_NEW', offerId: 'o1' })).toBe(true); // app open, no card: the push is the news
+    setOfferCardVisible('solo', true);
+    try {
+      expect(await banner({ type: 'OFFER_NEW', offerId: 'o1' })).toBe(false);
+      expect((await handler.handleNotification(push({ type: 'OFFER_NEW' }))).shouldShowList).toBe(true); // still in the tray
+      expect(await banner({ type: 'ASSIGNMENT_CANCELLED' })).toBe(true); // other pushes are untouched
+      setOfferCardVisible('company', true);
+      setOfferCardVisible('solo', false);
+      expect(await banner({ type: 'OFFER_NEW' })).toBe(false); // the company dispatch list counts too
+      setOfferCardVisible('company', false);
+      expect(await banner({ type: 'OFFER_NEW' })).toBe(true);
+      expect(await banner({ kind: OFFER_ALERT_KIND })).toBe(false);
+    } finally {
+      setOfferCardVisible('solo', false);
+      setOfferCardVisible('company', false);
+    }
   });
 });
 

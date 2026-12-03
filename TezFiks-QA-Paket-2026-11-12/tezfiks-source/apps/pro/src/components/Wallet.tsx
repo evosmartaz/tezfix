@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, formatDateTime, formatMoney, type LedgerTxView, type WalletSummary } from '@tezfiks/shared';
+import { api, bakuDayKey, formatDateTime, formatMoney, formatTime, type LedgerTxView, type WalletSummary } from '@tezfiks/shared';
 import {
   AppText,
   Badge,
@@ -19,6 +19,7 @@ import {
   errorMessage,
   newIdempotencyKey,
   radii,
+  serverNow,
   spacing,
   useApi,
   useT,
@@ -40,6 +41,14 @@ function useWallet(companyId: string | null) {
 
 /** Ledger kinds that take a fee or a penalty off the balance for good. */
 const CAPTURE_KINDS: ReadonlySet<LedgerTxView['kind']> = new Set(['REQUEST_FEE_CAPTURE', 'EMERGENCY_FEE_CAPTURE', 'B2B_FEE_CAPTURE', 'CANCEL_PENALTY']);
+
+/** "Bu gün, 15:40" / "Dünən, 09:12" for the last two Baku days, otherwise "24.10.2026, 18:05" (board U-B5). */
+export function txWhen(t: (k: string) => string, createdAt: string, nowMs: number): string {
+  const day = bakuDayKey(createdAt);
+  if (day === bakuDayKey(nowMs)) return `${t('common:time.today')}, ${formatTime(createdAt)}`;
+  if (day === bakuDayKey(nowMs - 24 * 60 * 60 * 1000)) return `${t('common:time.yesterday')}, ${formatTime(createdAt)}`;
+  return formatDateTime(createdAt);
+}
 
 export function txTitle(t: (k: string, v?: Record<string, unknown>) => string, tx: LedgerTxView): string {
   const kind = t(`common:ledgerTxKind.${tx.kind}`);
@@ -69,34 +78,37 @@ export function WalletPanel({ companyId, title }: { companyId: string | null; ti
   });
   const fee = config.data?.requestFee ?? 1000;
   const w = wallet.data;
-  const items = (tx.data?.pages ?? []).flatMap((p) => p.items);
+  // Newest first by date (board U-B5 "tarixçə tarixə görə sıralanıb"); the API pages by insertion order.
+  const items = (tx.data?.pages ?? []).flatMap((p) => p.items).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
 
   return (
     <View testID="wallet-panel">
       {wallet.isLoading ? <LoadingState /> : null}
       {wallet.isError ? <ErrorState error={wallet.error} message={errorMessage(t, wallet.error)} onRetry={() => void wallet.refetch()} /> : null}
       {w ? (
+        // Board U-B5: "Cari balans" big, then "Rezerv: 10,00 ₼ · Əlçatan: 24,00 ₼", the muted warning and a dark-grey button.
         <Card dark testID="wallet-card">
           <AppText variant="small" color="textInverseMuted">
             {title ?? t('balance.current')}
           </AppText>
-          <AppText variant="display" color="textInverse" testID="wallet-available">
-            {formatMoney(w.available, locale)}
+          <AppText variant="display" color="textInverse" numberOfLines={1} adjustsFontSizeToFit testID="wallet-balance">
+            {formatMoney(w.posted, locale)}
           </AppText>
-          {w.held > 0 ? (
-            <AppText variant="small" color="textInverseMuted" testID="wallet-held">
-              {t('balance.held', { amount: formatMoney(w.held, locale) })}
+          <AppText variant="small" color="textInverseMuted" testID="wallet-held">
+            {`${t('balance.held', { amount: formatMoney(w.held, locale) })} · ${t('balance.availableLabel')} `}
+            <AppText variant="small" color="textInverse" testID="wallet-available">
+              {formatMoney(w.available, locale)}
             </AppText>
-          ) : null}
+          </AppText>
           {w.available < fee ? (
             <View style={styles.warnRow} testID="wallet-low">
-              <Ionicons name="warning-outline" size={14} color={colors.accent} />
-              <AppText variant="caption" color="accent" style={styles.warnText}>
+              <Ionicons name="warning-outline" size={14} color={colors.textInverseMuted} />
+              <AppText variant="caption" color="textInverseMuted" style={styles.warnText}>
                 {t('home.lowBalance', { fee: formatMoney(fee, locale, { compact: true }) })}
               </AppText>
             </View>
           ) : null}
-          <Button title={t('balance.topUp')} onPress={() => setTopupOpen(true)} style={styles.topup} testID="wallet-topup" />
+          <Button variant="accent" title={t('balance.topUp')} onPress={() => setTopupOpen(true)} style={styles.topup} testID="wallet-topup" />
         </Card>
       ) : null}
       <Card padded={false} style={styles.block}>
@@ -116,24 +128,29 @@ export function WalletPanel({ companyId, title }: { companyId: string | null; ti
       {tx.data && !items.length ? <EmptyState icon="receipt-outline" title={t('balance.empty')} testID="wallet-tx-empty" /> : null}
       {items.length ? (
         <Card padded={false} style={styles.txCard} testID="wallet-tx">
-          {items.map((it, i) => (
-            <ListItem
-              key={it.id}
-              title={txTitle(t as never, it)}
-              subtitle={formatDateTime(it.createdAt)}
-              divider={i < items.length - 1}
-              right={
-                <View style={styles.txRight}>
-                  <AppText variant="bodyStrong" color={it.amount < 0 ? 'danger' : 'primary'} testID={`tx-amount-${it.id}`}>
-                    {formatMoney(it.amount, locale, { sign: true })}
+          {items.map((it, i) => {
+            const captured = CAPTURE_KINDS.has(it.kind);
+            return (
+              // Board U-B5: bold title, "Bu gün, 15:40" + a grey "tutulub" pill, the amount on the right (red when taken for good).
+              <View key={it.id} style={[styles.txRow, i < items.length - 1 ? styles.txDivider : null]} testID={`tx-${it.id}`}>
+                <View style={styles.txMain}>
+                  <AppText variant="bodyStrong" numberOfLines={2}>
+                    {txTitle(t as never, it)}
                   </AppText>
-                  {/* UX-P04: a captured fee says so ("tutulub"); the reserved part is the "Rezerv" line above. */}
-                  {CAPTURE_KINDS.has(it.kind) ? <Badge label={t('job.feeState.captured')} tone="neutral" style={styles.txBadge} testID={`tx-state-${it.id}`} /> : null}
+                  <View style={styles.txSub}>
+                    <AppText variant="small" color="textMuted">
+                      {txWhen(t as never, it.createdAt, serverNow())}
+                    </AppText>
+                    {/* UX-P04: a captured fee says so ("tutulub"); the reserved part is the "Rezerv" line above. */}
+                    {captured ? <Badge label={t('job.feeState.captured')} tone="neutral" style={styles.txBadge} testID={`tx-state-${it.id}`} /> : null}
+                  </View>
                 </View>
-              }
-              testID={`tx-${it.id}`}
-            />
-          ))}
+                <AppText variant="bodyStrong" color={captured ? 'danger' : 'text'} style={styles.txAmount} testID={`tx-amount-${it.id}`}>
+                  {formatMoney(it.amount, locale, { sign: true })}
+                </AppText>
+              </View>
+            );
+          })}
         </Card>
       ) : null}
       {tx.hasNextPage ? <Button variant="ghost" title={t('orders.loadMore')} onPress={() => void tx.fetchNextPage()} loading={tx.isFetchingNextPage} /> : null}
@@ -259,8 +276,12 @@ export function TopupSheet({ open, onClose, companyId }: { open: boolean; onClos
 }
 
 const styles = StyleSheet.create({
-  txRight: { alignItems: 'flex-end' },
-  txBadge: { alignSelf: 'flex-end', marginTop: spacing.xxs },
+  txRow: { flexDirection: 'row', alignItems: 'center', minHeight: 64, paddingVertical: spacing.md },
+  txDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  txMain: { flex: 1, marginRight: spacing.md },
+  txSub: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', marginTop: spacing.xxs },
+  txBadge: { marginLeft: spacing.sm },
+  txAmount: { textAlign: 'right' },
   block: { marginTop: spacing.md },
   txCard: { marginTop: spacing.sm, paddingHorizontal: spacing.lg },
   warnRow: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.sm },

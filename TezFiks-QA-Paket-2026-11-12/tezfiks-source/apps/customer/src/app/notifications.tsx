@@ -17,6 +17,7 @@ export default function NotificationsRoute() {
   const list = useNotifications();
   const items = mergePages(list.data?.pages);
   const anyUnread = items.some((n) => !n.readAt);
+  const refreshing = list.isRefetching && !list.isFetchingNextPage;
 
   const refreshAll = () => void queryClient.invalidateQueries({ queryKey: qk.notificationsRoot });
 
@@ -60,8 +61,11 @@ export default function NotificationsRoute() {
             if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage();
           }}
           onEndReachedThreshold={0.4}
-          refreshControl={<RefreshControl refreshing={list.isRefetching && !list.isFetchingNextPage} onRefresh={() => void list.refetch()} tintColor={colors.primary} />}
-          ListEmptyComponent={<EmptyState icon="notifications-off-outline" title={t('notifications.empty')} testID="notifications-empty" />}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={() => void list.refetch()} colors={[colors.primary]} tintColor={colors.primary} />
+          }
+          // UX-C20: no empty state while a refresh is still loading.
+          ListEmptyComponent={refreshing ? undefined : <EmptyState icon="notifications-off-outline" title={t('notifications.empty')} testID="notifications-empty" />}
           ListFooterComponent={list.isFetchingNextPage ? <ActivityIndicator color={colors.primary} style={styles.more} /> : undefined}
           contentContainerStyle={styles.list}
           testID="notifications-list"

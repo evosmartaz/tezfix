@@ -1,5 +1,7 @@
 import React, { type ReactNode } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { Linking, StyleSheet } from 'react-native';
+import Constants from 'expo-constants';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { i18n, initI18n } from '../src/i18n';
 import { createMobileRuntime, RuntimeProvider, type MobileRuntime } from '../src/runtime';
@@ -73,7 +75,8 @@ describe('PhoneScreen', () => {
     const { calls, wrap } = setup(() => ({ status: 200, body: challenge() }));
     const onCodeSent = jest.fn();
     await render(wrap(<PhoneScreen onCodeSent={onCodeSent} />));
-    expect(screen.getByText('Telefon nömrəsi ilə daxil olun')).toBeTruthy();
+    // App UI.02 A1: the field is labelled "Telefon nömrəsi" (was the "Telefon nömrəsi ilə daxil olun" title).
+    expect(screen.getByText('Telefon nömrəsi')).toBeTruthy();
     const button = screen.getByTestId('phone-continue');
     expect(button.props.accessibilityState.disabled).toBe(true);
 
@@ -109,6 +112,38 @@ describe('PhoneScreen', () => {
     await fireEvent.press(screen.getByTestId('phone-continue'));
     expect(calls).toHaveLength(0);
   });
+
+  describe('terms (UX-C14)', () => {
+    const extra = (Constants.expoConfig as { extra: Record<string, unknown> }).extra;
+    const saved = { ...extra };
+    afterEach(() => {
+      for (const k of Object.keys(extra)) delete extra[k];
+      Object.assign(extra, saved);
+      jest.restoreAllMocks();
+    });
+
+    it('shows the terms of use and the privacy policy as tappable links when the build has both pages', async () => {
+      Object.assign(extra, { termsUrl: 'https://evosmart.az/tezfix/terms', privacyUrl: 'https://evosmart.az/tezfix/privacy' });
+      const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+      const { wrap } = setup(() => ({ status: 200, body: challenge() }));
+      await render(wrap(<PhoneScreen onCodeSent={jest.fn()} />));
+      expect(screen.getByText('Davam etməklə İstifadə şərtləri və Məxfilik siyasəti ilə razılaşırsınız')).toBeTruthy();
+      const terms = screen.getByTestId('phone-terms-link');
+      expect(terms.props.accessibilityRole).toBe('link');
+      expect(StyleSheet.flatten(terms.props.style).textDecorationLine).toBe('underline');
+      await fireEvent.press(terms);
+      expect(open).toHaveBeenLastCalledWith('https://evosmart.az/tezfix/terms');
+      await fireEvent.press(screen.getByTestId('phone-privacy-link'));
+      expect(open).toHaveBeenLastCalledWith('https://evosmart.az/tezfix/privacy');
+    });
+
+    it('keeps plain text (no dead links) when the pages are not configured', async () => {
+      const { wrap } = setup(() => ({ status: 200, body: challenge() }));
+      await render(wrap(<PhoneScreen onCodeSent={jest.fn()} />));
+      expect(screen.getByTestId('phone-terms').props.children).toBe('Davam etməklə istifadə şərtləri və məxfilik siyasəti ilə razılaşırsınız');
+      expect(screen.queryByTestId('phone-terms-link')).toBeNull();
+    });
+  });
 });
 
 describe('OtpScreen', () => {
@@ -124,7 +159,8 @@ describe('OtpScreen', () => {
 
     expect(screen.getByText('Təsdiq kodu')).toBeTruthy();
     expect(screen.getByText('Test rejimi: kodunuz 482913')).toBeTruthy();
-    expect(screen.getByText(/^Kodu yenidən göndər \(0[01]:\d\d\)$/)).toBeTruthy();
+    // App UI.02 A2: clock icon + "Kodu yenidən göndər · 00:42" (was "(00:42)").
+    expect(screen.getByText(/^Kodu yenidən göndər · 0[01]:\d\d$/)).toBeTruthy();
 
     await fireEvent.changeText(screen.getByTestId('otp-input'), '482913');
     await waitFor(() => expect(onSignedIn).toHaveBeenCalledWith(me, true));
@@ -149,6 +185,10 @@ describe('OtpScreen', () => {
     try {
       await render(wrap(<OtpScreen onBack={jest.fn()} onSignedIn={jest.fn()} />));
       expect(screen.getByText(text)).toBeTruthy();
+      // Board A2: the number itself is bold inside the muted sentence.
+      const phone = screen.getByTestId('otp-phone');
+      expect(phone.props.children).toBe('+994 50 123 45 67');
+      expect(StyleSheet.flatten(phone.props.style).fontFamily).toBe('Inter_600SemiBold');
     } finally {
       await i18n.changeLanguage('az');
     }
@@ -172,6 +212,8 @@ describe('OtpScreen', () => {
     otpFlowStore.getState().setChallenge(challenge({ resendAfterSec: 0 }));
     await render(wrap(<OtpScreen onBack={jest.fn()} onSignedIn={jest.fn()} />));
     expect(screen.getByText('Kodu yenidən göndər')).toBeTruthy();
+    // The icon must not leak into what TalkBack reads (seen on the emulator as ", Kodu yenidən göndər").
+    expect(screen.getByTestId('otp-resend').props.accessibilityLabel).toBe('Kodu yenidən göndər');
     await fireEvent.press(screen.getByTestId('otp-resend'));
     await waitFor(() => expect(screen.getByText('Yeni kod göndərildi')).toBeTruthy());
     expect(calls[0]).toMatchObject({ path: '/auth/otp/request', body: { phone: '+994501234567', app: 'CUSTOMER' } });

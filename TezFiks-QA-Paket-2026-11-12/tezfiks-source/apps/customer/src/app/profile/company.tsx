@@ -127,6 +127,7 @@ const styles = StyleSheet.create({
   gap: { height: spacing.md },
   label: { marginBottom: spacing.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginBottom: spacing.md },
-  chip: { borderWidth: 1, borderColor: colors.border, borderRadius: 999, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
+  // 48 dp touch target (UX-C09).
+  chip: { minHeight: 48, justifyContent: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: 999, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
   chipOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
 });

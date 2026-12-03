@@ -66,7 +66,7 @@ export function ErrorState({ error, message, onRetry, retrying, testID = 'error-
 export function LoadingState({ testID = 'loading-state', dark }: { testID?: string; dark?: boolean }) {
   return (
     <View style={[styles.wrap, dark ? { backgroundColor: colors.dark } : null]} testID={testID}>
-      <ActivityIndicator size="large" color={colors.primary} />
+      <ActivityIndicator size="large" color={dark ? colors.textInverse : colors.primary} />
     </View>
   );
 }

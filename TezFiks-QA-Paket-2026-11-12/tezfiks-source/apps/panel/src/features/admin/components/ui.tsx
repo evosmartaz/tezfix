@@ -1,6 +1,6 @@
 import type { ReactNode, SelectHTMLAttributes } from 'react';
 import Link from 'next/link';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import { TONE_CLASSES, type StatusTone } from '@/lib/status';
 import { cn } from '@/lib/utils';
@@ -10,8 +10,8 @@ export function Select({ className, children, ...props }: SelectHTMLAttributes<H
   return (
     <select
       className={cn(
-        'flex h-10 w-full rounded-md border border-input bg-surface px-3 text-sm text-foreground',
-        'focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25',
+        'flex h-10 w-full rounded-xl border border-input bg-surface px-3 text-sm text-foreground',
+        'focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/10',
         'disabled:cursor-not-allowed disabled:opacity-50',
         className,
       )}
@@ -37,9 +37,9 @@ export function Section({
   bodyClassName?: string;
 }) {
   return (
-    <section className={cn('rounded-lg border border-border bg-surface shadow-xs', className)}>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-3">
-        <h2 className="text-base font-semibold text-foreground">{title}</h2>
+    <section className={cn('min-w-0 rounded-2xl border border-border bg-surface shadow-xs', className)}>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-4">
+        <h2 className="text-base leading-[22px] font-semibold text-foreground">{title}</h2>
         {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
       </div>
       <div className={cn('p-5', bodyClassName)}>{children}</div>
@@ -106,12 +106,14 @@ export function RowLink({ href, children }: { href: string; children: ReactNode 
   );
 }
 
-/** Rating as on board 05 ("★ 4.9" or "—"). */
+/** Rating as on the App UI.02 boards ("★ 4,7" in az/ru, "★ 4.7" in en, or "—"). */
 export function Rating({ value }: { value: number | null | undefined }) {
+  const locale = useLocale();
   if (value === null || value === undefined) return <span className="text-muted-foreground">—</span>;
+  const text = value.toFixed(1);
   return (
     <span className="whitespace-nowrap tabular-nums">
-      <span className="text-accent">★</span> {value.toFixed(1)}
+      <span className="text-foreground">★</span> {locale === 'en' ? text : text.replace('.', ',')}
     </span>
   );
 }

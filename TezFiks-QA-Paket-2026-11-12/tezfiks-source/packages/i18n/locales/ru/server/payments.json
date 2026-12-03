@@ -12,11 +12,16 @@
     },
     "cardNumber": "Номер карты",
     "expiry": "ММ/ГГ",
-    "cvc": "CVC",
-    "holderName": "Имя владельца карты",
+    "cvc": "CVV",
+    "holderName": "Имя на карте",
     "pay": "Оплатить {{amount}}",
     "cancel": "Отменить",
-    "secureNote": "Данные карты не сохраняются."
+    "secureNote": "Номер автоматически делится на группы по 4 цифры, дата — в формате ММ/ГГ. TezFiks не хранит данные карты.",
+    "secureTitle": "TezFiks — Безопасная оплата",
+    "orderNumber": "Заказ #{{number}}",
+    "invoiceNumber": "Счёт-фактура {{number}}",
+    "expiryLabel": "Срок действия",
+    "holderPlaceholder": "ИМЯ ФАМИЛИЯ"
   },
   "result": {
     "CREATED": "Оплата ожидается",

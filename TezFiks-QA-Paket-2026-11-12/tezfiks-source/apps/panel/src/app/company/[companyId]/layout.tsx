@@ -18,15 +18,17 @@ export default async function CompanyLayout({
   const { companyId } = await params;
   const { me, company } = await requireManager(companyId);
   const t = await getTranslations('panel.shell');
+  const tc = await getTranslations('common');
   const several = managedCompanies(me).length > 1;
   const name = [me.firstName, me.lastName].filter(Boolean).join(' ') || me.phone;
   return (
     <RealtimeProvider>
       <AppShell
-        subtitle={company.companyName}
+        subtitle={t('companyTitle')}
         nav={companyNav(companyId)}
         navNamespace="panel.nav.company"
         userName={name}
+        userRole={`${tc('companyRole.MANAGER')} · ${company.companyName}`}
         sidebarFooter={
           several ? (
             <Link

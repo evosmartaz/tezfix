@@ -10,7 +10,7 @@
     "otpSubtitle": "Enter the 6-digit code sent via WhatsApp to {{phone}}",
     "verify": "Verify",
     "resend": "Resend code",
-    "resendIn": "Resend code ({{time}})",
+    "resendIn": "Resend code · {{time}}",
     "codeSent": "A new code has been sent",
     "changeNumber": "Change number",
     "devCodeHint": "Test mode: your code is {{code}}",
@@ -27,7 +27,10 @@
     "lead": "Go online, accept nearby jobs and manage your earnings yourself.",
     "feature1": "Flat 10 ₼ platform fee per job",
     "feature2": "You agree the price with the customer on site",
-    "feature3": "Work as a solo handyman or a company"
+    "feature3": "Work as a solo handyman or a company",
+    "termsWithLinks": "By continuing you accept the {{terms}} and the {{privacy}}",
+    "termsLink": "terms of use",
+    "privacyLink": "privacy policy"
   },
   "tabs": {
     "home": "Home",
@@ -43,9 +46,11 @@
     "statJobs": "Jobs",
     "statEarnings": "Earnings",
     "statFees": "Fee",
-    "lowBalanceTitle": "Current balance: {{balance}}",
     "lowBalance": "With less than {{fee}} on your balance you cannot accept new orders",
-    "topUp": "+ Top up balance",
+    "topUp": "Top up balance",
+    "balance": "Balance",
+    "canAccept": "You can accept orders",
+    "cannotAccept": "You cannot accept orders",
     "waitingOffers": "You are online. New orders nearby will appear here",
     "waitingCompany": "You are online. Your company can assign orders to you",
     "workerOf": "Company: {{company}}",
@@ -58,7 +63,8 @@
     "statusOnline": "You are online",
     "statusOffline": "You are offline",
     "statusOnlineHint": "New jobs are sent to you",
-    "statusOfflineHint": "Go online to receive jobs"
+    "statusOfflineHint": "Go online to receive jobs",
+    "moreTrades": "+{{count}}"
   },
   "onboarding": {
     "joinTitle": "Join as a handyman",
@@ -72,7 +78,7 @@
     "inviteLabel": "Invite link or code",
     "invitePlaceholder": "https://evosmart.az/tezfix/join/...",
     "inviteInvalid": "The invite link is not valid",
-    "reviewInfo": "After registration an admin checks your ID and proof of trade (VÖEN for companies) and approves you, usually within 24 hours.",
+    "reviewInfo": "An admin checks your ID and proof of trade (VÖEN for companies), usually within 24 hours.",
     "soloFormSubtitle": "Customers will see your name, photo and trade",
     "companyFormSubtitle": "Once the company is verified you add handymen with invite links",
     "managerSection": "Manager",
@@ -169,16 +175,29 @@
   "verification": {
     "title": "Verification",
     "pendingTitle": "Under review",
-    "pendingBody": "Your documents were sent. An admin reviews and approves them, usually within 24 hours. After approval you can go online and accept orders.",
-    "pendingBodyCompany": "The company documents were sent. An admin reviews them, usually within 24 hours. After approval you can invite handymen.",
+    "pendingHeading": "Your documents are being checked",
+    "pendingBody": "Usually within 24 hours. We will send you the result as a notification.",
+    "pendingBodyCompany": "The company documents are usually reviewed within 24 hours. After approval you can invite handymen.",
+    "steps": {
+      "submitted": "Registration completed",
+      "review": "Document review",
+      "approved": "Account approved"
+    },
     "rejectedTitle": "Verification was not approved",
     "reason": "Reason: {{reason}}",
     "resubmit": "Submit again",
     "attemptsLeft_one": "{{count}} attempt left in 24 hours",
     "attemptsLeft_other": "{{count}} attempts left in 24 hours",
     "limitReached": "No attempts left for the next 24 hours. Try again later",
-    "blockedTitle": "Account blocked",
-    "blockedBody": "Contact TezFiks support for details",
+    "blockedTitle": "Your account is blocked",
+    "blockedBody": "You cannot accept new orders until the block is lifted.",
+    "blockedReasonLabel": "Reason",
+    "support": {
+      "pendingPrompt": "Any questions? Write to support",
+      "blockedPrompt": "If you think this is a mistake, write to us",
+      "write": "Write to support",
+      "call": "Call"
+    },
     "draftTitle": "Verify your identity",
     "draftTitleCompany": "Submit your company for review",
     "draftBody": "To accept orders, verify yourself with your ID card and a selfie",
@@ -189,6 +208,7 @@
   },
   "offer": {
     "newTitle": "New order!",
+    "title": "New order",
     "number": "Order #{{number}}",
     "countdown_one": "{{count}} second to accept",
     "countdown_other": "{{count}} seconds to accept",
@@ -196,14 +216,16 @@
     "waiting_other": "{{count}} more orders waiting",
     "emergency": "URGENT",
     "service": "Service",
-    "address": "Address",
+    "address": "Area and address",
     "distance": "Distance",
     "customer": "Customer",
     "scheduledAt": "Time",
     "km": "{{km}} km",
     "eta": "~{{min}} min",
+    "priceOnSite": "The price is agreed on site",
+    "priceOnSiteHint": "You enter the final price (labour + materials) after doing the job",
     "feeWarning": "On accept, a {{fee}} ₼ platform fee is reserved from your balance",
-    "accept": "✓ Accept",
+    "accept": "Accept",
     "decline": "Decline",
     "accepted": "Order accepted",
     "taken": "Another handyman has already taken this order",
@@ -274,19 +296,33 @@
   "mode": {
     "personal": "Personal",
     "company": "{{name}}",
-    "managerTitle": "{{name}} — Manager",
+    "managerLine": "Manager · {{name}}",
     "balanceChip": "Balance: {{amount}}",
-    "companyStats": "Handymen: {{members}} • Online: {{online}}"
+    "companyStats": "Team online {{online}} / {{total}} — can accept orders"
   },
   "job": {
     "title": "Active order #{{number}}",
+    "header": "Order #{{number}}",
     "titleShort": "Active order",
     "navigate": "Open navigation",
     "timeline": {
-      "accepted": "Order accepted",
+      "accepted": "I accepted the order",
       "enRoute": "On my way",
-      "arrived": "Arrived at the address",
-      "completed": "Job completed"
+      "arrived": "I arrived at the address",
+      "completed": "I completed the job"
+    },
+    "status": {
+      "ACCEPTED": "Accepted",
+      "EN_ROUTE": "On my way",
+      "ARRIVED": "At the address",
+      "PRICE_PROPOSED": "Price awaiting approval",
+      "PRICE_DISPUTED": "Price disputed",
+      "COMPLETED": "Job completed",
+      "CANCELLED_FREE": "Cancelled",
+      "CANCELLED_BY_PROVIDER": "I cancelled",
+      "CANCELLED_BY_CUSTOMER": "The customer cancelled",
+      "DECLINED_ON_ARRIVAL": "The customer declined on arrival",
+      "NO_SHOW": "I did not show up"
     },
     "startRoute": "On my way",
     "markArrived": "I have arrived",
@@ -296,7 +332,7 @@
       "confirm": "Yes, I'm here",
       "keep": "Not yet"
     },
-    "complete": "✓ Complete the job",
+    "complete": "Complete the job",
     "rateCustomer": "Rate the customer",
     "openChat": "Message",
     "call": "Call",
@@ -359,8 +395,9 @@
     },
     "limited": {
       "location": "Job location",
-      "assignedBy": "Order #{{number}} • assigned by {{company}}",
-      "note": "Your company accepted this order — you only see the job location. Contact your manager for other details."
+      "assignedBy": "#{{number}} · assigned by {{company}}",
+      "callManager": "Call the manager",
+      "note": "You see the location, the job and the customer's name and photo. The price and contact details are with your manager."
     },
     "route": {
       "title": "You are on your way",
@@ -403,8 +440,8 @@
     "materials": "Materials",
     "total": "Total amount",
     "warning": "The order cannot be closed without a price. The amount you enter is shown in the customer's app for confirmation.",
-    "submit": "✓ Confirm the price and finish",
-    "companyNote": "If you are a company handyman and your manager enters prices, this screen is not shown to you.",
+    "submit": "Confirm the price and finish",
+    "editing": "editing",
     "guaranteeFix": "Guarantee re-fix: the price may be 0 ₼",
     "sent": "The price was sent to the customer",
     "confirm": {
@@ -448,7 +485,8 @@
   "balance": {
     "current": "Current balance",
     "held": "Reserved: {{amount}}",
-    "topUp": "+ Top up balance",
+    "availableLabel": "Available:",
+    "topUp": "Top up balance",
     "history": "Transaction history",
     "empty": "No transactions yet",
     "earnings": "Earnings and payouts",
@@ -463,7 +501,7 @@
   },
   "topup": {
     "title": "Top up balance",
-    "amount": "Amount (AZN)",
+    "amount": "Amount (₼)",
     "pay": "Go to payment",
     "testHint": "Test mode: card 4242 4242 4242 4242 succeeds, 4000 0000 0000 0002 is declined",
     "waiting": "Waiting for the payment…",
@@ -473,8 +511,8 @@
     "failedBody": "The card was declined or the payment was cancelled. Your balance did not change — please try again.",
     "errors": {
       "invalid": "Enter a valid amount",
-      "tooSmall": "Minimum 1 AZN",
-      "tooLarge": "Maximum 1000 AZN"
+      "tooSmall": "Minimum 1 ₼",
+      "tooLarge": "Maximum 1000 ₼"
     }
   },
   "earnings": {
@@ -533,7 +571,7 @@
     "windowClosed": "This request no longer accepts quotes",
     "quote": {
       "title": "Quote",
-      "total": "Total price (AZN)",
+      "total": "Total price (₼)",
       "workers": "Handymen",
       "days": "Days",
       "note": "Note (optional)",
@@ -548,7 +586,7 @@
     "myQuote": "Your quote",
     "quoteLine": "{{amount}} • {{workers}} handymen • {{days}} days",
     "feeHeld": "Platform fee: {{amount}} ({{state}})",
-    "feeStateHeld": "held",
+    "feeStateHeld": "reserved",
     "feeStateCaptured": "charged",
     "withdraw": "Withdraw the quote",
     "withdrawn": "The quote was withdrawn",
@@ -596,7 +634,7 @@
     "incoming": "New orders",
     "noOffers": "No new orders right now",
     "offerTitle": "New order #{{number}}",
-    "customerLine": "{{timing}} • Customer: {{name}}",
+    "customerLine": "{{timing}} · Customer: {{name}}",
     "feeNote": "{{fee}} ₼ is reserved from the company balance on acceptance",
     "feeNotePerWorker": "{{fee}} ₼ per handyman is reserved from the company balance on acceptance",
     "slots": "Handymen needed: {{open}}/{{total}}",
@@ -607,15 +645,17 @@
     "noTrade": "No matching trade",
     "noCandidates": "No suitable handyman to send",
     "decline": "Decline",
-    "acceptSend": "✓ Accept and send",
+    "declined": "Order #{{number}}: declined",
+    "undo": "Undo",
+    "undoHint": "You can undo a decline within {{seconds}} seconds",
+    "acceptSend": "Accept and send",
     "accepted": "The order was sent to the handyman",
     "selectFirst": "Choose a handyman first",
     "workerUnavailable": "The selected handyman is no longer free",
     "stats": {
-      "jobsToday": "Today",
-      "activeJobs": "Active",
+      "jobsToday": "Jobs",
       "revenueToday": "Revenue",
-      "feesToday": "Platform fees"
+      "feesToday": "Fee"
     },
     "menu": {
       "jobs": "Company orders",
@@ -649,13 +689,13 @@
     "settings": {
       "title": "Settings",
       "priceQuestion": "Who enters the final price?",
-      "priceIntro": "Choose who enters the final price of an order when the job is done. The rule applies to all handymen of the company.",
+      "priceIntro": "The rule applies to all handymen of the company.",
       "workerTitle": "The handyman enters it",
-      "workerBody": "When the job is done the handyman types the final price on the phone — the manager is notified",
+      "workerBody": "When the job is done the handyman types the final price on the phone, the manager is notified",
       "managerTitle": "The manager enters it",
-      "managerBody": "The handyman finishes the job, the manager enters and confirms the price in the app. The handyman's screen has no price step",
+      "managerBody": "The handyman finishes the job, the manager enters and confirms the price",
       "howTitle": "How it works",
-      "howBody": "Whichever mode you choose, the order is not closed without a price and the amount is shown in the customer's app for confirmation. Solo handymen always enter the price themselves.",
+      "howBody": "Whichever mode you choose, an order without a price is not closed and the amount is shown in the customer's app for confirmation. Solo handymen always enter the price themselves.",
       "save": "Save",
       "saved": "Settings saved",
       "unsaved": "You have unsaved changes"

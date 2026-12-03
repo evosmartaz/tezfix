@@ -59,7 +59,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     padding: spacing.xs,
   },
-  btn: { width: 40, height: 40, borderRadius: radii.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
+  // UX-C09: −/+ are 48×48 touch targets.
+  btn: { width: 48, height: 48, borderRadius: radii.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
   inc: { backgroundColor: colors.primary },
   disabled: { opacity: 0.4 },
   value: { flex: 1, textAlign: 'center' },

@@ -15,6 +15,11 @@ export interface AddressDraft {
   apartment: string;
   intercom: string;
   note: string;
+  /**
+   * UX-C02: true when reverse geocoding found no street for the pin (or failed). The coordinates never become the address:
+   * the customer types the street on the "Ünvanı təsdiqləyin" step. Undefined while the pin is not geocoded yet.
+   */
+  streetNotFound?: boolean;
 }
 
 export const ADDRESS_TEXT_FIELDS = ['district', 'street', 'building', 'block', 'entrance', 'floor', 'apartment', 'intercom', 'note'] as const;
@@ -54,9 +59,25 @@ export function emptyAddressDraft(): AddressDraft {
 
 /**
  * The pin moved and was reverse geocoded: take the coordinates, the formatted text and the geocoded district/street/building.
- * Fields only the customer knows (block, entrance, floor, apartment, intercom, note) are kept.
+ * Fields only the customer knows (block, entrance, floor, apartment, intercom, note) are kept. When the geocoder found no
+ * street (its fallback text is just the coordinates or a district), there is no address text yet: the draft is marked
+ * `streetNotFound` and the customer confirms the street (UX-C02).
  */
 export function applyGeoAddress(draft: AddressDraft, geo: GeoAddress): AddressDraft {
+  const street = geo.street?.trim() ?? '';
+  if (!street) {
+    return {
+      ...draft,
+      lat: geo.lat,
+      lng: geo.lng,
+      formatted: '',
+      placeId: geo.placeId,
+      district: geo.district ?? '',
+      street: '',
+      building: '',
+      streetNotFound: true,
+    };
+  }
   return {
     ...draft,
     lat: geo.lat,
@@ -64,14 +85,59 @@ export function applyGeoAddress(draft: AddressDraft, geo: GeoAddress): AddressDr
     formatted: geo.formatted,
     placeId: geo.placeId,
     district: geo.district ?? '',
-    street: geo.street ?? '',
+    street,
     building: geo.building ?? '',
+    streetNotFound: false,
   };
 }
 
-/** Pin position without a geocoded text yet (or when geocoding failed): coordinates as the text, like the API fallback. */
+/**
+ * A place picked in the address search. Like applyGeoAddress, but a provider's place text ("28 Mall, Baku, ...") is a
+ * real address even without a street component, so it skips the "Ünvanı təsdiqləyin" step. Coordinates text never
+ * becomes the address (UX-C02).
+ */
+export function applyPlaceAddress(draft: AddressDraft, geo: GeoAddress): AddressDraft {
+  const next = applyGeoAddress(draft, geo);
+  const formatted = geo.formatted.trim();
+  if (!next.streetNotFound || geo.source === 'fallback' || !formatted || formatted === coordinatesText(geo.lat, geo.lng)) return next;
+  return { ...next, formatted: formatted.slice(0, ADDRESS_MAX.formatted), streetNotFound: false };
+}
+
+/**
+ * New pin position, not geocoded yet: the geocoded text and fields of the previous pin no longer apply. The coordinates
+ * are never used as the address text (UX-C02); fields only the customer knows are kept.
+ */
 export function applyPin(draft: AddressDraft, lat: number, lng: number): AddressDraft {
-  return { ...draft, lat, lng, placeId: null, formatted: coordinatesText(lat, lng) };
+  return { ...draft, lat, lng, placeId: null, formatted: '', district: '', street: '', building: '', streetNotFound: undefined };
+}
+
+/** A pinned address without any street text: it needs the "Ünvanı təsdiqləyin" step before it can be used (UX-C02). */
+export function needsStreetConfirmation(d: AddressDraft): boolean {
+  return hasPin(d) && !d.formatted.trim() && !d.street.trim();
+}
+
+/** Reverse geocoding failed: same as "no street found" (not a silent failure, UX-C02). */
+export function markStreetNotFound(d: AddressDraft): AddressDraft {
+  return needsStreetConfirmation(d) ? { ...d, streetNotFound: true } : d;
+}
+
+/** The street the customer typed on the confirm step becomes the address text ("Atatürk pr. 45, Nərimanov"). */
+export function confirmStreetAddress(d: AddressDraft, streetText: string): AddressDraft {
+  const street = streetText.trim().slice(0, ADDRESS_MAX.street);
+  const next: AddressDraft = { ...d, street, building: '', streetNotFound: false };
+  return { ...next, formatted: composeFormatted(next).slice(0, ADDRESS_MAX.formatted) };
+}
+
+/** What an address card shows: nothing picked, waiting for the geocoder, the confirm prompt, or the address text. */
+export function addressState(d: AddressDraft): 'empty' | 'locating' | 'confirm' | 'ready' {
+  if (!hasPin(d)) return 'empty';
+  if (!needsStreetConfirmation(d)) return 'ready';
+  return d.streetNotFound ? 'confirm' : 'locating';
+}
+
+/** The address line of a ready draft: the geocoded / typed text, else one built from the fields. */
+export function addressText(d: AddressDraft): string {
+  return d.formatted.trim() || composeFormatted(d);
 }
 
 export function coordinatesText(lat: number, lng: number): string {
@@ -108,6 +174,7 @@ export function hasPin(d: AddressDraft): d is AddressDraft & { lat: number; lng:
 /** i18n key of the first address problem, or null. */
 export function validateAddressDraft(d: AddressDraft): string | null {
   if (!hasPin(d)) return 'request.errors.addressRequired';
+  if (needsStreetConfirmation(d)) return 'request.errors.addressConfirm';
   const formatted = d.formatted.trim() || composeFormatted(d);
   if (!formatted) return 'request.errors.addressRequired';
   if (formatted.length > ADDRESS_MAX.formatted) return 'request.errors.addressTooLong';

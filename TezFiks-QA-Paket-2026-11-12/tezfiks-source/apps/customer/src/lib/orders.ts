@@ -154,21 +154,45 @@ export interface CancellationSummary {
 }
 
 /**
- * What the cancelled-order screen shows (UX-C04: one status, plus a separate free/late line). Derived from the request
- * and its assignments only; the charged amount itself is in the wallet history.
+ * Assignment end states that cost the customer the cancel penalty (spec 4.4): a late cancel (CANCELLED_BY_CUSTOMER) and
+ * a decline on arrival. CANCELLED_FREE (either side inside the window) and the provider's own cancels are free.
  */
-export function cancellationSummary(
-  r: Pick<RequestDetail, 'status' | 'cancelledAt' | 'assignments'>,
-): CancellationSummary | null {
+const CHARGED_CANCEL_STATUSES: readonly AssignmentStatus[] = ['CANCELLED_BY_CUSTOMER', 'DECLINED_ON_ARRIVAL'];
+
+type CancelledRequest = Pick<RequestDetail, 'status' | 'cancelledAt' | 'assignments'> & Partial<Pick<RequestDetail, 'isGuaranteeFix' | 'cancelReason'>>;
+
+/**
+ * How many handymen the customer paid the cancel penalty for (0 on a free re-fix: guarantee requests carry no fees).
+ * The cancelled-order screen multiplies it by the public `cancelPenalty` (UX-C03).
+ */
+export function chargedCancelCount(r: CancelledRequest): number {
+  if (r.isGuaranteeFix) return 0;
+  return r.assignments.filter((a) => CHARGED_CANCEL_STATUSES.includes(a.status)).length;
+}
+
+/**
+ * Whether the customer cancelled the request themselves ("Siz sifarişi ləğv etdiniz"). The request view has no
+ * `cancelledBy`, so this reads the assignments: a customer-side cancel of any handyman says yes; an admin/system cancel
+ * (admins must give a reason) says no; a request without either was cancelled by the customer while it was searching.
+ */
+export function cancelledByCustomer(r: CancelledRequest): boolean {
+  if (r.assignments.some((a) => a.cancelledBy === 'CUSTOMER')) return true;
+  if (r.cancelReason) return false;
+  return !r.assignments.some((a) => a.cancelledBy === 'ADMIN' || a.cancelledBy === 'SYSTEM');
+}
+
+/**
+ * What the cancelled-order screen shows (UX-C04: one status, plus a separate free/late line). Derived from the request
+ * and its assignments only; the screen adds the charged amount from the public config (UX-C03).
+ */
+export function cancellationSummary(r: CancelledRequest): CancellationSummary | null {
   if (r.status !== 'CANCELLED' || !r.cancelledAt) return null;
   const cancelledMs = Date.parse(r.cancelledAt);
   const accepted = r.assignments.filter((a) => Number.isFinite(Date.parse(a.acceptedAt)) && Date.parse(a.acceptedAt) <= cancelledMs);
   const latestAccept = accepted.reduce<number | null>((m, a) => Math.max(m ?? 0, Date.parse(a.acceptedAt)), null);
-  // Spec 6.x terminal states: CANCELLED_FREE = either side inside the window, CANCELLED_BY_CUSTOMER = late customer cancel.
-  const late = r.assignments.some((a) => a.status === 'CANCELLED_BY_CUSTOMER');
   return {
     cancelledAt: r.cancelledAt,
     minutesAfterAccept: latestAccept === null ? null : Math.max(0, Math.floor((cancelledMs - latestAccept) / 60_000)),
-    kind: late ? 'late' : 'free',
+    kind: chargedCancelCount(r) > 0 ? 'late' : 'free',
   };
 }

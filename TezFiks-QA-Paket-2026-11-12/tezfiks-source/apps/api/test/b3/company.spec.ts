@@ -40,8 +40,11 @@ describe('B3 company jobs: worker-limited views, manager price entry, reassign, 
     });
     // The worker still gets the full address (spec 4.4: location/address, category, customer name + photo).
     expect(wv.address).toMatchObject({ apartment: 'mənzil 45', entrance: '2-ci giriş' });
+    // Board P3 / UX-P11: the worker can call the manager who accepted and assigned the job.
+    expect(wv.company).toEqual({ id: co.companyId, name: 'FixPro MMC', managerPhone: co.manager.phone });
     let mv = await M.call(api.company.assignment, { params: { companyId: co.companyId, id } });
     expect(mv).toMatchObject({ view: 'FULL', fee: { amount: 1000, captured: false }, worker: { phone: worker.phone } });
+    expect(mv.company?.managerPhone).toBeNull();
     expect(mv.description).toContain('kran');
     expect(mv.customer.ratingAvg).toBe(4.5);
 
@@ -54,6 +57,7 @@ describe('B3 company jobs: worker-limited views, manager price entry, reassign, 
     // The customer sees the worker's phone after unlock, and the company name.
     const cv = await t.client(c.token).call(api.assignments.get, { params: { id } });
     expect(cv).toMatchObject({ providerPhone: worker.phone, provider: { type: 'COMPANY', company: { id: co.companyId, name: 'FixPro MMC' } } });
+    expect(cv.provider.company).not.toHaveProperty('managerPhone');
 
     // finalPriceEntry = MANAGER: the worker is refused, the manager enters it (pro route or company route).
     await expect(W.call(api.pro.enterPrice, { params: { id }, body: { labor: 5000, materials: 0 } })).rejects.toMatchObject({ code: 'FORBIDDEN' });

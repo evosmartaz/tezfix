@@ -2,7 +2,7 @@ import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-li
 import path from 'node:path';
 import { installFakeApi, me, route } from './helpers';
 import { resetApp, signedIn, UUID } from './pro-helpers';
-import { CATEGORIES, profileResponse, proProfile } from './fixtures';
+import { CATEGORIES, PUBLIC_CONFIG, profileResponse, proProfile } from './fixtures';
 import { KYC_POLICY_VERSION } from '../src/lib/kyc';
 
 const APP_DIR = path.join(__dirname, '..', 'src', 'app');
@@ -176,8 +176,12 @@ describe('solo onboarding → KYC → pending', () => {
       companyDocFileIds: [],
       consent: { policyVersion: KYC_POLICY_VERSION, locale: 'az', accepted: true },
     });
-    await waitFor(() => expect(screen.getByText('Yoxlama prosesi')).toBeTruthy());
-    expect(screen.getByText(/adətən 24 saat ərzində/)).toBeTruthy();
+    // board U-A2: "Sənədləriniz yoxlanılır" with the steps (UX-P10)
+    await waitFor(() => expect(screen.getByText('Sənədləriniz yoxlanılır')).toBeTruthy());
+    // board U-A2 copy starts the sentence with it: "Adətən 24 saat ərzində. Nəticəni … göndərəcəyik."
+    expect(screen.getByText(/adətən 24 saat ərzində/i)).toBeTruthy();
+    expect(screen.getByText('Sənədlərin yoxlanışı')).toBeTruthy();
+    expect(screen.getByTestId('verification-card-refresh')).toBeTruthy();
   });
 
   it('a rejected handyman sees the reason on the home screen and can resubmit', async () => {
@@ -205,6 +209,62 @@ describe('solo onboarding → KYC → pending', () => {
     await renderRouter(APP_DIR, { initialUrl: '/kyc' });
     await waitFor(() => expect(screen.getByTestId('verification-card-pending')).toBeTruthy());
     expect(screen.queryByTestId('kyc-consent-text')).toBeNull();
+  });
+});
+
+describe('verification states (boards U-A2, U-A3, UX-P10)', () => {
+  const PENDING_ME = { id: UUID(1), kind: 'SOLO', status: 'PENDING_REVIEW', companyId: null, isOnline: false };
+
+  it('pending: steps, "Statusu yenilə" refetches, "Dəstəyə yaz" opens WhatsApp and "Zəng et" the support number', async () => {
+    const { Linking } = require('react-native') as typeof import('react-native');
+    const calls = installFakeApi([
+      route('GET', '/config/public', () => ({ status: 200, body: { ...PUBLIC_CONFIG, supportPhone: '+994 12 555 00 00' } })),
+      ...signedIn(() => me({ handyman: PENDING_ME })),
+      route('GET', '/kyc/status', () => ({ status: 200, body: kycStatus('PENDING_REVIEW', { submittedAt: '2026-11-12T06:20:00.000Z' }) })),
+    ]);
+    await renderRouter(APP_DIR, { initialUrl: '/verification' });
+    await waitFor(() => expect(screen.getByTestId('verification-card-pending')).toBeTruthy());
+    expect(screen.getByText('Qeydiyyat tamamlandı')).toBeTruthy();
+    expect(screen.getByText('Hesab təsdiqləndi')).toBeTruthy();
+
+    const before = calls.filter((c) => c.path === '/kyc/status').length;
+    await fireEvent.press(screen.getByTestId('verification-card-refresh'));
+    await waitFor(() => expect(calls.filter((c) => c.path === '/kyc/status').length).toBeGreaterThan(before));
+
+    await waitFor(() => expect(screen.getByTestId('verification-support')).toBeTruthy());
+    expect(screen.getByText('Sualınız var? Dəstəyə yazın')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('verification-support-write'));
+    expect(Linking.openURL).toHaveBeenCalledWith('https://wa.me/994125550000');
+    await fireEvent.press(screen.getByTestId('verification-support-call'));
+    expect(Linking.openURL).toHaveBeenCalledWith('tel:+994 12 555 00 00');
+  });
+
+  it('blocked: says what the block means and offers support; without a support number the buttons are hidden', async () => {
+    installFakeApi([
+      ...signedIn(() => me({ handyman: { ...PENDING_ME, status: 'BLOCKED' } })),
+      route('GET', '/kyc/status', () => ({ status: 200, body: kycStatus('BLOCKED') })),
+    ]);
+    await renderRouter(APP_DIR, { initialUrl: '/verification' });
+    await waitFor(() => expect(screen.getByTestId('verification-card-blocked')).toBeTruthy());
+    expect(screen.getByText('Hesabınız bloklanıb')).toBeTruthy();
+    expect(screen.getByText('Blok götürülənə qədər yeni sifariş qəbul edə bilməzsiniz.')).toBeTruthy();
+    // PUBLIC_CONFIG has no supportPhone: no dead "Dəstəyə yaz" / "Zəng et"
+    await waitFor(() => expect(screen.queryByTestId('verification-card-refresh')).toBeNull());
+    expect(screen.queryByTestId('verification-support')).toBeNull();
+    expect(screen.queryByText('Dəstəyə yaz')).toBeNull();
+    // No reason from the server: no empty "Səbəb" row.
+    expect(screen.queryByTestId('verification-card-blocked-reason')).toBeNull();
+  });
+
+  it('blocked (board U-A3, UX-P10): shows the admin\'s reason in a "Səbəb" row', async () => {
+    installFakeApi([
+      ...signedIn(() => me({ handyman: { ...PENDING_ME, status: 'BLOCKED' } })),
+      route('GET', '/kyc/status', () => ({ status: 200, body: kycStatus('BLOCKED', { blockedReason: '3 gec ləğv (xəbərdarlıq limiti)' }) })),
+    ]);
+    await renderRouter(APP_DIR, { initialUrl: '/verification' });
+    await waitFor(() => expect(screen.getByTestId('verification-card-blocked-reason')).toBeTruthy());
+    expect(screen.getByText('Səbəb')).toBeTruthy();
+    expect(screen.getByText('3 gec ləğv (xəbərdarlıq limiti)')).toBeTruthy();
   });
 });
 
@@ -292,8 +352,9 @@ describe('company registration → manager mode entry', () => {
     // back to home: manager mode entry with the balance chip and the company verification card
     await fireEvent.press(screen.getByTestId('header-back'));
     await waitFor(() => expect(screen.getByTestId('home-company-mode')).toBeTruthy());
-    expect(screen.getByText('FixPro MMC — İdarəedici')).toBeTruthy();
-    expect(screen.getByText(/^Balans: 240\s₼$/)).toBeTruthy();
+    // board P0: company name H1 and the black balance badge (its label reads "Balans: 240 ₼")
+    expect(screen.getByTestId('company-name').props.children).toBe('FixPro MMC');
+    expect(screen.getByLabelText(/^Balans: 240\s₼$/)).toBeTruthy();
     expect(screen.getByTestId('verification-card-draft')).toBeTruthy();
   });
 });

@@ -56,7 +56,10 @@ export default function CompanySettings() {
       {company.isError ? <ErrorState error={company.error} message={errorMessage(t, company.error)} onRetry={() => void company.refetch()} /> : null}
       {company.data ? (
         <View>
-          <AppText variant="h3">{t('company.settings.priceQuestion')}</AppText>
+          {/* Board P4: H2 question, muted one-line rule, two option cards, black "Necə işləyir" card. */}
+          <AppText variant="h2" accessibilityRole="header">
+            {t('company.settings.priceQuestion')}
+          </AppText>
           <AppText variant="small" color="textMuted" style={styles.intro}>
             {t('company.settings.priceIntro')}
           </AppText>

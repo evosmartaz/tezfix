@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
@@ -12,9 +12,12 @@ import {
   ErrorState,
   ListItem,
   LoadingState,
+  MapFab,
+  MapPill,
   MapPin,
   Screen,
   TfMapView,
+  type TfMapRef,
   colors,
   errorMessage,
   radii,
@@ -36,7 +39,14 @@ import { useOnlineSession, type OnlineSession } from '../../hooks/useOnlineSessi
 import { useProMode } from '../../hooks/useProMode';
 import { todayTiles } from '../../lib/home';
 
-/** Home (board 03 B1): personal mode for handymen, the company entry point in manager mode. */
+/** How far the "Bu gün" sheet reaches over the bottom of the online map (board U-B1). */
+const SHEET_OVERLAP = 24;
+
+/**
+ * Home (boards U-B0 / U-B1, P0): a white header with the greeting (personal mode) and the mode switch; personal mode
+ * adds the trade chips and the online card, then the map while online or the "Bu gün" and "Balans" cards while offline;
+ * manager mode shows the company home.
+ */
 export default function ProHome() {
   const { t } = useT();
   const firstName = useAuth((s) => s.me?.firstName ?? '');
@@ -54,20 +64,29 @@ export default function ProHome() {
   useFocusEffect(useCallback(() => resume(), [resume]));
   const available = pro?.wallet?.available;
   useEffect(() => resume(), [available, resume]);
+  const companyMode = !!profile.data && mode.kind === 'company';
 
   return (
     <Screen padded={false} scroll edges={['top']} testID="home-screen" onRefresh={() => void profile.refetch()} refreshing={profile.isRefetching}>
-      {/* UX-C19: one light theme; the greeting sits on the page background. */}
+      {/* UX-C19: one light theme. The header is white; the company name replaces the greeting in manager mode (P0). */}
       <View style={styles.hero}>
-        <AppText variant="h1">{t('home.greeting', { name: firstName })}</AppText>
+        {companyMode ? null : <AppText variant="h1">{t('home.greeting', { name: firstName })}</AppText>}
         <ModeSwitcher profile={profile.data} mode={mode} />
       </View>
-      <View style={styles.body}>
-        {profile.isLoading ? <LoadingState /> : null}
-        {profile.isError ? <ErrorState error={profile.error} message={errorMessage(t, profile.error)} onRetry={() => void profile.refetch()} /> : null}
-        {profile.data && mode.kind === 'company' ? <CompanyHome key={mode.companyId} companyId={mode.companyId} /> : null}
-        {profile.data && mode.kind === 'personal' && pro ? <PersonalHome profile={pro} session={session} /> : null}
-      </View>
+      {profile.isLoading ? (
+        <View style={styles.body}>
+          <LoadingState />
+        </View>
+      ) : null}
+      {profile.isError ? (
+        <View style={styles.body}>
+          <ErrorState error={profile.error} message={errorMessage(t, profile.error)} onRetry={() => void profile.refetch()} />
+        </View>
+      ) : null}
+      {profile.data && mode.kind === 'company' ? <CompanyHome key={mode.companyId} companyId={mode.companyId} /> : null}
+      {profile.data && mode.kind === 'personal' && pro ? (
+        <PersonalHome profile={pro} session={session} onRefresh={() => void profile.refetch()} refreshing={profile.isRefetching} />
+      ) : null}
       <OfferModal
         offer={offers.offer}
         waiting={offers.waiting}
@@ -81,20 +100,35 @@ export default function ProHome() {
   );
 }
 
-function PersonalHome({ profile, session }: { profile: ProProfile; session: OnlineSession }) {
+function PersonalHome({
+  profile,
+  session,
+  onRefresh,
+  refreshing,
+}: {
+  profile: ProProfile;
+  session: OnlineSession;
+  onRefresh: () => void;
+  refreshing: boolean;
+}) {
   const { t } = useT();
   if (profile.status !== 'APPROVED') {
     const companyless = profile.kind === 'COMPANY_WORKER' && !profile.company;
     return (
-      <View testID="home-unverified">
+      <View style={styles.body} testID="home-unverified">
         {companyless ? (
           <Banner tone="info" message={t('home.removedFromCompany')} testID="home-removed" />
         ) : (
           <VerificationCard
             status={profile.status}
             rejectReason={profile.rejectReason ?? profile.kyc.rejectReason}
+            blockedReason={profile.kyc.blockedReason}
             attemptsLeft24h={profile.kyc.attemptsLeft24h}
             onStartKyc={() => router.push('/kyc')}
+            submittedAt={profile.kyc.submittedAt}
+            onRefresh={profile.status === 'PENDING_REVIEW' ? onRefresh : undefined}
+            refreshing={refreshing}
+            support
           />
         )}
         <DeviceSetupLink />
@@ -105,163 +139,227 @@ function PersonalHome({ profile, session }: { profile: ProProfile; session: Onli
 }
 
 function ApprovedHome({ profile, session }: { profile: ProProfile; session: OnlineSession }) {
-  const { t, locale } = useT();
-  const client = useApi();
+  const { t } = useT();
   const config = usePublicConfig();
   const solo = profile.kind === 'SOLO';
-  const stats = useQuery({ queryKey: qk.statsToday, queryFn: () => client.call(api.pro.statsToday), refetchInterval: 60_000 });
-  const tiles = todayTiles(profile);
-
   const requestFee = config.data?.requestFee ?? 1000;
   const lowBalance = solo && !!profile.wallet && profile.wallet.available < requestFee;
-  const position = session.position ?? (profile.base ? { lat: profile.base.lat, lng: profile.base.lng } : null);
-  const trade = profile.trades[0]?.name ?? '';
-  const initial = Array.from(profile.lastName.trim())[0];
-  const name = initial ? `${profile.firstName} ${upperAzSafe(initial)}.` : profile.firstName;
-  const title = [name, trade].filter(Boolean).join(' • ');
 
   return (
     <View testID="home-approved">
-      {/* Every trade of the profile, not only the first (UX-P17). */}
-      {profile.trades.length ? (
-        <View style={styles.chips} testID="home-trades">
-          {profile.trades.map((tr) => (
-            <View key={tr.id} style={styles.chip}>
-              <AppText variant="small" color="textMuted" numberOfLines={1}>
-                {tr.name}
-              </AppText>
+      <View style={styles.heroBottom}>
+        {/* Every trade of the profile, not only the first (UX-P17). */}
+        {profile.trades.length ? (
+          <View style={styles.chips} testID="home-trades">
+            {profile.trades.map((tr) => (
+              <View key={tr.id} style={styles.chip}>
+                <AppText variant="small" color="textMuted" numberOfLines={1}>
+                  {tr.name}
+                </AppText>
+              </View>
+            ))}
+          </View>
+        ) : null}
+        <OnlineCard session={session} />
+      </View>
+
+      {/* U-B1: the map fills the body while online and "Bu gün" sits on it as a sheet; U-B0 has no map. */}
+      {session.online ? <OnlineMap profile={profile} session={session} /> : null}
+      {session.online ? (
+        <View style={styles.sheet}>
+          <TodayStats profile={profile} />
+        </View>
+      ) : null}
+
+      <View style={styles.body}>
+        <ActiveJobCard />
+        {session.online ? null : (
+          <Card testID="home-today-card">
+            <TodayStats profile={profile} />
+          </Card>
+        )}
+
+        {profile.company ? (
+          <AppText variant="small" color="textMuted" style={styles.companyLine} testID="home-company">
+            {t('home.workerOf', { company: profile.company.name })}
+          </AppText>
+        ) : null}
+        {session.warnings
+          .filter((w) => !(w === 'LOW_BALANCE' && lowBalance))
+          .map((w) => (
+            <View key={w} style={styles.block}>
+              <Banner tone="warning" message={t(`home.warning.${w}`)} testID={`home-warning-${w}`} />
             </View>
           ))}
-        </View>
-      ) : null}
+        {session.online ? (
+          <AppText variant="small" color="textMuted" style={styles.companyLine} testID="home-online-hint">
+            {solo ? t('home.waitingOffers') : t('home.waitingCompany')}
+          </AppText>
+        ) : null}
 
-      {/* Online card with a 48 dp switch and an offline hint (UX-P09, UX-P17). */}
-      <View style={[styles.statusCard, session.online ? styles.statusOn : null]} testID="home-status">
-        <View style={styles.flex}>
-          <AppText variant="h3" color={session.online ? 'primary' : 'text'}>
-            {t(session.online ? 'home.statusOnline' : 'home.statusOffline')}
-          </AppText>
-          <AppText variant="small" color="textMuted">
-            {t(session.online ? 'home.statusOnlineHint' : 'home.statusOfflineHint')}
-          </AppText>
-        </View>
-        <Pressable
-          onPress={() => void session.setOnline(!session.online)}
-          disabled={session.busy}
-          style={styles.switchHit}
-          accessibilityRole="switch"
-          accessibilityState={{ checked: session.online, busy: session.busy }}
-          testID="online-toggle"
-        >
-          <View style={[styles.track, session.online ? styles.trackOn : null]}>
-            <View style={[styles.knob, session.online ? styles.knobOn : null]} />
-          </View>
-          <AppText variant="caption" color={session.online ? 'primary' : 'textMuted'} style={styles.switchLabel}>
-            {session.busy ? '…' : session.online ? t('home.online') : t('home.offline')}
-          </AppText>
-        </Pressable>
+        {solo && profile.wallet ? <BalanceCard posted={profile.wallet.posted} low={lowBalance} requestFee={requestFee} /> : null}
+
+        {solo ? (
+          <Card padded={false} style={styles.block}>
+            <ListItem
+              title={t('scheduled.title')}
+              subtitle={t('scheduled.subtitle')}
+              left={<Ionicons name="calendar-outline" size={22} color={colors.primary} />}
+              chevron
+              divider={false}
+              onPress={() => router.push('/scheduled')}
+              testID="home-scheduled"
+            />
+          </Card>
+        ) : null}
+        <DeviceSetupLink />
       </View>
-
-      <View style={styles.mapBox}>
-        <TfMapView
-          style={styles.map}
-          region={position ? { latitude: position.lat, longitude: position.lng, latitudeDelta: 0.03, longitudeDelta: 0.03 } : undefined}
-        >
-          {position ? <MapPin coordinate={{ latitude: position.lat, longitude: position.lng }} kind="target" /> : null}
-        </TfMapView>
-        <View style={styles.pill}>
-          <AppText variant="small" color="textInverse" style={styles.pillName} numberOfLines={1} testID="home-identity">
-            {title}
-          </AppText>
-        </View>
-      </View>
-
-      <ActiveJobCard />
-
-      {profile.company ? (
-        <AppText variant="small" color="textMuted" style={styles.companyLine} testID="home-company">
-          {t('home.workerOf', { company: profile.company.name })}
-        </AppText>
-      ) : null}
-
-      {lowBalance ? (
-        <View style={styles.block}>
-          <Banner
-            tone="warning"
-            title={t('home.lowBalanceTitle', { balance: formatMoney(profile.wallet!.available, locale) })}
-            message={t('home.lowBalance', { fee: formatMoney(requestFee, locale, { compact: true }) })}
-            testID="home-low-balance"
-          />
-          <Button variant="primary" size="sm" title={t('home.topUp')} onPress={() => router.push('/balance' as never)} testID="home-topup" />
-        </View>
-      ) : null}
-      {session.warnings
-        .filter((w) => !(w === 'LOW_BALANCE' && lowBalance))
-        .map((w) => (
-          <View key={w} style={styles.block}>
-            <Banner tone="warning" message={t(`home.warning.${w}`)} testID={`home-warning-${w}`} />
-          </View>
-        ))}
-      {session.online ? (
-        <AppText variant="small" color="textMuted" style={styles.companyLine} testID="home-online-hint">
-          {solo ? t('home.waitingOffers') : t('home.waitingCompany')}
-        </AppText>
-      ) : null}
-
-      <Card style={styles.block} testID="home-today">
-        <AppText variant="h3">{t('home.today')}</AppText>
-        {stats.data ? (
-          <View style={styles.stats}>
-            <Stat value={String(stats.data.jobs)} label={t('home.statJobs')} testID="stat-jobs" />
-            {tiles.earnings ? (
-              <Stat value={formatMoney(stats.data.earnings, locale, { compact: true })} label={t('home.statEarnings')} testID="stat-earnings" />
-            ) : null}
-            {tiles.fees ? (
-              <Stat
-                value={formatMoney(-Math.abs(stats.data.fees), locale, { compact: true })}
-                label={t('home.statFees')}
-                accent
-                testID="stat-fees"
-              />
-            ) : null}
-          </View>
-        ) : stats.isError ? (
-          <AppText variant="small" color="textMuted">
-            {errorMessage(t, stats.error)}
-          </AppText>
-        ) : (
-          <LoadingState />
-        )}
-      </Card>
-
-      {solo ? (
-        <Card padded={false} style={styles.block}>
-          <ListItem
-            title={t('scheduled.title')}
-            subtitle={t('scheduled.subtitle')}
-            left={<Ionicons name="calendar-outline" size={22} color={colors.primary} />}
-            chevron
-            divider={false}
-            onPress={() => router.push('/scheduled')}
-            testID="home-scheduled"
-          />
-        </Card>
-      ) : null}
-      <DeviceSetupLink />
     </View>
   );
 }
 
-function Stat({ value, label, accent, testID }: { value: string; label: string; accent?: boolean; testID?: string }) {
+/** "Siz oflaynsınız / Sifariş almaq üçün onlayn olun" with a 48 dp switch (UX-P09, UX-P17); black frame while online. */
+function OnlineCard({ session }: { session: OnlineSession }) {
+  const { t } = useT();
+  return (
+    <View style={[styles.statusCard, session.online ? styles.statusOn : null]} testID="home-status">
+      <View style={styles.flex}>
+        <AppText variant="h3">{t(session.online ? 'home.statusOnline' : 'home.statusOffline')}</AppText>
+        <AppText variant="small" color="textMuted">
+          {t(session.online ? 'home.statusOnlineHint' : 'home.statusOfflineHint')}
+        </AppText>
+      </View>
+      <Pressable
+        onPress={() => void session.setOnline(!session.online)}
+        disabled={session.busy}
+        style={styles.switchHit}
+        accessibilityRole="switch"
+        accessibilityLabel={t(session.online ? 'home.statusOnline' : 'home.statusOffline')}
+        accessibilityState={{ checked: session.online, busy: session.busy }}
+        testID="online-toggle"
+      >
+        <View style={[styles.track, session.online ? styles.trackOn : null]}>
+          <View style={[styles.knob, session.online ? styles.knobOn : null]} />
+        </View>
+        <AppText variant="caption" color={session.online ? 'text' : 'textMuted'} style={styles.switchLabel}>
+          {session.busy ? '…' : session.online ? t('home.online') : t('home.offline')}
+        </AppText>
+      </Pressable>
+    </View>
+  );
+}
+
+/** Online map with the pro's own dot, the identity pill ("Elvin M. • Santexnik +2", UX-P17) and recenter. */
+function OnlineMap({ profile, session }: { profile: ProProfile; session: OnlineSession }) {
+  const { t } = useT();
+  const mapRef = useRef<TfMapRef>(null);
+  const position = session.position ?? (profile.base ? { lat: profile.base.lat, lng: profile.base.lng } : null);
+  const region = position ? { latitude: position.lat, longitude: position.lng, latitudeDelta: 0.03, longitudeDelta: 0.03 } : undefined;
+  const extraTrades = Math.max(0, profile.trades.length - 1);
+  const firstTrade = profile.trades[0]?.name ?? '';
+  const trade = firstTrade && extraTrades ? `${firstTrade} ${t('home.moreTrades', { count: extraTrades })}` : firstTrade;
+  const initial = Array.from(profile.lastName.trim())[0];
+  const name = initial ? `${profile.firstName} ${upperAzSafe(initial)}.` : profile.firstName;
+  const title = [name, trade].filter(Boolean).join(' • ');
+  // The recenter button sits outside the clipping map view: Android draws an elevated child of an overflow-hidden
+  // view with a square shadow.
+  return (
+    <View testID="home-map">
+      <View style={styles.mapBox}>
+        <TfMapView ref={mapRef} style={styles.map} region={region} bottomInset={SHEET_OVERLAP}>
+          {position ? <MapPin coordinate={{ latitude: position.lat, longitude: position.lng }} kind="self" /> : null}
+        </TfMapView>
+        <View pointerEvents="box-none" style={styles.pillRow}>
+          <MapPill style={styles.pill}>
+            <View style={styles.pillDot} />
+            <AppText variant="small" color="textInverse" style={styles.pillName} numberOfLines={1} testID="home-identity">
+              {title}
+            </AppText>
+          </MapPill>
+        </View>
+      </View>
+      {region ? (
+        <MapFab
+          icon="locate"
+          onPress={() => mapRef.current?.animateToRegion(region, 400)}
+          accessibilityLabel={t('common:actions.recenter')}
+          style={styles.recenter}
+          testID="home-recenter"
+        />
+      ) : null}
+    </View>
+  );
+}
+
+/** "Bu gün": jobs, earnings and platform fees ("Haqq", UX-P12) as grey numeric tiles. */
+function TodayStats({ profile }: { profile: ProProfile }) {
+  const { t, locale } = useT();
+  const client = useApi();
+  const stats = useQuery({ queryKey: qk.statsToday, queryFn: () => client.call(api.pro.statsToday), refetchInterval: 60_000 });
+  const tiles = todayTiles(profile);
+  return (
+    <View testID="home-today">
+      <AppText variant="h3">{t('home.today')}</AppText>
+      {stats.data ? (
+        <View style={styles.stats}>
+          <Stat value={String(stats.data.jobs)} label={t('home.statJobs')} testID="stat-jobs" />
+          {tiles.earnings ? <Stat value={formatMoney(stats.data.earnings, locale, { compact: true })} label={t('home.statEarnings')} testID="stat-earnings" /> : null}
+          {tiles.fees ? <Stat value={formatMoney(Math.abs(stats.data.fees), locale, { compact: true })} label={t('home.statFees')} testID="stat-fees" /> : null}
+        </View>
+      ) : stats.isError ? (
+        <AppText variant="small" color="textMuted">
+          {errorMessage(t, stats.error)}
+        </AppText>
+      ) : (
+        <LoadingState />
+      )}
+    </View>
+  );
+}
+
+function Stat({ value, label, testID }: { value: string; label: string; testID?: string }) {
   return (
     <View style={styles.stat} testID={testID}>
-      <AppText variant="h2" color={accent ? 'accent' : 'text'}>
+      <AppText variant="h2" numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </AppText>
       <AppText variant="caption" color="textMuted">
         {label}
       </AppText>
     </View>
+  );
+}
+
+/**
+ * "Balans 34,00 ₼" with "Sifariş qəbul edə bilərsiniz" (or, under the platform fee, "Sifariş qəbul edə bilməzsiniz"
+ * and the reason) and a grey "Balansı artır" (board U-B0).
+ */
+function BalanceCard({ posted, low, requestFee }: { posted: number; low: boolean; requestFee: number }) {
+  const { t, locale } = useT();
+  return (
+    <Card style={styles.block} testID="home-balance">
+      <View style={styles.balanceRow}>
+        <View style={styles.flex}>
+          <AppText variant="small" color="textMuted">
+            {t('home.balance')}
+          </AppText>
+          <AppText variant="h2" testID="home-balance-amount">
+            {formatMoney(posted, locale)}
+          </AppText>
+        </View>
+        <View style={[styles.statePill, low ? styles.statePillLow : null]} testID="home-balance-state">
+          <AppText variant="caption" color={low ? 'danger' : 'text'} numberOfLines={2}>
+            {t(low ? 'home.cannotAccept' : 'home.canAccept')}
+          </AppText>
+        </View>
+      </View>
+      {low ? (
+        <AppText variant="small" color="danger" style={styles.companyLine} testID="home-low-balance">
+          {t('home.lowBalance', { fee: formatMoney(requestFee, locale, { compact: true }) })}
+        </AppText>
+      ) : null}
+      <Button variant="secondary" title={t('home.topUp')} onPress={() => router.push('/balance' as never)} style={styles.topup} testID="home-topup" />
+    </Card>
   );
 }
 
@@ -282,7 +380,7 @@ function DeviceSetupLink() {
   );
 }
 
-/** Shortcut to the running job ("Aktiv sifariş #2847 · Yoldadır"); errors are silent (the orders tab shows them). */
+/** Shortcut to the running job ("Aktiv sifariş #2847 · Yoldayam"); errors are silent (the orders tab shows them). */
 function ActiveJobCard() {
   const { t } = useT();
   // Same cache entry as the Orders tab (useJobPages): the shortcut is the first active job of the first page.
@@ -290,7 +388,7 @@ function ActiveJobCard() {
   const job = active.data?.pages[0]?.items[0];
   if (!job) return null;
   return (
-    <Card style={styles.block} onPress={() => router.push(`/job/${job.id}` as never)} testID="home-active-job">
+    <Card style={styles.activeCard} onPress={() => router.push(`/job/${job.id}` as never)} testID="home-active-job">
       <View style={styles.activeRow}>
         <Ionicons name="construct-outline" size={22} color={colors.primary} />
         <AppText variant="bodyStrong" style={styles.activeText} numberOfLines={1}>
@@ -306,48 +404,62 @@ function ActiveJobCard() {
 }
 
 const styles = StyleSheet.create({
-  hero: { paddingHorizontal: spacing.lg, paddingTop: spacing.xl, gap: spacing.sm },
-  body: { padding: spacing.lg, paddingTop: spacing.sm },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.md },
+  hero: { backgroundColor: colors.surface, paddingHorizontal: spacing.lg, paddingTop: spacing.xl, gap: spacing.sm },
+  heroBottom: {
+    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.lg,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
+  body: { padding: spacing.lg },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.xs, marginBottom: spacing.md },
   chip: { backgroundColor: colors.surfaceMuted, borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
   statusCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceMuted,
     borderRadius: radii.lg,
     borderWidth: 1.5,
     borderColor: colors.border,
     paddingLeft: spacing.lg,
     paddingRight: spacing.sm,
     paddingVertical: spacing.sm,
-    marginBottom: spacing.md,
   },
-  statusOn: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
+  statusOn: { borderColor: colors.primary },
   switchHit: { minWidth: 64, minHeight: 48, alignItems: 'center', justifyContent: 'center', marginLeft: spacing.sm },
   track: { width: 52, height: 30, borderRadius: 15, backgroundColor: colors.border, padding: 3, justifyContent: 'center' },
   trackOn: { backgroundColor: colors.primary },
   knob: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.surface, ...shadows.card },
   knobOn: { alignSelf: 'flex-end' },
   switchLabel: { marginTop: 2 },
-  mapBox: { height: 260, borderRadius: radii.lg, overflow: 'hidden', ...shadows.card },
+  mapBox: { height: 340, overflow: 'hidden', backgroundColor: colors.surfaceMuted },
   map: { flex: 1 },
-  pill: {
-    position: 'absolute',
-    top: spacing.md,
-    left: spacing.md,
-    right: spacing.md,
-    backgroundColor: colors.dark,
-    borderRadius: radii.pill,
+  pillRow: { position: 'absolute', top: spacing.md, left: spacing.md, right: spacing.md, alignItems: 'center' },
+  pill: { maxWidth: '100%' },
+  pillDot: { width: 8, height: 8, borderRadius: 4, marginRight: spacing.sm, backgroundColor: colors.textInverse },
+  pillName: { flexShrink: 1 },
+  recenter: { position: 'absolute', right: spacing.md, bottom: SHEET_OVERLAP + spacing.md },
+  /** "Bu gün" as a bottom sheet over the online map (U-B1). */
+  sheet: {
+    marginTop: -SHEET_OVERLAP,
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: radii.xl,
+    borderTopRightRadius: radii.xl,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-    flexDirection: 'row',
-    alignItems: 'center',
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.lg,
+    ...shadows.sheet,
   },
-  pillName: { flex: 1 },
   block: { marginTop: spacing.md },
+  activeCard: { marginBottom: spacing.md },
   companyLine: { marginTop: spacing.sm },
   stats: { flexDirection: 'row', marginTop: spacing.md, gap: spacing.sm },
-  stat: { flex: 1, backgroundColor: colors.surfaceMuted, borderRadius: radii.md, paddingVertical: spacing.md, alignItems: 'center' },
+  stat: { flex: 1, backgroundColor: colors.surfaceMuted, borderRadius: radii.md, paddingVertical: spacing.md, paddingHorizontal: spacing.xs, alignItems: 'center' },
+  balanceRow: { flexDirection: 'row', alignItems: 'center' },
+  statePill: { maxWidth: '55%', backgroundColor: colors.surfaceMuted, borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, marginLeft: spacing.sm },
+  statePillLow: { backgroundColor: colors.dangerSoft },
+  topup: { marginTop: spacing.md },
   flex: { flex: 1 },
   activeRow: { flexDirection: 'row', alignItems: 'center' },
   activeText: { flex: 1, marginHorizontal: spacing.sm },

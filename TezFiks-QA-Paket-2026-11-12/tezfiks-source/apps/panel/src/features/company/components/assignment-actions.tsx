@@ -22,7 +22,7 @@ import { Input, Label, Textarea } from '@/components/ui/input';
 import { moneyText } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { cancelAssignmentAction, enterPriceAction, reassignAction } from '../actions';
-import { managerCanEnterPrice, priceBody, priceTotal, type PriceForm, type ReassignCandidate } from '../mappers';
+import { managerCanEnterPrice, priceBody, priceTotal, ratingText, type PriceForm, type ReassignCandidate } from '../mappers';
 import { WorkerPill, newKey } from './ui';
 
 const PROVIDER_CANCEL: readonly string[] = ['ACCEPTED', 'EN_ROUTE'];
@@ -175,6 +175,7 @@ export function ReassignDialog({
 }) {
   const t = useTranslations('panel.company.orders.reassign');
   const tc = useTranslations('common.actions');
+  const locale = useLocale();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
@@ -246,7 +247,7 @@ export function ReassignDialog({
                       <span className="block font-semibold">{c.name}</span>
                       <span className="block text-xs text-muted-foreground">
                         {c.phone}
-                        {c.ratingAvg !== null ? ` • ★ ${c.ratingAvg.toFixed(1)}` : ''}
+                        {c.ratingAvg !== null ? ` • ★ ${ratingText(c.ratingAvg, locale)}` : ''}
                       </span>
                     </span>
                     <WorkerPill state={c.busy ? 'busy' : c.isOnline ? 'free' : 'offline'} />

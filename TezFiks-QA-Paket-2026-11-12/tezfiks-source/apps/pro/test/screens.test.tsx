@@ -159,7 +159,7 @@ describe('company worker and manager mode', () => {
     await waitFor(() => expect(screen.getByTestId('home-approved')).toBeTruthy());
     await fireEvent.press(screen.getByTestId(`mode-${UUID(9)}`));
     await waitFor(() => expect(screen.getByTestId('home-company-mode')).toBeTruthy());
-    expect(screen.getByText('Ustalar: 3 • Onlayn: 2')).toBeTruthy();
+    expect(screen.getByText('Komanda onlayn 2 / 3 — sifariş qəbul edə bilənlər')).toBeTruthy(); // UX-W04 team count wording
     await fireEvent.press(screen.getByTestId('mode-personal'));
     await waitFor(() => expect(screen.getByTestId('home-approved')).toBeTruthy());
   });

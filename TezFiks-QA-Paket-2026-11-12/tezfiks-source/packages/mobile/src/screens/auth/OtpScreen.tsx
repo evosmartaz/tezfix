@@ -1,11 +1,13 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Fragment, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { api, formatPhone, type Me } from '@tezfiks/shared';
 import { otpFlowStore, useOtpFlow } from '../../auth/flow';
 import { errorCodeOf, errorMessage } from '../../errors';
 import { useT } from '../../i18n';
 import { useRuntime } from '../../runtime';
-import { spacing } from '../../theme/tokens';
+import { translateParts } from '../../textParts';
+import { colors, fonts, spacing } from '../../theme/tokens';
 import { Banner } from '../../ui/Banner';
 import { Button } from '../../ui/Button';
 import { useCountdown } from '../../ui/Countdown';
@@ -88,9 +90,22 @@ export function OtpScreen({ onBack, onSignedIn }: OtpScreenProps) {
     }
   };
 
+  const resendLabel = resendLeft > 0 ? t('auth.resendIn', { time: formatCountdown(resendLeft) }) : t('auth.resend');
+
+  // A2: the number the code went to stands out in bold inside the sentence, wherever the language puts it.
+  const subtitle = translateParts(t, 'auth.otpSubtitle', ['phone']).map((part, i) =>
+    typeof part === 'string' ? (
+      <Fragment key={i}>{part}</Fragment>
+    ) : (
+      <AppText key={i} variant="small" style={styles.phone} testID="otp-phone">
+        {formatPhone(challenge.phone, 'international')}
+      </AppText>
+    ),
+  );
+
   return (
     <Screen scroll testID="otp-screen">
-      <Header large onBack={onBack} title={t('auth.otpTitle')} subtitle={t('auth.otpSubtitle', { phone: formatPhone(challenge.phone, 'international') })} />
+      <Header large onBack={onBack} title={t('auth.otpTitle')} subtitle={subtitle} />
       {challenge.devCode ? <Banner tone="info" icon="bug-outline" message={t('auth.devCodeHint', { code: challenge.devCode })} testID="otp-dev-hint" /> : null}
       <OtpInput
         ref={inputRef}
@@ -109,9 +124,18 @@ export function OtpScreen({ onBack, onSignedIn }: OtpScreenProps) {
           {error}
         </AppText>
       ) : null}
-      <Pressable onPress={() => void resend()} disabled={resendLeft > 0 || resending} style={styles.resend} testID="otp-resend" accessibilityRole="button">
+      <Pressable
+        onPress={() => void resend()}
+        disabled={resendLeft > 0 || resending}
+        style={styles.resend}
+        testID="otp-resend"
+        accessibilityRole="button"
+        // Own label: otherwise TalkBack reads the icon glyph as an empty first part (", Kodu yenidən göndər").
+        accessibilityLabel={resendLabel}
+      >
+        <Ionicons name={resendLeft > 0 ? 'time-outline' : 'refresh-outline'} size={16} color={resendLeft > 0 ? colors.textMuted : colors.primary} />
         <AppText variant="small" color={resendLeft > 0 ? 'textMuted' : 'primary'} style={styles.resendText}>
-          {resendLeft > 0 ? t('auth.resendIn', { time: formatCountdown(resendLeft) }) : t('auth.resend')}
+          {resendLabel}
         </AppText>
       </Pressable>
       <View style={styles.spacer} />
@@ -133,8 +157,10 @@ export function OtpScreen({ onBack, onSignedIn }: OtpScreenProps) {
 
 const styles = StyleSheet.create({
   error: { marginTop: spacing.sm },
-  resend: { marginTop: spacing.lg, alignSelf: 'flex-start' },
-  resendText: { fontFamily: 'Inter_600SemiBold' },
+  phone: { color: colors.text, fontFamily: fonts.semibold },
+  // 48 dp tall touch target with the clock icon before "Kodu yenidən göndər · 00:42" (board A2).
+  resend: { marginTop: spacing.lg, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: spacing.xs, minHeight: 48 },
+  resendText: { fontFamily: fonts.semibold },
   spacer: { flex: 1, minHeight: spacing.xl },
   change: { marginTop: spacing.md, paddingVertical: spacing.sm },
 });

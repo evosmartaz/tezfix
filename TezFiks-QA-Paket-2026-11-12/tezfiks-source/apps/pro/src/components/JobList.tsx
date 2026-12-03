@@ -43,7 +43,7 @@ function JobRow({ job: raw, role, companyId }: { job: ProAssignment; role: JobRo
         <AppText variant="bodyStrong" style={styles.flex} numberOfLines={1}>
           {`#${job.requestNumber} · ${job.category.name}`}
         </AppText>
-        <JobStatusBadge job={job} testID={`order-status-${job.id}`} />
+        <JobStatusBadge job={job} perspective={role === 'manager' ? 'manager' : 'self'} testID={`order-status-${job.id}`} />
       </View>
       <AppText variant="small" color="textMuted" style={styles.line} numberOfLines={1}>
         {job.address.formatted}

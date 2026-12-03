@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Check, Clock, MapPin, Star, X, Zap } from 'lucide-react';
+import { AlertTriangle, Check, Clock, MapPin, Star, Undo2, X, Zap } from 'lucide-react';
 import type { OfferView, ProAssignment, WalletSummary, WorkerLive } from '@tezfiks/shared';
 import { DateTime } from '@/components/date-time';
 import { PanelMap, BAKU_CENTER } from '@/components/map/panel-map';
@@ -50,7 +50,7 @@ import {
   WORKER_MARKER_COLORS,
 } from '../dispatch';
 import type { CompanyLoadError as LoadErrorData } from '../load-types';
-import { customerShortName, etaMinutes, personName, requestNo } from '../mappers';
+import { customerShortName, etaMinutes, personName, ratingText, requestNo } from '../mappers';
 import { Avatar, Note, WorkerPill, newKey, type WorkerPillState } from './ui';
 
 /** Poll the offers this often even with a live socket (missed events, clock drift). */
@@ -58,6 +58,8 @@ export const OFFERS_POLL_MS = 10_000;
 /** Worker positions refresh (also on `company:workers`). */
 export const WORKERS_POLL_MS = 15_000;
 export const ASSIGNMENTS_POLL_MS = 30_000;
+/** "İmtina et" can be undone this long before the decline is sent (App UI.02 UX-W07). */
+export const DECLINE_UNDO_MS = 5_000;
 
 export interface DispatchBoardProps {
   companyId: string;
@@ -221,11 +223,11 @@ export function DispatchBoard({
         <span
           className={cn(
             'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold',
-            connected ? 'bg-primary/10 text-primary-strong' : 'bg-muted text-muted-foreground',
+            connected ? 'bg-surface text-foreground ring-1 ring-border' : 'bg-danger-soft text-danger',
           )}
           data-connected={connected || undefined}
         >
-          <span className={cn('size-2 rounded-full', connected ? 'bg-primary' : 'bg-muted-foreground')} />
+          <span className={cn('size-2 rounded-full', connected ? 'bg-primary' : 'bg-danger')} />
           {connected ? t('live') : t('polling')}
         </span>
         {walletAvailable !== null ? (
@@ -332,6 +334,9 @@ export function OfferCard({
   const [busy, setBusy] = useState<'accept' | 'decline' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const keys = useRef(new Map<string, string>());
+  const [undoLeft, setUndoLeft] = useState<number | null>(null);
+  const undoTimer = useRef<{ timeout: ReturnType<typeof setTimeout>; tick: ReturnType<typeof setInterval> } | null>(null);
+  const mounted = useRef(true);
 
   // Picks that became invalid after an update of the offer (worker now busy, fewer open slots) are dropped.
   useEffect(() => {
@@ -384,10 +389,11 @@ export function OfferCard({
     }
   }
 
-  async function decline() {
+  async function sendDecline() {
     setBusy('decline');
     try {
       const r = await declineOfferAction(companyId, offer.id);
+      if (!mounted.current) return;
       if (r.ok || r.code === 'OFFER_UNAVAILABLE' || r.code === 'NOT_FOUND') {
         onDeclined();
         if (r.ok) toast(t('declined', { number: requestNo(offer.requestNumber) }));
@@ -395,9 +401,57 @@ export function OfferCard({
         setError(r.message);
       }
     } finally {
-      setBusy(null);
+      if (mounted.current) setBusy(null);
     }
   }
+
+  // UX-W07: "İmtina et" waits DECLINE_UNDO_MS with a "Geri qaytar" button before the decline is sent.
+  const sendDeclineRef = useRef(sendDecline);
+  sendDeclineRef.current = sendDecline;
+  const declineTarget = useRef({ companyId, offerId: offer.id });
+  declineTarget.current = { companyId, offerId: offer.id };
+
+  function clearUndo() {
+    if (undoTimer.current) {
+      clearTimeout(undoTimer.current.timeout);
+      clearInterval(undoTimer.current.tick);
+      undoTimer.current = null;
+    }
+  }
+
+  function decline() {
+    if (undoTimer.current) return;
+    setError(null);
+    setUndoLeft(Math.ceil(DECLINE_UNDO_MS / 1000));
+    const tick = setInterval(() => setUndoLeft((s) => (s !== null && s > 1 ? s - 1 : s)), 1000);
+    const timeout = setTimeout(() => {
+      clearUndo();
+      setUndoLeft(null);
+      void sendDeclineRef.current();
+    }, DECLINE_UNDO_MS);
+    undoTimer.current = { timeout, tick };
+  }
+
+  function undoDecline() {
+    clearUndo();
+    setUndoLeft(null);
+  }
+
+  // Leaving the page during the undo window still sends the decline the manager asked for.
+  useEffect(() => {
+    mounted.current = true;
+    const timer = undoTimer;
+    const target = declineTarget;
+    return () => {
+      mounted.current = false;
+      if (timer.current) {
+        clearTimeout(timer.current.timeout);
+        clearInterval(timer.current.tick);
+        timer.current = null;
+        void declineOfferAction(target.current.companyId, target.current.offerId);
+      }
+    };
+  }, []);
 
   const customerName = customerShortName(offer.customer);
 
@@ -419,7 +473,7 @@ export function OfferCard({
               </span>
             ) : null}
             {offer.isGuaranteeFix ? (
-              <span className="rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-violet-700 uppercase">
+              <span className="rounded bg-track px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-foreground uppercase">
                 {t('guarantee')}
               </span>
             ) : null}
@@ -466,8 +520,8 @@ export function OfferCard({
           {t('customer', { name: customerName })}
           {offer.customer.ratingAvg !== null ? (
             <span className="inline-flex items-center gap-0.5">
-              <Star className="size-3.5 fill-accent text-accent" aria-hidden />
-              {offer.customer.ratingAvg.toFixed(1)}
+              <Star className="size-3.5 fill-foreground text-foreground" aria-hidden />
+              {ratingText(offer.customer.ratingAvg, locale)}
             </span>
           ) : null}
         </div>
@@ -505,7 +559,7 @@ export function OfferCard({
                     role="option"
                     aria-selected={isSel}
                     aria-disabled={!a.selectable || undefined}
-                    disabled={!a.selectable || busy !== null}
+                    disabled={!a.selectable || busy !== null || undoLeft !== null}
                     onClick={() => pick(w.handymanId)}
                     data-worker-id={w.handymanId}
                     className={cn(
@@ -519,7 +573,7 @@ export function OfferCard({
                       <span className="block truncate font-semibold">{name}</span>
                       <span className="block text-xs text-muted-foreground">
                         {offer.category.name}
-                        {w.ratingAvg !== null ? ` • ★ ${w.ratingAvg.toFixed(1)}` : ''}
+                        {w.ratingAvg !== null ? ` • ★ ${ratingText(w.ratingAvg, locale)}` : ''}
                         {distanceText(w.distanceM, locale) ? ` • ${distanceText(w.distanceM, locale)}` : ''}
                       </span>
                     </span>
@@ -539,16 +593,33 @@ export function OfferCard({
         </p>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-2">
-        <Button variant="outline" onClick={decline} loading={busy === 'decline'} disabled={busy !== null}>
-          <X aria-hidden />
-          {t('decline')}
-        </Button>
-        <Button onClick={accept} loading={busy === 'accept'} disabled={busy !== null || !canAccept(selected, offer)}>
-          <Check aria-hidden />
-          {t('accept')}
-        </Button>
-      </div>
+      {undoLeft !== null ? (
+        <div
+          className="flex items-center justify-between gap-3 rounded-xl bg-ink px-4 py-3 text-sm text-white"
+          role="status"
+          data-testid="decline-undo"
+        >
+          <span className="tabular-nums">{t('declining', { seconds: undoLeft })}</span>
+          <Button variant="soft" size="sm" onClick={undoDecline}>
+            <Undo2 aria-hidden />
+            {t('undo')}
+          </Button>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2">
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="outline" onClick={decline} loading={busy === 'decline'} disabled={busy !== null}>
+              <X aria-hidden />
+              {t('decline')}
+            </Button>
+            <Button onClick={accept} loading={busy === 'accept'} disabled={busy !== null || !canAccept(selected, offer)}>
+              <Check aria-hidden />
+              {t('accept')}
+            </Button>
+          </div>
+          <p className="text-center text-xs text-muted-foreground">{t('declineHint')}</p>
+        </div>
+      )}
     </article>
   );
 }
@@ -589,7 +660,7 @@ export function JobsBoard({ companyId, items, now }: { companyId: string; items:
               <span className="font-medium">{personName(a.worker)}</span>
               <span className="truncate text-xs text-muted-foreground">{a.address.district ?? a.address.formatted}</span>
               {a.status === 'EN_ROUTE' && etaMinutes(a.etaSec) !== null ? (
-                <span className="text-xs font-semibold text-primary-strong">{t('eta', { minutes: etaMinutes(a.etaSec)! })}</span>
+                <span className="text-xs font-semibold text-foreground">{t('eta', { minutes: etaMinutes(a.etaSec)! })}</span>
               ) : null}
               {a.status === 'ACCEPTED' && a.timing === 'SCHEDULED' && a.scheduledAt ? (
                 <span className="text-xs text-muted-foreground">

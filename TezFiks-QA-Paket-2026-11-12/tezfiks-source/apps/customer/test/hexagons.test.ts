@@ -7,6 +7,7 @@ import {
   groupByRing,
   mergeCells,
   pulsePhase,
+  regionCenteredOn,
   regionForCells,
   requestCell,
   ringOpacity,
@@ -72,6 +73,26 @@ describe('hexagon geometry for the searching screen', () => {
     expect(regionForCells([center], 1.3, 0.5)!.latitudeDelta).toBe(0.5);
   });
 
+  it('the searching camera keeps the request pin in the middle and still shows every covered cell', () => {
+    const cells = gridDisk(center, 2);
+    const fit = regionForCells(cells)!;
+    // A pin off the middle of the covered area (the address is not the centre of its H3 cell).
+    const pin = { latitude: fit.latitude + 0.004, longitude: fit.longitude - 0.003 };
+    const region = regionCenteredOn(pin, fit);
+    expect(region.latitude).toBe(pin.latitude);
+    expect(region.longitude).toBe(pin.longitude);
+    for (const c of cells) {
+      for (const p of cellPolygon(c)) {
+        expect(Math.abs(p.latitude - region.latitude)).toBeLessThanOrEqual(region.latitudeDelta / 2 + 1e-12);
+        expect(Math.abs(p.longitude - region.longitude)).toBeLessThanOrEqual(region.longitudeDelta / 2 + 1e-12);
+      }
+    }
+    // Centred on the region's own centre it is the same region.
+    const same = regionCenteredOn({ latitude: fit.latitude, longitude: fit.longitude }, fit);
+    expect(same.latitudeDelta).toBeCloseTo(fit.latitudeDelta, 12);
+    expect(same.longitudeDelta).toBeCloseTo(fit.longitudeDelta, 12);
+  });
+
   it('pulse: a triangle wave 0→1→0 over the period', () => {
     expect(pulsePhase(0, 1000)).toBe(0);
     expect(pulsePhase(250, 1000)).toBe(0.5);
@@ -89,6 +110,6 @@ describe('hexagon geometry for the searching screen', () => {
     expect(ringOpacity(2, 3, 1)).toBe(0.18);
     expect(ringOpacity(1, 3, 0.3)).toBe(0.14);
     expect(ringOpacity(0, 10, 1)).toBe(0.06);
-    expect(brandFill(0.25)).toBe('rgba(47, 91, 255, 0.25)');
+    expect(brandFill(0.25)).toBe('rgba(17, 17, 17, 0.25)');
   });
 });

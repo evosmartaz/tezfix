@@ -1,13 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import type MapView from 'react-native-maps';
 import * as Location from 'expo-location';
 import { Ionicons } from '@expo/vector-icons';
 import {
   AppText,
   BAKU_REGION,
   Button,
+  CenterPin,
   TfMapView,
+  type TfMapRef,
   colors,
   ensureLocationPermission,
   openAppSettings,
@@ -30,12 +31,17 @@ export interface BasePickerProps {
 
 const DELTA = 0.02;
 
-/** Base location: the map is dragged under a fixed centre pin; "Mənim yerim" jumps to the current position. */
+/**
+ * Base location: the map is dragged under a fixed centre pin (it lifts while the map moves), or tapped where the pin
+ * should go (the map glides there); "Mənim yerim" jumps to the current position.
+ */
 export function BasePicker({ value, onChange, label, error, testID = 'base-picker' }: BasePickerProps) {
   const { t } = useT();
   const toast = useToast();
-  const mapRef = useRef<MapView>(null);
+  const mapRef = useRef<TfMapRef>(null);
   const [locating, setLocating] = useState(false);
+  /** The map is being dragged or animated: the centre pin is lifted. */
+  const [moving, setMoving] = useState(false);
   const initial = useRef(
     value ? { latitude: value.lat, longitude: value.lng, latitudeDelta: DELTA, longitudeDelta: DELTA } : BAKU_REGION,
   ).current;
@@ -91,12 +97,18 @@ export function BasePicker({ value, onChange, label, error, testID = 'base-picke
         <TfMapView
           ref={mapRef}
           initialRegion={initial}
-          onRegionChangeComplete={(r) => onChange({ lat: r.latitude, lng: r.longitude })}
+          onRegionChangeStart={() => setMoving(true)}
+          onRegionChangeComplete={(r) => {
+            setMoving(false);
+            onChange({ lat: r.latitude, lng: r.longitude });
+          }}
+          onPress={(p) => {
+            onChange({ lat: p.latitude, lng: p.longitude });
+            mapRef.current?.panTo(p, 300);
+          }}
           style={styles.map}
         />
-        <View pointerEvents="none" style={styles.pinWrap}>
-          <Ionicons name="location" size={36} color={colors.primary} />
-        </View>
+        <CenterPin lifted={moving} testID={`${testID}-pin`} />
       </View>
       <AppText variant="caption" color="textMuted" style={styles.hint} testID={`${testID}-coords`}>
         {value ? t('onboarding.baseSelected', { lat: value.lat.toFixed(5), lng: value.lng.toFixed(5) }) : t('onboarding.baseHint')}
@@ -122,9 +134,8 @@ export function BasePicker({ value, onChange, label, error, testID = 'base-picke
 const styles = StyleSheet.create({
   wrap: { marginVertical: spacing.md },
   label: { marginBottom: spacing.sm },
-  mapBox: { height: 200, borderRadius: radii.lg, overflow: 'hidden', borderWidth: 1, borderColor: colors.border },
+  mapBox: { height: 220, borderRadius: radii.xl, overflow: 'hidden', borderWidth: 1, borderColor: colors.border },
   mapError: { borderColor: colors.danger },
   map: { flex: 1 },
-  pinWrap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', paddingBottom: 30 },
   hint: { marginVertical: spacing.sm },
 });

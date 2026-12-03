@@ -52,6 +52,7 @@
     "email": "Email",
     "password": "Password",
     "signIn": "Sign in",
+    "signInTitle": "Sign in",
     "companyTitle": "Company panel",
     "companySubtitle": "Sign in as a manager with your phone number",
     "sendCode": "Send code via WhatsApp",
@@ -69,7 +70,7 @@
     "invalidEmail": "Enter a valid email address",
     "required": "This field is required",
     "codeFormat": "The code has 6 digits",
-    "phonePlaceholder": "050 123 45 67"
+    "phonePlaceholder": "50 123 45 67"
   },
   "placeholder": {
     "title": "Coming soon",
@@ -91,7 +92,7 @@
     "description": "The page could not be loaded. Please try again.",
     "notFoundTitle": "Page not found",
     "notFoundDescription": "The page does not exist or you do not have access to it.",
-    "backHome": "Back to home"
+    "backHome": "Home"
   },
   "join": {
     "title": "{{company}} invites you to join the team",
@@ -1066,10 +1067,11 @@
     },
     "dashboard": {
       "title": "Dashboard",
+      "today": "Today, {{date}}",
       "openDispatch": "Open dispatch",
       "openDispatchWaiting_one": "Dispatch: {{count}} new order",
       "openDispatchWaiting_other": "Dispatch: {{count}} new orders",
-      "topUp": "+ Top up balance",
+      "topUp": "Top up balance",
       "statusBanner": {
         "DRAFT": "The company has not been submitted for verification yet. Send the documents from the TezFiks Usta app.",
         "PENDING_REVIEW": "TezFiks is verifying the company. Orders will arrive after approval.",
@@ -1078,16 +1080,51 @@
       },
       "rejectReason": "Reason: {{value}}",
       "lowBalance": "Low balance: top up to accept orders.",
-      "balance": "Balance",
+      "balance": "Company balance",
       "balanceHint": "On hold: {{amount}}",
       "jobsToday": "Orders today",
+      "jobsTodayHint": "Accepted today",
       "activeJobs": "Active orders",
-      "workersOnline": "Handymen online",
-      "workersHint": "online / all handymen",
+      "activeJobsHint": "Jobs in progress now",
+      "workersOnline": "Team online",
+      "workersHint": "Can take orders",
       "revenueToday": "Turnover today",
-      "feesToday": "Platform fees today",
+      "revenueHint": "Final prices of jobs completed today",
+      "feesToday": "Fees today",
+      "feesTodayHint": "Platform fees of accepted orders",
       "earnings": "Card earnings",
-      "earningsHint": "Paid out weekly"
+      "earningsHint": "Paid out weekly",
+      "recent": {
+        "title": "Recent orders",
+        "viewAll": "View all",
+        "search": "Search by order, customer or handyman",
+        "periodLabel": "Period",
+        "statusLabel": "Status",
+        "period": {
+          "today": "Today",
+          "week": "Last 7 days",
+          "all": "All time"
+        },
+        "statusValue": "Status: {{value}}",
+        "status": {
+          "all": "all",
+          "active": "active",
+          "completed": "completed",
+          "cancelled": "cancelled"
+        },
+        "columns": {
+          "number": "Order",
+          "customer": "Customer",
+          "worker": "Handyman",
+          "category": "Service",
+          "status": "Status",
+          "fee": "Fee",
+          "time": "Time"
+        },
+        "empty": "No orders match the filters",
+        "emptyAll": "No orders yet",
+        "unavailable": "Orders could not be loaded right now."
+      }
     },
     "dispatch": {
       "title": "Dispatch",
@@ -1126,6 +1163,9 @@
         "noCandidates": "No suitable handyman for this order.",
         "accept": "Accept and send",
         "decline": "Decline",
+        "declineHint": "A decline can be undone within 5 seconds",
+        "declining": "Declining in {{seconds}} s",
+        "undo": "Undo",
         "declined": "Order {{number}} declined",
         "limit": "You can choose at most {{count}} for this order",
         "unavailableWorker": "This handyman cannot be sent right now"
@@ -1260,7 +1300,11 @@
         "title": "Team",
         "titleCount": "Team ({{count}})",
         "empty": "No handymen yet. Create an invite link and send it to them.",
+        "emptyFilter": "No handymen match this filter",
         "you": "you",
+        "filterLabel": "Filter handymen by state",
+        "filterAll": "All",
+        "view": "View",
         "columns": {
           "name": "Handyman",
           "role": "Role",
@@ -1270,6 +1314,10 @@
           "completed": "Jobs",
           "joinedAt": "Joined",
           "actions": "Actions"
+        },
+        "details": {
+          "phone": "Phone",
+          "lastSeen": "Last seen"
         },
         "roleChanged": "Role changed",
         "editTrades": "Edit trades",
@@ -1287,7 +1335,13 @@
       },
       "invites": {
         "title": "Invite links",
+        "filterLabel": "Filter invite links",
+        "filter": {
+          "active": "Active",
+          "all": "All"
+        },
         "empty": "No invite links",
+        "emptyActive": "No active invite links",
         "emptyHint": "Create a link and send it via WhatsApp: handymen join the team in the TezFiks Usta app.",
         "create": "Create invite link",
         "createTitle": "New invite link",
@@ -1311,6 +1365,7 @@
         "uses": "{{value}} / {{max}}",
         "columns": {
           "link": "Link",
+          "createdAt": "Created",
           "role": "Role",
           "uses": "Uses",
           "expiresAt": "Expires",
@@ -1338,6 +1393,7 @@
       "topup": {
         "title": "Top up balance",
         "amount": "Amount (₼)",
+        "other": "Other",
         "amountHint": "₼1 – ₼1000. The payment page opens in a new tab.",
         "amountError": "Enter an amount between ₼1 and ₼1000",
         "submit": "Go to payment",
@@ -1350,6 +1406,11 @@
         "title": "Transaction history",
         "empty": "No transactions",
         "project": "Project #{{number}}",
+        "orderTitle": "Order {{number}} — {{value}}",
+        "projectTitle": "Project #{{number}} — {{value}}",
+        "balanceAfter": "Balance: {{amount}}",
+        "memo": "Note",
+        "more": "Show more",
         "columns": {
           "date": "Date",
           "kind": "Transaction",
@@ -1543,6 +1604,8 @@
       "save": "Save",
       "saved": "Settings saved",
       "noChanges": "Nothing changed",
+      "unsaved": "You have unsaved changes",
+      "leaveConfirm": "Unsaved changes will be lost. Leave the page?",
       "errors": {
         "name": "The name must have 2–120 characters",
         "radius": "The radius must be 2–50 km",
@@ -1561,6 +1624,13 @@
         "members": "Online / handymen"
       },
       "kycNone": "No documents sent",
+      "kycStatus": {
+        "DRAFT": "Draft",
+        "PENDING_REVIEW": "In review",
+        "APPROVED": "Approved",
+        "REJECTED": "Rejected",
+        "BLOCKED": "Blocked"
+      },
       "kycHint": "Send the documents from the TezFiks Usta app. Only TezFiks staff can see them."
     }
   }

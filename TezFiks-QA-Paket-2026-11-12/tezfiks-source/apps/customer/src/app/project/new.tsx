@@ -14,6 +14,7 @@ import {
   TextField,
   colors,
   newIdempotencyKey,
+  radii,
   spacing,
   useApi,
   useAuth,
@@ -28,7 +29,17 @@ import { PhotoPicker, isUploading, newPhotoKey, uploadedIds, type PhotoItem } fr
 import { Stepper } from '../../components/Stepper';
 import { qk, useCategories, useSavedAddresses } from '../../data/queries';
 import { useCurrentLocation } from '../../hooks/useCurrentLocation';
-import { addressDetails, applyGeoAddress, applyPin, emptyAddressDraft, hasPin, type AddressDraft } from '../../lib/address';
+import {
+  addressDetails,
+  addressState,
+  addressText,
+  applyGeoAddress,
+  applyPin,
+  emptyAddressDraft,
+  hasPin,
+  markStreetNotFound,
+  type AddressDraft,
+} from '../../lib/address';
 import { findCategory } from '../../lib/categories';
 import {
   PROJECT_LIMITS,
@@ -93,7 +104,10 @@ export default function NewProjectRoute() {
       .then((geo) => {
         if (!addressTouched.current) setAddress((d) => applyGeoAddress(d, geo));
       })
-      .catch(() => undefined);
+      .catch(() => {
+        // UX-C02: no street → the customer confirms the site address (no coordinates as the address).
+        if (!addressTouched.current) setAddress((d) => markStreetNotFound(d));
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.coords]);
 
@@ -162,10 +176,11 @@ export default function NewProjectRoute() {
         right={companyName ? <Badge label={companyName} tone="dark" testID="project-company" /> : undefined}
       />
 
-      <AppText variant="small" color="textMuted" style={styles.label}>
+      {/* Board D: labelled white select rows (r12, chevron-down). */}
+      <AppText variant="bodyStrong" style={styles.label}>
         {t('project.service')}
       </AppText>
-      <Card onPress={() => setCategoryOpen(true)} style={[styles.block, errors.category ? styles.invalid : null]} testID="project-category">
+      <Card onPress={() => setCategoryOpen(true)} style={[styles.block, styles.select, errors.category ? styles.invalid : null]} testID="project-category">
         <View style={styles.row}>
           <CategoryIcon icon={category?.icon} size={18} />
           <AppText variant="bodyStrong" style={styles.rowText}>
@@ -176,15 +191,21 @@ export default function NewProjectRoute() {
       </Card>
       {err('category') ? <FieldError text={err('category') as string} testID="project-error-category" /> : null}
 
-      <AppText variant="small" color="textMuted" style={styles.label}>
+      <AppText variant="bodyStrong" style={styles.label}>
         {t('project.site')}
       </AppText>
-      <Card onPress={() => setAddressOpen(true)} style={[styles.block, errors.address ? styles.invalid : null]} testID="project-address">
+      <Card onPress={() => setAddressOpen(true)} style={[styles.block, styles.select, errors.address ? styles.invalid : null]} testID="project-address">
         <View style={styles.row}>
           <Ionicons name="business-outline" size={18} color={colors.primary} />
           <View style={styles.rowText}>
             <AppText variant="body" numberOfLines={2} testID="project-address-text">
-              {hasPin(address) ? address.formatted : t('address.choose')}
+              {addressState(address) === 'ready'
+                ? addressText(address)
+                : addressState(address) === 'confirm'
+                  ? t('address.confirmTitle')
+                  : addressState(address) === 'locating'
+                    ? t('address.locating')
+                    : t('address.choose')}
             </AppText>
             {addressDetails({ block: address.block || null, entrance: address.entrance || null, floor: address.floor || null, apartment: address.apartment || null }, t) ? (
               <AppText variant="caption" color="textMuted">
@@ -192,7 +213,7 @@ export default function NewProjectRoute() {
               </AppText>
             ) : null}
           </View>
-          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+          <Ionicons name="chevron-down" size={18} color={colors.textMuted} />
         </View>
       </Card>
       {err('address') ? <FieldError text={err('address') as string} testID="project-error-address" /> : null}
@@ -210,7 +231,7 @@ export default function NewProjectRoute() {
         testID="project-scope"
       />
 
-      <AppText variant="small" color="textMuted" style={styles.label}>
+      <AppText variant="bodyStrong" style={styles.label}>
         {t('project.dates')}
       </AppText>
       <View style={styles.dates}>
@@ -247,7 +268,7 @@ export default function NewProjectRoute() {
         </AppText>
       ) : null}
 
-      <AppText variant="small" color="textMuted" style={[styles.label, styles.section]}>
+      <AppText variant="bodyStrong" style={[styles.label, styles.section]}>
         {t('project.workers')}
       </AppText>
       <Stepper
@@ -281,11 +302,12 @@ export default function NewProjectRoute() {
       </AppText>
       <PhotoPicker items={photos} onChange={setPhotos} max={PROJECT_LIMITS.photos} />
 
+      {/* Board D: black "Korporativ ödəniş" card, white text. */}
       <Card dark style={styles.section} testID="project-corporate">
-        <AppText variant="h3" color="mint">
+        <AppText variant="h3" color="textInverse">
           {t('project.corporateTitle')}
         </AppText>
-        <AppText variant="small" color="textInverseMuted">
+        <AppText variant="small" color="textInverse" style={styles.corporateText}>
           {t('project.corporateText')}
         </AppText>
       </Card>
@@ -345,4 +367,6 @@ const styles = StyleSheet.create({
   hgap: { width: spacing.sm },
   fieldError: { marginBottom: spacing.sm },
   foot: { marginTop: spacing.sm },
+  select: { borderRadius: radii.md },
+  corporateText: { marginTop: spacing.xs },
 });

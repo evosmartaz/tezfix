@@ -1,9 +1,9 @@
 'use client';
 
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useMemo, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Copy, Link2, Pencil, Plus, Trash2, UserMinus } from 'lucide-react';
+import { Copy, Link2, Pencil, Plus, UserMinus, Users } from 'lucide-react';
 import type { CategoryRef, CompanyRole, InviteView, MemberView } from '@tezfiks/shared';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { DateTime } from '@/components/date-time';
@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Rating, Select } from '@/features/admin/components/ui';
+import { InfoList, Rating, Select } from '@/features/admin/components/ui';
 import { cn } from '@/lib/utils';
 import { createInviteAction, removeMemberAction, revokeInviteAction, updateMemberAction } from '../actions';
 import {
@@ -34,11 +34,35 @@ import {
   personName,
   type InviteForm,
 } from '../mappers';
-import { Avatar, WorkerPill } from './ui';
+import { SortHeader } from './recent-orders-table';
+import { Avatar, WorkerPill, type WorkerPillState } from './ui';
 
 // --------------------------------------------------------------------------------------------- members ---
 
-/** Ustalar: members with phones (the company employs them), roles, trades, presence; role change, trades, remove. */
+type MemberFilter = 'all' | 'free' | 'busy' | 'offline';
+type MemberSortKey = 'name' | 'rating' | 'completed';
+const MEMBER_FILTERS: readonly MemberFilter[] = ['all', 'free', 'busy', 'offline'];
+
+/** Presence of a member's handyman profile; null for a manager without one. */
+function memberState(m: MemberView): Exclude<WorkerPillState, 'noTrade'> | null {
+  if (!m.handymanId) return null;
+  return m.busy ? 'busy' : m.isOnline ? 'free' : 'offline';
+}
+
+function sortMembers(list: MemberView[], key: MemberSortKey, dir: 'asc' | 'desc'): MemberView[] {
+  const sign = dir === 'asc' ? 1 : -1;
+  return [...list].sort((a, b) => {
+    if (key === 'name') return sign * personName(a).localeCompare(personName(b), 'az');
+    if (key === 'rating') return sign * ((a.ratingAvg ?? -1) - (b.ratingAvg ?? -1));
+    return sign * (a.completedCount - b.completedCount);
+  });
+}
+
+/**
+ * Ustalar (App UI.02 W4): members with phones (the company employs them), roles, trades and presence; role change
+ * (promoting asks first, UX-W03), trades, details ("Bax") and remove ("Çıxar"). On a phone each member is a card with a
+ * status dot (UX-W01 / UX-W18): one DOM row per member, laid out as a table row or as a card by CSS.
+ */
 export function MembersTable({
   companyId,
   members,
@@ -51,76 +75,196 @@ export function MembersTable({
   companyTrades: CategoryRef[];
 }) {
   const t = useTranslations('panel.company.workers.members');
+  const tw = useTranslations('panel.company.workerState');
   const tc = useTranslations('common');
-  const active = members.filter((m) => m.status === 'ACTIVE');
-  if (active.length === 0) return <EmptyState title={t('empty')} />;
+  const [filter, setFilter] = useState<MemberFilter>('all');
+  const [sort, setSort] = useState<{ key: MemberSortKey; dir: 'asc' | 'desc' }>({ key: 'name', dir: 'asc' });
+  const active = useMemo(() => members.filter((m) => m.status === 'ACTIVE'), [members]);
+  const counts = useMemo(() => {
+    const c: Record<MemberFilter, number> = { all: active.length, free: 0, busy: 0, offline: 0 };
+    for (const m of active) {
+      const s = memberState(m);
+      if (s) c[s] += 1;
+    }
+    return c;
+  }, [active]);
+  const rows = useMemo(
+    () => sortMembers(filter === 'all' ? active : active.filter((m) => memberState(m) === filter), sort.key, sort.dir),
+    [active, filter, sort],
+  );
+
+  if (active.length === 0) return <EmptyState icon={<Users />} title={t('empty')} />;
+
+  const sortBy = (key: MemberSortKey) =>
+    setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: key === 'name' ? 'asc' : 'desc' }));
+
   return (
-    <Table>
-      <TableHeader>
-        <TableRow className="hover:bg-transparent">
-          <TableHead>{t('columns.name')}</TableHead>
-          <TableHead>{t('columns.role')}</TableHead>
-          <TableHead>{t('columns.trades')}</TableHead>
-          <TableHead>{t('columns.state')}</TableHead>
-          <TableHead>{t('columns.rating')}</TableHead>
-          <TableHead>{t('columns.completed')}</TableHead>
-          <TableHead>{t('columns.joinedAt')}</TableHead>
-          <TableHead className="text-right">{t('columns.actions')}</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {active.map((m) => {
-          const editable = canEditMember(m, myUserId);
-          const name = personName(m);
-          return (
-            <TableRow key={m.userId} data-member-id={m.userId}>
-              <TableCell>
-                <div className="flex items-center gap-3">
-                  <Avatar name={name} photo={m.photo} size="sm" />
-                  <div>
-                    <div className="font-medium">
-                      {name}
-                      {m.userId === myUserId ? <span className="ml-1 text-xs text-muted-foreground">({t('you')})</span> : null}
-                    </div>
-                    <a href={`tel:${m.phone}`} className="text-xs text-muted-foreground hover:underline">
-                      {m.phone}
-                    </a>
-                  </div>
-                </div>
-              </TableCell>
-              <TableCell>
-                {editable ? (
-                  <RoleSelect companyId={companyId} member={m} />
-                ) : (
-                  tc(`companyRole.${m.role}`)
-                )}
-              </TableCell>
-              <TableCell>
-                <div className="flex max-w-64 flex-wrap items-center gap-1">
-                  {m.trades.length ? m.trades.map((tr) => tr.name).join(', ') : <span className="text-muted-foreground">—</span>}
-                  {m.handymanId && editable ? (
-                    <TradesDialog companyId={companyId} member={m} companyTrades={companyTrades} />
-                  ) : null}
-                </div>
-              </TableCell>
-              <TableCell>
-                {m.handymanId ? <WorkerPill state={m.busy ? 'busy' : m.isOnline ? 'free' : 'offline'} /> : '—'}
-              </TableCell>
-              <TableCell>
-                <Rating value={m.ratingAvg} />
-              </TableCell>
-              <TableCell>{m.completedCount}</TableCell>
-              <TableCell>
-                <DateTime value={m.joinedAt} mode="date" />
-              </TableCell>
-              <TableCell className="text-right">
-                {editable ? <RemoveMemberButton companyId={companyId} member={m} /> : null}
-              </TableCell>
+    <div className="flex flex-col">
+      <div className="flex flex-wrap gap-2 px-4 pt-4 pb-1 md:px-5" role="group" aria-label={t('filterLabel')}>
+        {MEMBER_FILTERS.map((f) => (
+          <button
+            key={f}
+            type="button"
+            aria-pressed={filter === f}
+            onClick={() => setFilter(f)}
+            className={cn(
+              'inline-flex h-9 items-center rounded-full border px-4 text-xs font-semibold transition-colors',
+              filter === f ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-surface hover:bg-muted',
+            )}
+          >
+            {f === 'all' ? t('filterAll') : tw(f)} ({counts[f]})
+          </button>
+        ))}
+      </div>
+      {rows.length === 0 ? (
+        <EmptyState icon={<Users />} title={t('emptyFilter')} />
+      ) : (
+        <Table className="max-md:block">
+          <TableHeader className="max-md:hidden">
+            <TableRow className="hover:bg-transparent">
+              <SortHeader label={t('columns.name')} active={sort.key === 'name'} dir={sort.dir} onSort={() => sortBy('name')} />
+              <TableHead>{t('columns.role')}</TableHead>
+              <TableHead>{t('columns.trades')}</TableHead>
+              <SortHeader label={t('columns.rating')} active={sort.key === 'rating'} dir={sort.dir} onSort={() => sortBy('rating')} />
+              <SortHeader
+                label={t('columns.completed')}
+                active={sort.key === 'completed'}
+                dir={sort.dir}
+                onSort={() => sortBy('completed')}
+              />
+              <TableHead>{t('columns.state')}</TableHead>
+              <TableHead>{t('columns.joinedAt')}</TableHead>
+              <TableHead className="text-right">
+                <span className="sr-only">{t('columns.actions')}</span>
+              </TableHead>
             </TableRow>
-          );
-        })}
-      </TableBody>
-    </Table>
+          </TableHeader>
+          <TableBody className="max-md:flex max-md:flex-col max-md:gap-3 max-md:p-3">
+            {rows.map((m) => {
+              const editable = canEditMember(m, myUserId);
+              const name = personName(m);
+              const state = memberState(m);
+              const trades = m.trades.map((tr) => tr.name).join(', ');
+              return (
+                <TableRow
+                  key={m.userId}
+                  data-member-id={m.userId}
+                  className="max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-3 max-md:gap-y-3 max-md:rounded-2xl max-md:border max-md:bg-surface max-md:p-4 max-md:shadow-xs max-md:hover:bg-surface"
+                >
+                  <TableCell className="max-md:col-start-1 max-md:row-start-1 max-md:p-0">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <Avatar name={name} photo={m.photo} />
+                      <div className="min-w-0">
+                        <div className="truncate font-semibold">
+                          {name}
+                          {m.userId === myUserId ? <span className="ml-1 text-xs font-normal text-muted-foreground">({t('you')})</span> : null}
+                        </div>
+                        <div className="truncate text-xs text-muted-foreground md:hidden">
+                          {[tc(`companyRole.${m.role}`), trades].filter(Boolean).join(' · ')}
+                        </div>
+                        <a href={`tel:${m.phone}`} className="text-xs text-muted-foreground hover:underline">
+                          {m.phone}
+                        </a>
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell className="max-md:hidden">
+                    {editable ? <RoleSelect companyId={companyId} member={m} /> : tc(`companyRole.${m.role}`)}
+                  </TableCell>
+                  <TableCell className="max-md:hidden">
+                    <div className="flex max-w-64 flex-wrap items-center gap-1">
+                      {trades || <span className="text-muted-foreground">—</span>}
+                      {m.handymanId && editable ? (
+                        <TradesDialog companyId={companyId} member={m} companyTrades={companyTrades} />
+                      ) : null}
+                    </div>
+                  </TableCell>
+                  <TableCell className="max-md:col-span-2 max-md:row-start-2 max-md:inline-flex max-md:items-center max-md:gap-4 max-md:p-0 max-md:text-sm">
+                    <Rating value={m.ratingAvg} />
+                    <span className="text-muted-foreground md:hidden">
+                      {t('columns.completed')}: <span className="font-semibold text-foreground tabular-nums">{m.completedCount}</span>
+                    </span>
+                  </TableCell>
+                  <TableCell className="tabular-nums max-md:hidden">{m.completedCount}</TableCell>
+                  <TableCell className="max-md:col-start-2 max-md:row-start-1 max-md:self-start max-md:p-0">
+                    {state ? <WorkerPill state={state} /> : <span className="text-muted-foreground">—</span>}
+                  </TableCell>
+                  <TableCell className="max-md:hidden">
+                    <DateTime value={m.joinedAt} mode="date" />
+                  </TableCell>
+                  <TableCell className="text-right max-md:col-span-2 max-md:row-start-3 max-md:p-0">
+                    <div className="flex justify-end gap-2 max-md:grid max-md:grid-cols-2">
+                      <MemberDetailsDialog companyId={companyId} member={m} myUserId={myUserId} companyTrades={companyTrades} />
+                      {editable ? <RemoveMemberButton companyId={companyId} member={m} /> : null}
+                    </div>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      )}
+    </div>
+  );
+}
+
+/** "Bax": the member's details; on a phone also the place to change the role and the trades. */
+function MemberDetailsDialog({
+  companyId,
+  member,
+  myUserId,
+  companyTrades,
+}: {
+  companyId: string;
+  member: MemberView;
+  myUserId: string;
+  companyTrades: CategoryRef[];
+}) {
+  const t = useTranslations('panel.company.workers.members');
+  const tc = useTranslations('common');
+  const editable = canEditMember(member, myUserId);
+  const name = personName(member);
+  const state = memberState(member);
+  return (
+    <Dialog>
+      <DialogTrigger render={<Button size="sm" variant="soft" className="max-md:h-11 max-md:w-full" />}>{t('view')}</DialogTrigger>
+      <DialogContent closeLabel={tc('actions.close')}>
+        <div className="flex flex-col gap-5">
+          <DialogHeader className="flex-row items-center gap-3">
+            <Avatar name={name} photo={member.photo} />
+            <div className="min-w-0">
+              <DialogTitle>{name}</DialogTitle>
+              <DialogDescription>{tc(`companyRole.${member.role}`)}</DialogDescription>
+            </div>
+            {state ? <WorkerPill state={state} className="ml-auto" /> : null}
+          </DialogHeader>
+          <InfoList
+            items={[
+              { label: t('details.phone'), value: <a href={`tel:${member.phone}`} className="font-medium hover:underline">{member.phone}</a> },
+              {
+                label: t('columns.role'),
+                value: editable ? <RoleSelect companyId={companyId} member={member} /> : tc(`companyRole.${member.role}`),
+              },
+              {
+                label: t('columns.trades'),
+                value: (
+                  <span className="inline-flex flex-wrap items-center gap-1">
+                    {member.trades.map((tr) => tr.name).join(', ') || '—'}
+                    {member.handymanId && editable ? (
+                      <TradesDialog companyId={companyId} member={member} companyTrades={companyTrades} />
+                    ) : null}
+                  </span>
+                ),
+              },
+              { label: t('columns.rating'), value: <Rating value={member.ratingAvg} /> },
+              { label: t('columns.completed'), value: member.completedCount },
+              { label: t('columns.joinedAt'), value: <DateTime value={member.joinedAt} mode="date" /> },
+              ...(member.handymanId ? [{ label: t('details.lastSeen'), value: <DateTime value={member.lastSeenAt} /> }] : []),
+            ]}
+          />
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -151,7 +295,7 @@ function RoleSelect({ companyId, member }: { companyId: string; member: MemberVi
     <>
       <Select
         aria-label={t('columns.role')}
-        className="h-8 w-36 text-xs"
+        className="h-9 w-36 text-sm font-medium"
         value={member.role}
         disabled={busy}
         onChange={(e) => {
@@ -166,8 +310,10 @@ function RoleSelect({ companyId, member }: { companyId: string; member: MemberVi
       <ConfirmDialog
         open={confirmPromote}
         onOpenChange={setConfirmPromote}
+        icon="warning"
         title={t('promoteTitle', { name: `${member.firstName} ${member.lastName}`.trim() })}
         description={t('promoteDescription')}
+        cancelLabel={tc('actions.cancel')}
         confirmLabel={t('promoteConfirm')}
         onConfirm={() => change('MANAGER')}
       />
@@ -224,7 +370,7 @@ function TradesDialog({
 
   return (
     <Dialog open={open} onOpenChange={change}>
-      <DialogTrigger render={<Button size="icon" variant="ghost" className="size-7" aria-label={t('editTrades')} />}>
+      <DialogTrigger render={<Button size="icon" variant="ghost" className="size-8" aria-label={t('editTrades')} />}>
         <Pencil />
       </DialogTrigger>
       <DialogContent closeLabel={tc('close')}>
@@ -236,7 +382,7 @@ function TradesDialog({
           <FormError message={error} />
           <div className="flex flex-col gap-2">
             {companyTrades.map((tr) => (
-              <label key={tr.id} className="flex items-center gap-2 text-sm">
+              <label key={tr.id} className="flex min-h-9 items-center gap-2 text-sm">
                 <input
                   type="checkbox"
                   className="size-4 accent-[var(--color-primary)]"
@@ -269,11 +415,12 @@ function RemoveMemberButton({ companyId, member }: { companyId: string; member: 
   return (
     <ConfirmDialog
       trigger={
-        <Button size="sm" variant="ghost" className="text-danger" aria-label={t('remove')}>
+        <Button size="sm" variant="dangerOutline" className="max-md:h-11 max-md:w-full" aria-label={t('remove')}>
           <UserMinus />
           {t('remove')}
         </Button>
       }
+      triggerClassName="max-md:w-full"
       title={t('removeTitle', { name: personName(member) })}
       description={t('removeDescription')}
       confirmLabel={t('remove')}
@@ -303,97 +450,148 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-export function CopyButton({ text, label }: { text: string; label: string }) {
+export function CopyButton({ text, label, iconOnly }: { text: string; label: string; iconOnly?: boolean }) {
   const t = useTranslations('panel.company.workers.invites');
   return (
     <Button
-      size="sm"
-      variant="outline"
+      size={iconOnly ? 'icon' : 'sm'}
+      variant={iconOnly ? 'ghost' : 'outline'}
+      aria-label={iconOnly ? label : undefined}
+      title={iconOnly ? label : undefined}
+      className={iconOnly ? 'size-9 shrink-0' : undefined}
       onClick={async () => {
         if (await copyText(text)) toast.success(t('copied'));
         else toast.error(t('copyFailed'));
       }}
     >
       <Copy />
-      {label}
+      {iconOnly ? null : label}
     </Button>
   );
 }
 
-/** Invite links: create (role, uses, validity), copy, revoke. */
+type InviteFilter = 'active' | 'all';
+
+/**
+ * Invite links (App UI.02 W2/W4): "Aktiv | Hamısı" filter (UX-W06), the full link with a copy button (UX-W15), and
+ * "Linki ləğv et" only on links that still work.
+ */
 export function InvitesManager({ companyId, invites, nowMs }: { companyId: string; invites: InviteView[]; nowMs: number }) {
   const t = useTranslations('panel.company.workers.invites');
   const tc = useTranslations('common');
   const router = useRouter();
   const sorted = [...invites].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  const activeCount = sorted.filter((i) => inviteActive(i, nowMs)).length;
+  // Working links first; with none left, the full history is more useful than an empty list.
+  const [filter, setFilter] = useState<InviteFilter>(() => (activeCount > 0 ? 'active' : 'all'));
+  const shown = filter === 'active' ? sorted.filter((i) => inviteActive(i, nowMs)) : sorted;
+
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex rounded-full bg-track p-1" role="group" aria-label={t('filterLabel')}>
+          {(['active', 'all'] as const).map((f) => (
+            <button
+              key={f}
+              type="button"
+              aria-pressed={filter === f}
+              onClick={() => setFilter(f)}
+              className={cn(
+                'h-8 rounded-full px-4 text-xs font-semibold transition-colors',
+                filter === f ? 'bg-surface text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {t(`filter.${f}`)}
+            </button>
+          ))}
+        </div>
         <CreateInviteDialog companyId={companyId} />
       </div>
-      {sorted.length === 0 ? (
-        <EmptyState title={t('empty')} description={t('emptyHint')} icon={<Link2 />} />
+      {shown.length === 0 ? (
+        <EmptyState
+          title={filter === 'active' && sorted.length > 0 ? t('emptyActive') : t('empty')}
+          description={t('emptyHint')}
+          icon={<Link2 />}
+        />
       ) : (
-        <Table>
-          <TableHeader>
+        <Table className="max-md:block">
+          <TableHeader className="max-md:hidden">
             <TableRow className="hover:bg-transparent">
               <TableHead>{t('columns.link')}</TableHead>
+              <TableHead>{t('columns.createdAt')}</TableHead>
               <TableHead>{t('columns.role')}</TableHead>
               <TableHead>{t('columns.uses')}</TableHead>
               <TableHead>{t('columns.expiresAt')}</TableHead>
               <TableHead>{t('columns.state')}</TableHead>
-              <TableHead className="text-right">{t('columns.actions')}</TableHead>
+              <TableHead className="text-right">
+                <span className="sr-only">{t('columns.actions')}</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody>
-            {sorted.map((i) => {
+          <TableBody className="max-md:flex max-md:flex-col max-md:gap-3">
+            {shown.map((i) => {
               const active = inviteActive(i, nowMs);
+              const stateLabel = i.revokedAt ? t('state.revoked') : active ? t('state.active') : t('state.inactive');
               return (
-                <TableRow key={i.id} data-invite-id={i.id} className={cn(!active && 'opacity-60')}>
-                  <TableCell>
-                    <code className="block max-w-72 truncate text-xs" title={i.url}>
-                      {i.url}
-                    </code>
+                <TableRow
+                  key={i.id}
+                  data-invite-id={i.id}
+                  className="max-md:flex max-md:flex-col max-md:gap-2 max-md:rounded-2xl max-md:border max-md:p-4 max-md:hover:bg-transparent"
+                >
+                  <TableCell className="max-md:p-0">
+                    <div className="flex min-w-0 items-center gap-1">
+                      <span className={cn('min-w-0 font-mono text-xs break-all', !active && 'text-muted-foreground')}>{i.url}</span>
+                      {active ? <CopyButton text={i.url} label={t('copy')} iconOnly /> : null}
+                    </div>
                   </TableCell>
-                  <TableCell>{tc(`companyRole.${i.role}`)}</TableCell>
-                  <TableCell className="tabular-nums">{t('uses', { value: i.usedCount, max: i.maxUses })}</TableCell>
-                  <TableCell>
+                  <TableCell className="whitespace-nowrap max-md:p-0 max-md:text-xs max-md:text-muted-foreground">
+                    <span className="md:hidden">{t('columns.createdAt')}: </span>
+                    <DateTime value={i.createdAt} mode="date" />
+                  </TableCell>
+                  <TableCell className="max-md:hidden">{tc(`companyRole.${i.role}`)}</TableCell>
+                  <TableCell className="tabular-nums max-md:p-0 max-md:text-xs max-md:text-muted-foreground">
+                    <span className="md:hidden">{t('columns.uses')}: </span>
+                    {t('uses', { value: i.usedCount, max: i.maxUses })}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap max-md:p-0 max-md:text-xs max-md:text-muted-foreground">
+                    <span className="md:hidden">{t('columns.expiresAt')}: </span>
                     <DateTime value={i.expiresAt} />
                   </TableCell>
-                  <TableCell>
-                    <span className={cn('text-xs font-semibold', active ? 'text-primary-strong' : 'text-muted-foreground')}>
-                      {i.revokedAt ? t('state.revoked') : active ? t('state.active') : t('state.inactive')}
+                  <TableCell className="max-md:p-0">
+                    <span
+                      className={cn(
+                        'inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap',
+                        active ? 'bg-track text-foreground' : 'bg-primary-soft text-muted-foreground',
+                      )}
+                    >
+                      {stateLabel}
                     </span>
                   </TableCell>
-                  <TableCell>
-                    <div className="flex justify-end gap-2">
-                      {active ? <CopyButton text={i.url} label={t('copy')} /> : null}
-                      {/* UX-W06: only a link that still works can be revoked. */}
-                      {active ? (
-                        <ConfirmDialog
-                          trigger={
-                            <Button size="sm" variant="ghost" className="text-danger">
-                              <Trash2 />
-                              {t('revoke')}
-                            </Button>
+                  <TableCell className="text-right max-md:p-0 max-md:text-left">
+                    {/* UX-W06: only a link that still works can be revoked. */}
+                    {active ? (
+                      <ConfirmDialog
+                        trigger={
+                          <button type="button" className="text-sm font-semibold whitespace-nowrap text-danger hover:underline">
+                            {t('revoke')}
+                          </button>
+                        }
+                        title={t('revokeTitle')}
+                        description={t('revokeDescription')}
+                        confirmLabel={t('revoke')}
+                        destructive
+                        onConfirm={async () => {
+                          const r = await revokeInviteAction(companyId, i.id);
+                          if (r.ok) {
+                            toast.success(t('revoked'));
+                            router.refresh();
+                            return true;
                           }
-                          title={t('revokeTitle')}
-                          description={t('revokeDescription')}
-                          confirmLabel={t('revoke')}
-                          destructive
-                          onConfirm={async () => {
-                            const r = await revokeInviteAction(companyId, i.id);
-                            if (r.ok) {
-                              toast.success(t('revoked'));
-                              router.refresh();
-                              return true;
-                            }
-                            toast.error(r.message);
-                            return false;
-                          }}
-                        />
-                      ) : null}
-                    </div>
+                          toast.error(r.message);
+                          return false;
+                        }}
+                      />
+                    ) : null}
                   </TableCell>
                 </TableRow>
               );
@@ -522,4 +720,3 @@ function CreateInviteDialog({ companyId }: { companyId: string }) {
     </Dialog>
   );
 }
-

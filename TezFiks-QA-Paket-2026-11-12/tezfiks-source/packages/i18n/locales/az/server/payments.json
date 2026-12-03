@@ -12,11 +12,16 @@
     },
     "cardNumber": "Kart nömrəsi",
     "expiry": "AA/İİ",
-    "cvc": "CVC",
-    "holderName": "Kart sahibinin adı",
+    "cvc": "CVV",
+    "holderName": "Kartdakı ad",
     "pay": "{{amount}} ödə",
     "cancel": "Ləğv et",
-    "secureNote": "Kart məlumatları saxlanılmır."
+    "secureNote": "Nömrə 4-lü qruplarla, tarix AA/İİ formatında avtomatik yazılır. Kart məlumatları TezFiks-də saxlanmır.",
+    "secureTitle": "TezFiks — Təhlükəsiz ödəniş",
+    "orderNumber": "Sifariş #{{number}}",
+    "invoiceNumber": "Hesab-faktura {{number}}",
+    "expiryLabel": "Son istifadə",
+    "holderPlaceholder": "AD SOYAD"
   },
   "result": {
     "CREATED": "Ödəniş gözləyir",

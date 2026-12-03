@@ -21,7 +21,17 @@ export const ProAssignmentSchema = z.object({
   /** WORKER_LIMITED = company worker view (board 04): location, category, customer name/photo only. */
   view: z.enum(['FULL', 'WORKER_LIMITED']),
   providerType: ProviderType.schema,
-  company: z.object({ id: Id, name: z.string() }).nullable(),
+  company: z
+    .object({
+      id: Id,
+      name: z.string(),
+      /**
+       * Phone of the manager who accepted and assigned the job, only in the WORKER_LIMITED view, so the worker can
+       * call them (board P3 "İdarəediciyə zəng", UX-P11). Never the customer's phone.
+       */
+      managerPhone: z.string().nullable().optional(),
+    })
+    .nullable(),
   worker: z.object({
     handymanId: Id,
     userId: Id,

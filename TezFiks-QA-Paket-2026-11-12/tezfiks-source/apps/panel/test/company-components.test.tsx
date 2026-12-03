@@ -195,12 +195,42 @@ describe('OfferCard: worker picker and accept', () => {
     expect(toastMock.error).toHaveBeenCalledWith('Artıq götürülüb');
   });
 
-  it('declines', async () => {
+  // UX-W07: "İmtina et" can be undone for 5 seconds; the decline is sent only after that.
+  it('declines after the 5-second undo window', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
     const props = renderCard();
     actions.declineOfferAction.mockResolvedValue({ ok: true, data: { ok: true } });
+    expect(document.body.textContent).toContain('İmtina etdikdən sonra 5 saniyə ərzində geri qaytarmaq olar');
     fireEvent.click(screen.getByRole('button', { name: /İmtina et/ }));
-    await waitFor(() => expect(props.onDeclined).toHaveBeenCalled());
+    expect(screen.getByTestId('decline-undo').textContent).toContain('İmtina edilir: 5 san');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(4_000);
+    });
+    expect(screen.getByTestId('decline-undo').textContent).toContain('İmtina edilir: 1 san');
+    expect(actions.declineOfferAction).not.toHaveBeenCalled();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
     expect(actions.declineOfferAction).toHaveBeenCalledWith(CID, PID.offer1);
+    expect(props.onDeclined).toHaveBeenCalled();
+    expect(toastMock).toHaveBeenCalledWith('Sifariş #2851 rədd edildi');
+  });
+
+  it('"Geri qaytar" within 5 seconds keeps the offer and sends nothing', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
+    const props = renderCard();
+    fireEvent.click(screen.getByRole('button', { name: /İmtina et/ }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2_000);
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Geri qaytar/ }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    expect(actions.declineOfferAction).not.toHaveBeenCalled();
+    expect(props.onDeclined).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('decline-undo')).toBeNull();
+    expect(screen.getByRole('button', { name: /Qəbul et və göndər/ })).toBeTruthy();
   });
 
   it('accept is disabled when nobody can be sent and warns about a low balance', () => {
@@ -415,6 +445,10 @@ describe('InvitesManager', () => {
     const active = document.querySelector(`[data-invite-id="${PID.invite}"]`) as HTMLElement;
     expect(active.textContent).toContain('Aktiv');
     expect(within(active).getByRole('button', { name: /Kopyala/ })).toBeTruthy();
+    expect(within(active).getByText(invite.url)).toBeTruthy(); // UX-W15: the full link is shown
+    // UX-W06 "Aktiv | Hamısı": only active links by default, the revoked one under "Hamısı".
+    expect(document.querySelector(`[data-invite-id="${PID.tx}"]`)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Hamısı' }));
     const revoked = document.querySelector(`[data-invite-id="${PID.tx}"]`) as HTMLElement;
     expect(revoked.textContent).toContain('Ləğv edilib');
     expect(within(revoked).queryByRole('button', { name: /Kopyala/ })).toBeNull();

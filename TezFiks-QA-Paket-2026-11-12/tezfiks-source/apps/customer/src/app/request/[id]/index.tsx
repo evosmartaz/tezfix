@@ -5,15 +5,18 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   api,
+  bakuDayKey,
   formatDateTime,
   formatMoney,
   formatRequestNumber,
+  formatTime,
   type CustomerAssignment,
   type RequestDetail,
 } from '@tezfiks/shared';
 import {
   AppText,
   Avatar,
+  Badge,
   Banner,
   BottomSheet,
   Button,
@@ -31,9 +34,17 @@ import {
   useToast,
 } from '@tezfiks/mobile';
 import { CategoryIcon } from '../../../components/CategoryIcon';
-import { qk, useRequest } from '../../../data/queries';
+import { qk, usePublicConfig, useRequest } from '../../../data/queries';
 import { addressDetails } from '../../../lib/address';
-import { assignmentStatusTone, cancellationSummary, requestStatusTone, showsSearchLink, slotStatusTone } from '../../../lib/orders';
+import {
+  assignmentStatusTone,
+  cancellationSummary,
+  cancelledByCustomer,
+  chargedCancelCount,
+  requestStatusTone,
+  showsSearchLink,
+  slotStatusTone,
+} from '../../../lib/orders';
 import { requestErrorInfo } from '../../../lib/requestErrors';
 
 /** Orders detail: status, service, timing, address, description, photos, slots with their assignments, cancel. */
@@ -44,6 +55,7 @@ export default function RequestDetailRoute() {
   const queryClient = useQueryClient();
   const { id } = useLocalSearchParams<{ id: string }>();
   const req = useRequest(id);
+  const config = usePublicConfig();
   const [confirm, setConfirm] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/orders'));
@@ -80,17 +92,43 @@ export default function RequestDetailRoute() {
   const byId = new Map(r.assignments.map((a) => [a.id, a]));
   const cancelled = cancellationSummary(r);
   const cancelTimeText = cancelled
-    ? [formatDateTime(cancelled.cancelledAt), cancelled.minutesAfterAccept !== null ? t('detail.afterAccept', { min: cancelled.minutesAfterAccept }) : null]
+    ? [
+        // Today only the clock time ("14:11"), otherwise date and time.
+        bakuDayKey(cancelled.cancelledAt) === bakuDayKey(new Date()) ? formatTime(cancelled.cancelledAt) : formatDateTime(cancelled.cancelledAt),
+        cancelled.minutesAfterAccept !== null ? t('detail.afterAccept', { min: cancelled.minutesAfterAccept }) : null,
+      ]
         .filter(Boolean)
         .join(' · ')
     : '';
+  // UX-C03: the charged penalty comes from the public config (one penalty per handyman cancelled late), never a literal.
+  const charged = cancelled ? chargedCancelCount(r) : 0;
+  const penalty = charged > 0 && config.data ? charged * config.data.cancelPenalty : null;
+  const freeCancelMin = config.data ? Math.round(config.data.freeCancelSec / 60) : null;
 
   return (
-    <Screen scroll edges={['top', 'bottom']} refreshing={req.isRefetching} onRefresh={() => void req.refetch()} testID="request-detail-screen">
+    <Screen
+      scroll
+      edges={['top', 'bottom']}
+      refreshing={req.isRefetching}
+      onRefresh={() => void req.refetch()}
+      testID="request-detail-screen"
+      // UX-C11: the next steps of a cancelled order are pinned at the bottom.
+      footer={
+        cancelled ? (
+          <View>
+            <Button title={t('detail.findNew')} onPress={() => router.push({ pathname: '/request/new', params: { repeatId: r.id } })} testID="detail-find-new" />
+            <Button variant="outline" title={t('detail.toHome')} onPress={() => router.dismissTo('/' as never)} style={styles.cancelGap} testID="detail-home" />
+          </View>
+        ) : undefined
+      }
+    >
       <Header
         onBack={back}
-        title={formatRequestNumber(r.number)}
-        right={<StatusPill label={t(`common:requestStatus.${r.status}`)} tone={requestStatusTone(r.status)} testID="detail-status" />}
+        title={cancelled ? t('detail.title', { number: formatRequestNumber(r.number) }) : formatRequestNumber(r.number)}
+        right={
+          // UX-C04: a cancelled order has one status pill, under the hero.
+          cancelled ? undefined : <StatusPill label={t(`common:requestStatus.${r.status}`)} tone={requestStatusTone(r.status)} testID="detail-status" />
+        }
       />
 
       {showsSearchLink(r) ? (
@@ -104,37 +142,44 @@ export default function RequestDetailRoute() {
         </Card>
       ) : null}
       {cancelled ? (
-        // UX-C04 / UX-C11: one cancelled state with a separate free/late line, then the next steps.
+        // Board B7 (UX-C03 / UX-C04): who cancelled, one "Ləğv edildi" pill, then time, free/late kind and the penalty.
         <View style={styles.block} testID="detail-cancel-summary">
           <View style={styles.cancelHero}>
             <View style={styles.cancelIcon}>
               <Ionicons name="close" size={36} color={colors.danger} />
             </View>
-            <AppText variant="h2" align="center">
-              {t('detail.cancelledTitle')}
+            <AppText variant="h1" align="center" testID="detail-cancel-title">
+              {t(cancelledByCustomer(r) ? 'detail.cancelledByYou' : 'detail.cancelledTitle')}
             </AppText>
+            <Badge label={t('common:requestStatus.CANCELLED')} tone="danger" style={styles.cancelPill} testID="detail-status" />
           </View>
           <Card>
-            <InfoLine label={t('detail.cancelTime')} value={cancelTimeText} />
+            <InfoLine label={t('detail.cancelTime')} value={cancelTimeText} testID="detail-cancel-time" />
             <InfoLine
               label={t('detail.cancelKind')}
               value={t(cancelled.kind === 'late' ? 'detail.kindLate' : 'detail.kindFree')}
-              danger={cancelled.kind === 'late'}
               testID="detail-cancel-kind"
             />
-            {cancelled.kind === 'late' ? (
-              <View style={styles.cancelNote}>
-                <Banner tone="danger" icon="alert-circle-outline" message={t('detail.lateNote')} testID="detail-cancel-late-note" />
-              </View>
+            {r.cancelReason ? <InfoLine label={t('detail.cancelReason')} value={r.cancelReason} testID="detail-cancel-reason" /> : null}
+            {penalty !== null ? (
+              <>
+                <InfoLine label={t('detail.penalty')} value={formatMoney(penalty, locale)} danger testID="detail-cancel-penalty" />
+                <View style={styles.cancelNote}>
+                  <Banner
+                    tone="danger"
+                    icon="warning-outline"
+                    message={t('detail.penaltyCharged', { amount: formatMoney(penalty, locale) })}
+                    testID="detail-cancel-charged"
+                  />
+                </View>
+              </>
             ) : null}
           </Card>
-          <Button
-            title={t('detail.findNew')}
-            onPress={() => router.push({ pathname: '/request/new', params: { repeatId: r.id } })}
-            style={styles.cancelAction}
-            testID="detail-find-new"
-          />
-          <Button variant="outline" title={t('detail.toHome')} onPress={() => router.dismissTo('/' as never)} style={styles.cancelGap} testID="detail-home" />
+          {freeCancelMin !== null ? (
+            <AppText variant="small" color="textMuted" align="center" style={styles.cancelFoot} testID="detail-cancel-note">
+              {t('detail.cancelNote', { min: freeCancelMin })}
+            </AppText>
+          ) : null}
         </View>
       ) : null}
       {r.timing === 'SCHEDULED' && r.status === 'SEARCHING' ? (
@@ -194,32 +239,37 @@ export default function RequestDetailRoute() {
         ) : null}
       </Card>
 
-      <AppText variant="h3" style={styles.sectionTitle}>
-        {t('detail.handymen', { filled: r.slotsFilled, total: r.slotsRequested })}
-      </AppText>
-      {r.slots.map((slot) => {
-        const a = slot.assignmentId ? byId.get(slot.assignmentId) : undefined;
-        return (
-          <Card key={slot.index} style={styles.slot} testID={`detail-slot-${slot.index}`}>
-            <View style={styles.row}>
-              <AppText variant="small" color="textMuted" style={styles.rowText}>
-                {t('detail.slot', { n: slot.index + 1 })}
-              </AppText>
-              <StatusPill label={t(`slotStatus.${slot.status}`)} tone={slotStatusTone(slot.status)} />
-            </View>
-            {a ? <AssignmentSummary a={a} /> : null}
-          </Card>
-        );
-      })}
-      {r.assignments
-        .filter((a) => !r.slots.some((s) => s.assignmentId === a.id))
-        .map((a) => (
-          <Card key={a.id} style={styles.slot} testID={`detail-past-${a.id}`}>
-            <AssignmentSummary a={a} />
-          </Card>
-        ))}
+      {/* UX-C04: a cancelled order shows no handyman / slot cards with their own status pills. */}
+      {cancelled ? null : (
+        <>
+          <AppText variant="h3" style={styles.sectionTitle}>
+            {t('detail.handymen', { filled: r.slotsFilled, total: r.slotsRequested })}
+          </AppText>
+          {r.slots.map((slot) => {
+            const a = slot.assignmentId ? byId.get(slot.assignmentId) : undefined;
+            return (
+              <Card key={slot.index} style={styles.slot} testID={`detail-slot-${slot.index}`}>
+                <View style={styles.row}>
+                  <AppText variant="small" color="textMuted" style={styles.rowText}>
+                    {t('detail.slot', { n: slot.index + 1 })}
+                  </AppText>
+                  <StatusPill label={t(`slotStatus.${slot.status}`)} tone={slotStatusTone(slot.status)} />
+                </View>
+                {a ? <AssignmentSummary a={a} /> : null}
+              </Card>
+            );
+          })}
+          {r.assignments
+            .filter((a) => !r.slots.some((s) => s.assignmentId === a.id))
+            .map((a) => (
+              <Card key={a.id} style={styles.slot} testID={`detail-past-${a.id}`}>
+                <AssignmentSummary a={a} />
+              </Card>
+            ))}
+        </>
+      )}
 
-      {r.cancelledAt ? (
+      {r.cancelledAt && !cancelled ? (
         <AppText variant="small" color="textMuted" style={styles.sectionTitle} testID="detail-cancelled-at">
           {t('detail.cancelledAt', { time: formatDateTime(r.cancelledAt) })}
           {r.cancelReason ? ` · ${r.cancelReason}` : ''}
@@ -321,7 +371,9 @@ const styles = StyleSheet.create({
   cancel: { marginTop: spacing.lg },
   gap: { height: spacing.sm },
   preview: { marginBottom: spacing.md },
-  cancelHero: { alignItems: 'center', marginVertical: spacing.lg },
+  cancelHero: { alignItems: 'center', marginTop: spacing.lg, marginBottom: spacing.lg },
+  cancelPill: { alignSelf: 'center', marginTop: spacing.md },
+  cancelFoot: { marginTop: spacing.md, marginHorizontal: spacing.sm },
   cancelIcon: {
     width: 72,
     height: 72,
@@ -333,7 +385,6 @@ const styles = StyleSheet.create({
   },
   infoLine: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', paddingVertical: spacing.xs },
   infoValue: { flexShrink: 1, textAlign: 'right', marginLeft: spacing.md },
-  cancelNote: { marginTop: spacing.sm },
-  cancelAction: { marginTop: spacing.lg },
+  cancelNote: { marginTop: spacing.sm, marginBottom: -spacing.md },
   cancelGap: { marginTop: spacing.sm },
 });

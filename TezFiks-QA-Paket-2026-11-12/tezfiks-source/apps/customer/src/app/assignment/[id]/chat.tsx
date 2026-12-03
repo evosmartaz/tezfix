@@ -144,7 +144,13 @@ export default function ChatRoute() {
         subtitle={t('chat.title')}
         right={
           contact.canCall && a.providerPhone ? (
-            <Pressable onPress={() => void Linking.openURL(telUrl(a.providerPhone as string)).catch(() => undefined)} hitSlop={8} testID="chat-call" accessibilityLabel={t('common:actions.call')}>
+            <Pressable
+              onPress={() => void Linking.openURL(telUrl(a.providerPhone as string)).catch(() => undefined)}
+              style={styles.call}
+              accessibilityRole="button"
+              testID="chat-call"
+              accessibilityLabel={t('common:actions.call')}
+            >
               <Ionicons name="call-outline" size={22} color={colors.primary} />
             </Pressable>
           ) : undefined
@@ -238,6 +244,8 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colors.text,
   },
-  send: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  // 48 dp touch targets (UX-C09).
+  send: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  call: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   sendOff: { backgroundColor: colors.disabled },
 });

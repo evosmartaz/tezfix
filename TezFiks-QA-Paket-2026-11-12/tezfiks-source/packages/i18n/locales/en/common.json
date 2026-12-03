@@ -1,7 +1,7 @@
 {
   "brand": {
     "name": "TezFiks",
-    "tagline": "A handyman when you need one — for home and car"
+    "tagline": "A handyman when you need one"
   },
   "login": {
     "codeViaWhatsApp": "We'll send the confirmation code to your WhatsApp"
@@ -45,7 +45,10 @@
     "copy": "Copy",
     "copied": "Copied",
     "topUp": "Top up balance",
-    "openSettings": "Open settings"
+    "openSettings": "Open settings",
+    "expand": "Expand",
+    "collapse": "Collapse",
+    "recenter": "Recenter the map"
   },
   "states": {
     "loading": "Loading...",
@@ -53,7 +56,8 @@
     "error": "Something went wrong",
     "offline": "No internet connection",
     "reconnecting": "Reconnecting...",
-    "saved": "Saved"
+    "saved": "Saved",
+    "mapUnavailable": "Map unavailable"
   },
   "units": {
     "minutes_one": "{{count}} min",
@@ -124,6 +128,10 @@
     "NOW": "Now",
     "SCHEDULED": "Schedule",
     "EMERGENCY": "Emergency"
+  },
+  "timeline": {
+    "now": "Now",
+    "pending": "pending"
   },
   "verificationStatus": {
     "DRAFT": "Draft",

@@ -211,6 +211,16 @@ export function navigationTargets(address: { lat: number; lng: number; formatted
   };
 }
 
+/**
+ * Street line of a job address, the same "district · street building" line the offer showed ("Nərimanov · Atatürk
+ * pr. 45", UX-P06); the flat details follow on their own line. Falls back to the formatted address.
+ */
+export function addressLine(address: Pick<ProAssignment['address'], 'formatted' | 'district' | 'street' | 'building'>): string {
+  const street = [address.street, address.building].filter((v): v is string => !!v && !!v.trim()).join(' ').trim();
+  const district = address.district?.trim();
+  return district && street ? `${district} · ${street}` : address.formatted;
+}
+
 /** Flat details line ("Giriş 2, Mərtəbə 5, Mənzil 12") from the structured address; the labels come from i18n. */
 export function addressDetails(
   address: Pick<ProAssignment['address'], 'block' | 'entrance' | 'floor' | 'apartment' | 'intercom'>,

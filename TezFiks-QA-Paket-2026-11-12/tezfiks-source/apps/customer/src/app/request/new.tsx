@@ -19,6 +19,7 @@ import {
   spacing,
   useApi,
   useAuth,
+  useRuntime,
   useT,
   useToast,
 } from '@tezfiks/mobile';
@@ -30,12 +31,25 @@ import { ScheduledPicker } from '../../components/ScheduledPicker';
 import { Stepper } from '../../components/Stepper';
 import { qk, useCategories, useCustomerAccount, usePublicConfig, useRequest, useSavedAddresses, useTimingConfig } from '../../data/queries';
 import { useCurrentLocation } from '../../hooks/useCurrentLocation';
-import { addressDetails, applyGeoAddress, applyPin, emptyAddressDraft, hasPin, savedAddressToDraft, type AddressDraft } from '../../lib/address';
+import {
+  addressDetails,
+  addressState,
+  addressText,
+  applyGeoAddress,
+  applyPin,
+  emptyAddressDraft,
+  hasPin,
+  markStreetNotFound,
+  savedAddressToDraft,
+  type AddressDraft,
+} from '../../lib/address';
 import { findCategory } from '../../lib/categories';
+import { START_LOCATION_WAIT_MS, loadLastAddress, saveLastAddress, startAddressSource } from '../../lib/lastAddress';
 import { requestHref } from '../../lib/orders';
 import { walletTopUpHref } from '../../lib/payments';
 import { requestErrorInfo, isRetryableWithSameKey } from '../../lib/requestErrors';
 import {
+  DESCRIPTION_MAX,
   buildCreateRequestBody,
   canChooseProvider,
   firstError,
@@ -55,6 +69,8 @@ export default function CreateRequestRoute() {
   const queryClient = useQueryClient();
   const params = useLocalSearchParams<Params>();
   const customerType = useAuth((s) => s.me?.customer?.type ?? null);
+  const userId = useAuth((s) => s.me?.id ?? null);
+  const { storage } = useRuntime();
   const config = useTimingConfig();
   const publicConfig = usePublicConfig();
   const categories = useCategories();
@@ -94,20 +110,55 @@ export default function CreateRequestRoute() {
   const shortfall = emergencyShortfall(walletAvailable, emergencyFee);
   const bounds = useMemo(() => scheduleBounds(new Date(), config), [config, timing]);
 
-  // Pin at the current position (reverse geocoded) until the customer picks an address.
+  // The address this customer confirmed last, kept across app restarts (undefined while it is being read).
+  const [remembered, setRemembered] = useState<AddressDraft | null | undefined>(undefined);
+  useEffect(() => {
+    let alive = true;
+    void loadLastAddress(storage, userId).then((d) => {
+      if (alive) setRemembered(d);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [storage, userId]);
+
+  // With a remembered address, the device position gets START_LOCATION_WAIT_MS to arrive (no fix must not hide it).
+  const [locationWaitOver, setLocationWaitOver] = useState(false);
+  useEffect(() => {
+    if (!remembered) return;
+    const timer = setTimeout(() => setLocationWaitOver(true), START_LOCATION_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [remembered]);
+
+  // Start address, chosen once both the remembered address and the device position are known (startAddressSource):
+  // the remembered address while the device is near it (REMEMBERED_ADDRESS_RADIUS_M, 500 m) or has no position, else a
+  // pin at the current position (reverse geocoded). Nothing here overrides an address the customer picked.
   const location = useCurrentLocation();
+  const started = useRef(false);
   useEffect(() => {
     const c = location.coords;
-    if (!c || addressTouched.current || hasPin(address)) return;
+    if (started.current || addressTouched.current || hasPin(address) || remembered === undefined) return;
+    if (!c && location.loading && !locationWaitOver) return;
+    const source = startAddressSource(remembered, c);
+    if (source === 'remembered' && remembered) {
+      started.current = true;
+      setAddress(remembered);
+      return;
+    }
+    if (source !== 'device' || !c) return;
+    started.current = true;
     setAddress((d) => applyPin(d, c.lat, c.lng));
     client
       .call(api.geo.reverse, { query: { lat: c.lat, lng: c.lng } })
       .then((geo) => {
         if (!addressTouched.current) setAddress((d) => applyGeoAddress(d, geo));
       })
-      .catch(() => undefined);
+      .catch(() => {
+        // UX-C02: no street → the customer confirms the address (not a silent failure, no coordinates as the address).
+        if (!addressTouched.current) setAddress((d) => markStreetNotFound(d));
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.coords]);
+  }, [location.coords, location.loading, remembered, locationWaitOver]);
 
   // "Yenidən sifariş ver" after an expired search: same service, text, address and handymen count.
   useEffect(() => {
@@ -208,6 +259,15 @@ export default function CreateRequestRoute() {
     t,
   );
   const isQuote = category?.flow === 'QUOTE';
+  const addrState = addressState(address);
+  const addressLine =
+    addrState === 'ready'
+      ? addressText(address)
+      : addrState === 'confirm'
+        ? t('address.confirmTitle')
+        : addrState === 'locating' || location.loading
+          ? t('address.locating')
+          : t('address.choose');
 
   return (
     <Screen
@@ -216,13 +276,10 @@ export default function CreateRequestRoute() {
       testID="create-request-screen"
       footer={
         <View>
-          <AppText variant="caption" color="textMuted" align="center" style={styles.footNote}>
-            {t('request.priceNote')}
-          </AppText>
-          {/* UX-C05: the cancel rule is shown before the customer calls a handyman. */}
+          {/* UX-C05: the cancel rule is shown right above "Usta çağır" (board B3 bottom bar). */}
           <View style={styles.cancelRule} testID="request-cancel-rule">
-            <Ionicons name="time-outline" size={16} color={colors.accentText} />
-            <AppText variant="small" color="accentText" style={styles.cancelRuleText}>
+            <Ionicons name="time-outline" size={16} color={colors.text} />
+            <AppText variant="small" color="text" style={styles.cancelRuleText}>
               {t('request.cancelRule', {
                 min: Math.round((publicConfig.data?.freeCancelSec ?? DEFAULT_SETTINGS.freeCancelSec) / 60),
                 amount: formatMoney(publicConfig.data?.cancelPenalty ?? DEFAULT_SETTINGS.cancelPenalty, locale, { compact: true }),
@@ -239,25 +296,23 @@ export default function CreateRequestRoute() {
         </View>
       }
     >
+      {/* Board B3: "← Sifariş — Santexnik". */}
       <Header
-        title={t('request.title')}
-        subtitle={category?.name}
+        title={category ? t('request.titleWith', { name: category.name }) : t('request.title')}
         onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
       />
 
       {/* Service */}
+      <AppText variant="bodyStrong" style={styles.label}>
+        {t('request.service')}
+      </AppText>
       <Card onPress={() => setCategoryOpen(true)} style={[styles.block, errors.category ? styles.invalid : null]} testID="request-category">
         <View style={styles.row}>
-          <CategoryIcon icon={category?.icon} size={18} />
-          <View style={styles.rowText}>
-            <AppText variant="caption" color="textMuted">
-              {t('request.service')}
-            </AppText>
-            <AppText variant="bodyStrong">{category?.name ?? t('request.chooseService')}</AppText>
-          </View>
-          <AppText variant="small" color="primary">
-            {t('request.change')}
+          <CategoryIcon icon={category?.icon} size={20} />
+          <AppText variant="bodyStrong" style={styles.rowText}>
+            {category?.name ?? t('request.chooseService')}
           </AppText>
+          <AppText variant="bodyStrong">{t('request.change')}</AppText>
         </View>
       </Card>
       {err('category') ? <FieldError text={err('category') as string} testID="error-category" /> : null}
@@ -279,27 +334,43 @@ export default function CreateRequestRoute() {
         testID="request-address"
         accessibilityLabel={t('common:fields.address')}
       >
+        {/* Board B3: pin in a grey square, the street in bold, flat / floor under it and a bold "Dəyiş". */}
         <View style={styles.row}>
-          <Ionicons name="location-outline" size={20} color={colors.primary} />
+          <View style={styles.pinBox}>
+            <Ionicons name="location-outline" size={20} color={colors.primary} />
+          </View>
           <View style={styles.rowText}>
-            <AppText variant="body" numberOfLines={2} testID="request-address-text">
-              {hasPin(address) ? address.formatted : location.loading ? t('address.locating') : t('address.choose')}
+            <AppText variant={addrState === 'ready' || addrState === 'confirm' ? 'bodyStrong' : 'body'} numberOfLines={2} testID="request-address-text">
+              {addressLine}
             </AppText>
+            {addrState === 'confirm' ? (
+              <AppText variant="small" color="textMuted" testID="request-address-confirm">
+                {t('address.streetNotFound')}
+              </AppText>
+            ) : null}
             {details ? (
-              <AppText variant="caption" color="textMuted">
+              <AppText variant="small" color="textMuted">
                 {details}
               </AppText>
             ) : null}
           </View>
-          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+          <AppText variant="bodyStrong">{t('request.change')}</AppText>
         </View>
       </Card>
       {err('address') ? <FieldError text={err('address') as string} testID="error-address" /> : null}
       {err('saveAddressLabel') ? <FieldError text={err('saveAddressLabel') as string} testID="error-saveAddressLabel" /> : null}
 
-      {/* Description */}
+      {/* Description: label with the length counter on the right ("48/2000", board B3). */}
+      <View style={[styles.labelRow, styles.section]}>
+        <AppText variant="bodyStrong" style={styles.flex}>
+          {t('common:fields.description')}
+        </AppText>
+        <AppText variant="small" color="textMuted" testID="request-description-count">
+          {`${description.length}/${DESCRIPTION_MAX}`}
+        </AppText>
+      </View>
       <TextField
-        label={t('common:fields.description')}
+        accessibilityLabel={t('common:fields.description')}
         placeholder={t('request.descriptionPlaceholder')}
         value={description}
         onChangeText={(v) => {
@@ -307,15 +378,12 @@ export default function CreateRequestRoute() {
           if (errors.description) setErrors((e) => ({ ...e, description: undefined }));
         }}
         multiline
-        maxLength={2000}
+        maxLength={DESCRIPTION_MAX}
         error={err('description')}
         testID="request-description"
       />
 
-      {/* Photos */}
-      <AppText variant="bodyStrong" style={styles.label}>
-        {t('photos.title')}
-      </AppText>
+      {/* Photos: the dashed "Foto əlavə et" button (photos only: video attachments are out of scope, spec 1.2). */}
       <PhotoPicker items={photos} onChange={setPhotos} max={config.maxPhotos} />
       {err('photos') ? <FieldError text={err('photos') as string} testID="error-photos" /> : null}
 
@@ -324,7 +392,6 @@ export default function CreateRequestRoute() {
         {t('request.when')}
       </AppText>
       <Segmented
-        variant="green"
         options={timings.map((v) => ({ value: v, label: t(`common:timing.${v}`) }))}
         value={timing}
         onChange={changeTiming}
@@ -369,6 +436,14 @@ export default function CreateRequestRoute() {
         </View>
       ) : null}
       {err('timing') ? <FieldError text={err('timing') as string} testID="error-timing" /> : null}
+
+      {/* UX-C01: how the price is agreed and both ways to pay, with an (i) under "Nə vaxt?" (board B3). */}
+      <View style={styles.priceNote} testID="request-price-note">
+        <Ionicons name="information-circle-outline" size={18} color={colors.textMuted} />
+        <AppText variant="small" color="textMuted" style={styles.priceNoteText}>
+          {t('request.priceNote')}
+        </AppText>
+      </View>
 
       {/* Handymen */}
       <AppText variant="bodyStrong" style={[styles.label, styles.section]}>
@@ -425,6 +500,8 @@ export default function CreateRequestRoute() {
         onConfirm={(draft, s) => {
           addressTouched.current = true;
           setAddress(draft);
+          // Remembered for the next order, also after an app restart (never a coordinates-only pin, UX-C02).
+          void saveLastAddress(storage, userId, draft);
           setSaveAddress(s.saveAddress);
           setSaveLabel(s.saveLabel);
           setErrors((e) => ({ ...e, address: undefined }));
@@ -474,8 +551,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.dangerSoft,
   },
   formError: { marginTop: spacing.md, gap: spacing.sm },
-  footNote: { marginBottom: spacing.sm },
-  cancelRule: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm },
-  cancelRuleText: { marginLeft: spacing.xs, flexShrink: 1 },
+  labelRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.xs },
+  pinBox: { width: 40, height: 40, borderRadius: radii.sm, backgroundColor: colors.surfaceMuted, alignItems: 'center', justifyContent: 'center' },
+  priceNote: { flexDirection: 'row', alignItems: 'flex-start', marginTop: spacing.md, paddingHorizontal: spacing.xs },
+  priceNoteText: { flex: 1, marginLeft: spacing.sm },
+  cancelRule: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm },
+  cancelRuleText: { marginLeft: spacing.sm, flexShrink: 1 },
 });
 

@@ -69,6 +69,8 @@ export default function CustomerHome() {
   const openCategory = (c: Category) => router.push(categoryFormHref(c));
   const isCompany = (account.data?.type ?? null) === 'COMPANY';
   const placeText = place.data ? [place.data.district, place.data.street].filter(Boolean).join(', ') || place.data.formatted : t('home.locationDefault');
+  // Board B1 Avto: the handyman comes to the car, so the line names where the car is.
+  const locationLine = vertical === 'AUTO' ? t('home.carLocation', { place: placeText }) : placeText;
 
   return (
     <Screen padded={false} edges={['top']} testID="home-screen">
@@ -78,23 +80,21 @@ export default function CustomerHome() {
           <View style={styles.heroTop}>
             <View style={styles.flex}>
               <View style={styles.greetingRow}>
-                <AppText variant="h1" numberOfLines={1} style={styles.greeting}>
+                <AppText variant="h1" numberOfLines={1} style={[styles.greetingSize, styles.greeting]}>
                   {t('home.greeting', { name: firstName })}
                 </AppText>
-                <AppText variant="h1" importantForAccessibility="no" accessibilityElementsHidden>
+                <AppText variant="h1" style={styles.greetingSize} importantForAccessibility="no" accessibilityElementsHidden>
                   {' 👋'}
                 </AppText>
               </View>
               <View style={styles.locationRow} testID="home-location">
                 <Ionicons name="location-outline" size={16} color={colors.primary} />
-                <AppText variant="body" color="textMuted" numberOfLines={1} style={styles.locationText}>
-                  {placeText}
+                <AppText variant="small" color="textMuted" numberOfLines={1} style={styles.locationText}>
+                  {locationLine}
                 </AppText>
               </View>
             </View>
-            <View style={styles.bellBox}>
-              <NotificationBell testID="home-bell" />
-            </View>
+            <NotificationBell style={styles.bellBox} testID="home-bell" />
           </View>
           <Pressable
             style={styles.search}
@@ -121,7 +121,7 @@ export default function CustomerHome() {
           {banner ? (
             <Card dark onPress={() => void openBanner()} style={styles.active} testID="home-active-request">
               <View style={styles.activeRow}>
-                <View style={styles.pulse} />
+                <View style={styles.pulse} importantForAccessibility="no" />
                 <View style={styles.flex}>
                   <AppText variant="caption" color="textInverseMuted">
                     {t('home.activeRequest', { number: formatRequestNumber(banner.number) })}
@@ -160,7 +160,7 @@ export default function CustomerHome() {
             <Pressable
               onPress={() => router.push({ pathname: '/categories', params: { vertical } })}
               accessibilityRole="link"
-              hitSlop={12}
+              style={styles.allShort}
               testID="home-all-short"
             >
               <AppText variant="bodyStrong" color="primary">
@@ -200,7 +200,7 @@ export default function CustomerHome() {
           <Card onPress={() => router.push({ pathname: '/find-by-photo', params: { vertical } })} style={styles.photo} testID="home-find-by-photo">
             <View style={styles.activeRow}>
               <View style={styles.photoIcon}>
-                <Ionicons name="camera" size={22} color={colors.textInverse} />
+                <Ionicons name="camera-outline" size={22} color={colors.primary} />
               </View>
               <View style={styles.flex}>
                 <AppText variant="bodyStrong">{t('home.findByPhoto')}</AppText>
@@ -213,17 +213,17 @@ export default function CustomerHome() {
           </Card>
 
           {isCompany ? (
-            // UX-C19: the B2B entry is a labelled navy card (lime subtitle), not a bare icon.
+            // UX-C19: the B2B entry is a labelled black card (briefcase in a dark square), not a bare icon.
             <Card dark onPress={() => router.push('/project/new' as never)} style={styles.photo} testID="home-business">
               <View style={styles.activeRow}>
                 <View style={[styles.photoIcon, styles.businessIcon]}>
-                  <Ionicons name="briefcase-outline" size={22} color={colors.mint} />
+                  <Ionicons name="briefcase-outline" size={22} color={colors.textInverse} />
                 </View>
                 <View style={styles.flex}>
                   <AppText variant="h3" color="textInverse">
                     {t('home.business')}
                   </AppText>
-                  <AppText variant="small" color="mint">
+                  <AppText variant="small" color="textInverse">
                     {t('home.businessHint')}
                   </AppText>
                 </View>
@@ -250,15 +250,14 @@ const styles = StyleSheet.create({
   },
   heroTop: { flexDirection: 'row', alignItems: 'center' },
   greetingRow: { flexDirection: 'row', alignItems: 'center' },
+  // Board B1: the greeting is a bold ~22 line, smaller than a page title.
+  greetingSize: { fontSize: 22, lineHeight: 28 },
   greeting: { flexShrink: 1 },
+  // The bell is the 48×48 framed button itself (UX-C09 / UX-C10), with the badge on its corner.
   bellBox: {
-    width: 48,
-    height: 48,
     borderRadius: radii.md,
     borderWidth: 1,
     borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
     marginLeft: spacing.sm,
   },
   businessIcon: { backgroundColor: colors.darkSoft, borderRadius: radii.md },
@@ -278,7 +277,7 @@ const styles = StyleSheet.create({
   gap: { height: spacing.md },
   active: { marginBottom: spacing.lg },
   activeRow: { flexDirection: 'row', alignItems: 'center' },
-  pulse: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.mint, marginRight: spacing.md },
+  pulse: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.textInverse, marginRight: spacing.md },
   autoHint: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -289,6 +288,8 @@ const styles = StyleSheet.create({
   },
   autoHintText: { flex: 1, marginLeft: spacing.sm },
   sectionRow: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.xl, marginBottom: spacing.sm },
+  // 48 dp touch targets (UX-C09) for the "Hamısı" link and the all-categories row.
+  allShort: { minHeight: 48, justifyContent: 'center', paddingLeft: spacing.md },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -spacing.xs },
   cell: { width: '50%', padding: spacing.xs },
   allLink: {
@@ -299,15 +300,17 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
     backgroundColor: colors.primarySoft,
     borderRadius: radii.md,
+    minHeight: 48,
     paddingVertical: spacing.sm,
   },
   allText: { marginRight: spacing.xs, fontFamily: 'Inter_600SemiBold' },
   photo: { marginTop: spacing.lg },
+  // Icon in a rounded grey square like the category tiles (monochrome board).
   photoIcon: {
     width: 44,
     height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.primary,
+    borderRadius: radii.md,
+    backgroundColor: colors.surfaceMuted,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: spacing.md,

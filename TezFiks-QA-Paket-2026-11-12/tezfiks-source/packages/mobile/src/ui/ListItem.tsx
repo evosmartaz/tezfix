@@ -44,7 +44,8 @@ export function ListItem({ title, subtitle, left, right, onPress, chevron, divid
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.md },
+  /** Every row is a >= 48 dp touch target (UX-C09). */
+  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.md, minHeight: 48 },
   divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   left: { marginRight: spacing.md },
   text: { flex: 1 },

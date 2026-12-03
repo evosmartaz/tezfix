@@ -31,7 +31,7 @@ export default async function CompanyLoginPage({
   if (me) redirect(safeNextPath(next, 'company'));
   const t = await getTranslations('panel.auth');
   return (
-    <AuthCard title={t('companyTitle')} subtitle={t('companySubtitle')}>
+    <AuthCard brand={t('companyTitle')} title={t('signInTitle')} subtitle={t('companySubtitle')}>
       <CompanyLoginForm next={next} notice={first(params.expired) ? t('sessionExpired') : undefined} />
     </AuthCard>
   );

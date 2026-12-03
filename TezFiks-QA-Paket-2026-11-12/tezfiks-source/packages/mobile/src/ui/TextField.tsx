@@ -77,7 +77,8 @@ const styles = StyleSheet.create({
     minHeight: 52,
     paddingHorizontal: spacing.md,
   },
-  multiline: { alignItems: 'flex-start', minHeight: 104, paddingVertical: spacing.sm },
+  // Text areas are r16 like the cards around them (board B3 "Problemin təsviri"); one-line fields stay r12.
+  multiline: { alignItems: 'flex-start', minHeight: 104, paddingVertical: spacing.sm, borderRadius: radii.lg },
   input: { flex: 1, fontFamily: fonts.regular, fontSize: 15, paddingVertical: spacing.sm },
   inputMultiline: { textAlignVertical: 'top' },
   below: { marginTop: spacing.xs },

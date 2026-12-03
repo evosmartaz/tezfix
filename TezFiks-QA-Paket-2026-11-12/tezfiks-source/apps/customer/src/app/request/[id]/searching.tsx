@@ -1,8 +1,7 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { Ionicons } from '@expo/vector-icons';
 import { api, formatMoney, type CustomerAssignment, type RequestDetail } from '@tezfiks/shared';
 import {
   AppText,
@@ -11,9 +10,14 @@ import {
   Button,
   Countdown,
   ErrorState,
+  IndeterminateBar,
   LoadingState,
+  MAP_SHEET_OVERLAP,
+  MapSheet,
+  RadarPulse,
   Screen,
   colors,
+  radii,
   spacing,
   useApi,
   useSocket,
@@ -25,18 +29,19 @@ import {
 import { SearchHexMap } from '../../../components/SearchHexMap';
 import { qk, useRequest } from '../../../data/queries';
 import { groupByRing, mergeCells, requestCell } from '../../../lib/hexagons';
-import { isPartlyFilledSearch, liveAssignmentId, reachKmForRing, staysOnSearchScreen } from '../../../lib/orders';
+import { RING_REACH_KM, isPartlyFilledSearch, liveAssignmentId, reachKmForRing, staysOnSearchScreen } from '../../../lib/orders';
 import { requestErrorInfo } from '../../../lib/requestErrors';
 
 /** Poll as a safety net while searching (socket events are hints; REST is the truth). */
 const SEARCH_POLL_MS = 10_000;
 
 /**
- * Board 02 B4 "Yaxınlıqdakı ustalar axtarılır...": light screen (UX-C19), pulsing H3 rings from `request:search`, countdown to the
- * end of the search and cancel. A multi-handyman request becomes ASSIGNED with the first acceptance while the open slots
- * are still dispatched (spec 6.1): the screen then keeps the live search, lists the handymen found so far and links to the
- * order. When the handyman of a single-handyman request accepts, it moves straight to their live tracking (B5); otherwise to
- * the request detail once the search is over (all slots filled, search ended) or the request is cancelled.
+ * Board 02 B4 "Yaxınlıqdakı ustalar axtarılır...": the map fills the screen with the covered H3 rings and a radar pulse
+ * spreading from the request pin; a sheet over it holds the progress line, the reach, the countdown to the end of the
+ * search and cancel. A multi-handyman request becomes ASSIGNED with the first acceptance while the open slots are still
+ * dispatched (spec 6.1): the screen then keeps the live search, lists the handymen found so far and links to the order.
+ * When the handyman of a single-handyman request accepts, it moves straight to their live tracking (B5); otherwise to the
+ * request detail once the search is over (all slots filled, search ended) or the request is cancelled.
  */
 export default function SearchingRoute() {
   const { t, locale } = useT();
@@ -120,26 +125,56 @@ export default function SearchingRoute() {
   if (r.status === 'EXPIRED') return <NoMatch request={r} />;
 
   const partly = isPartlyFilledSearch(r);
+  const km = (v: number) => String(v).replace('.', locale === 'en' ? '.' : ',');
   const byId = new Map(r.assignments.map((a) => [a.id, a]));
   const found = r.slots
     .map((s) => (s.status === 'FILLED' && s.assignmentId ? byId.get(s.assignmentId) : undefined))
     .filter((a): a is CustomerAssignment => !!a);
 
   return (
-    <Screen scroll padded={false} testID="searching-screen">
-      <View style={styles.mapBox}>
-        <SearchHexMap cells={cells} center={{ lat: r.address.lat, lng: r.address.lng }} centerCell={centerCell} />
+    <Screen padded={false} edges={['bottom']} style={styles.root} testID="searching-screen">
+      <View style={styles.mapArea}>
+        <SearchHexMap cells={cells} center={{ lat: r.address.lat, lng: r.address.lng }} centerCell={centerCell} bottomInset={MAP_SHEET_OVERLAP} />
+        {/* The camera keeps the request pin in the middle, so the radar spreads from the pin. */}
+        <RadarPulse testID="searching-pulse" />
       </View>
-      <View style={styles.body}>
-        <PulseDot />
-        <AppText variant="h2" color="text" align="center" style={styles.title}>
-          {t(partly ? 'searching.partialTitle' : 'searching.title')}
-        </AppText>
-        <AppText variant="small" color="textMuted" align="center" testID="searching-reach">
-          {t('searching.reach', { km: String(reachKmForRing(newestRing)).replace('.', locale === 'en' ? '.' : ',') })}
-        </AppText>
+      <MapSheet
+        testID="searching-sheet"
+        header={
+          <View>
+            <IndeterminateBar testID="searching-progress" />
+            <AppText variant="h2" color="text" style={styles.title}>
+              {t(partly ? 'searching.partialTitle' : 'searching.title')}
+            </AppText>
+            <AppText variant="small" color="textMuted" testID="searching-reach">
+              {t('searching.reach', { km: km(reachKmForRing(newestRing)) })}
+            </AppText>
+            <RadiusChips ring={newestRing} format={km} />
+          </View>
+        }
+        footer={
+          <>
+            {partly ? (
+              <Button title={t('searching.viewOrder')} onPress={() => router.dismissTo(`/request/${r.id}` as never)} testID="searching-view-order" />
+            ) : null}
+            {/* Board B4: "Usta qəbul edənə qədər ləğv pulsuzdur" above the outlined "Axtarışı dayandır". */}
+            {!partly && r.canCancel && r.cancelPenaltyPreview === 0 ? (
+              <AppText variant="small" color="textMuted" align="center" style={styles.freeNote} testID="searching-free-note">
+                {t('searching.freeUntilAccept')}
+              </AppText>
+            ) : null}
+            <Button
+              variant="outline"
+              title={t(partly ? 'searching.cancel' : 'searching.stop')}
+              onPress={() => setConfirm(true)}
+              disabled={!r.canCancel}
+              testID="searching-cancel"
+            />
+          </>
+        }
+      >
         {r.slotsRequested > 1 ? (
-          <AppText variant="small" color="text" align="center" style={styles.line} testID="searching-slots">
+          <AppText variant="bodyStrong" color="text" style={styles.line} testID="searching-slots">
             {t('orders.slotsFilled', { filled: r.slotsFilled, total: r.slotsRequested })}
           </AppText>
         ) : null}
@@ -155,34 +190,18 @@ export default function SearchingRoute() {
         ) : null}
         {endsAt ? (
           <View style={styles.countdown}>
-            <AppText variant="caption" color="textMuted">
+            <AppText variant="small" color="textMuted">
               {t('searching.endsIn')}
             </AppText>
             <Countdown deadline={endsAt} color="text" variant="bodyStrong" testID="searching-countdown" />
           </View>
         ) : null}
         {r.emergencyFee ? (
-          <AppText variant="caption" color="textMuted" align="center" style={styles.line}>
+          <AppText variant="caption" color="textMuted" style={styles.line}>
             {t('searching.emergencyHeld', { amount: formatMoney(r.emergencyFee.total, locale) })}
           </AppText>
         ) : null}
-        {partly ? (
-          <Button
-            title={t('searching.viewOrder')}
-            onPress={() => router.dismissTo(`/request/${r.id}` as never)}
-            style={styles.cancel}
-            testID="searching-view-order"
-          />
-        ) : null}
-        <Button
-          variant="outline"
-          title={t('searching.cancel')}
-          onPress={() => setConfirm(true)}
-          disabled={!r.canCancel}
-          style={styles.cancel}
-          testID="searching-cancel"
-        />
-      </View>
+      </MapSheet>
       <BottomSheet visible={confirm} onClose={() => setConfirm(false)} title={t('searching.cancelTitle')} testID="searching-cancel-sheet">
         <AppText variant="body" style={styles.line}>
           {r.cancelPenaltyPreview > 0
@@ -194,6 +213,33 @@ export default function SearchingRoute() {
         <Button variant="outline" title={t('searching.keepSearching')} onPress={() => setConfirm(false)} testID="searching-cancel-keep" />
       </BottomSheet>
     </Screen>
+  );
+}
+
+/**
+ * Board B4 radius chips ("2 km | 5 km | 10 km", the active one filled grey). Dispatch widens the H3 rings by itself
+ * (spec 6.1), so the chips only show where the search is now and the next steps; they are not a control.
+ */
+function RadiusChips({ ring, format }: { ring: number; format: (km: number) => string }) {
+  const { t } = useT();
+  const last = RING_REACH_KM.length - 1;
+  const current = Math.min(Math.max(ring, 0), last);
+  const start = Math.max(0, Math.min(current, last - 2));
+  const steps = RING_REACH_KM.slice(start, start + 3);
+  const label = `${t('searching.radius')}: ${format(reachKmForRing(ring))} km`;
+  return (
+    <View style={styles.chips} accessible accessibilityLabel={label} testID="searching-radius">
+      {steps.map((v, i) => {
+        const active = start + i === current;
+        return (
+          <View key={v} style={[styles.chip, active && styles.chipOn]} testID={active ? 'searching-radius-active' : undefined}>
+            <AppText variant="small" color={active ? 'text' : 'textMuted'} style={active ? styles.chipTextOn : undefined}>
+              {`${format(v)} km`}
+            </AppText>
+          </View>
+        );
+      })}
+    </View>
   );
 }
 
@@ -240,7 +286,7 @@ function NoMatch({ request }: { request: RequestDetail }) {
         <Button
           title={t('searching.repeat')}
           onPress={() => router.replace({ pathname: '/request/new', params: { repeatId: request.id } })}
-          style={styles.cancel}
+          style={styles.cta}
           testID="searching-repeat"
         />
         <Button variant="ghost" title={t('searching.toOrders')} onPress={() => router.replace('/orders')} testID="searching-to-orders" />
@@ -249,42 +295,31 @@ function NoMatch({ request }: { request: RequestDetail }) {
   );
 }
 
-/** Concentric pulse of board B4 (native-driver opacity/scale loop). */
-function PulseDot() {
-  const v = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    const loop = Animated.loop(Animated.timing(v, { toValue: 1, duration: 1600, easing: Easing.out(Easing.ease), useNativeDriver: true }));
-    loop.start();
-    return () => loop.stop();
-  }, [v]);
-  const scale = v.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1.6] });
-  const opacity = v.interpolate({ inputRange: [0, 1], outputRange: [0.6, 0] });
-  return (
-    <View style={styles.pulseBox} testID="searching-pulse">
-      <View style={styles.pulseHalo} />
-      <Animated.View style={[styles.pulseRing, { transform: [{ scale }], opacity }]} />
-      <View style={styles.pulseCore}>
-        <Ionicons name="radio-outline" size={30} color={colors.textInverse} />
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  mapBox: { height: 280, margin: spacing.lg, borderRadius: 20, overflow: 'hidden' },
-  body: { flex: 1, alignItems: 'center', paddingHorizontal: spacing.xl },
-  title: { marginTop: spacing.md, marginBottom: spacing.sm },
+  root: { backgroundColor: colors.surface },
+  mapArea: { flex: 1 },
+  title: { marginTop: spacing.md, marginBottom: spacing.xs },
   line: { marginTop: spacing.sm, marginBottom: spacing.sm },
-  countdown: { alignItems: 'center', marginTop: spacing.md },
-  cancel: { marginTop: spacing.xl, alignSelf: 'stretch' },
+  countdown: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.sm },
+  cta: { marginTop: spacing.xl, alignSelf: 'stretch' },
   gap: { height: spacing.sm },
-  found: { alignSelf: 'stretch', marginTop: spacing.md },
-  foundRow: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.sm },
+  found: { alignSelf: 'stretch', marginTop: spacing.sm },
+  foundRow: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.sm, minHeight: 48 },
   foundText: { flex: 1, marginLeft: spacing.sm },
   foundMeta: { flexDirection: 'row', alignItems: 'center' },
   expired: { flex: 1, justifyContent: 'center' },
-  pulseBox: { width: 132, height: 132, alignItems: 'center', justifyContent: 'center' },
-  pulseHalo: { position: 'absolute', width: 132, height: 132, borderRadius: 66, backgroundColor: colors.primarySoft },
-  pulseRing: { position: 'absolute', width: 96, height: 96, borderRadius: 48, backgroundColor: colors.primaryHalo },
-  pulseCore: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  chips: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
+  chip: {
+    minHeight: 36,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chipOn: { backgroundColor: colors.surfaceMuted, borderColor: colors.surfaceMuted },
+  chipTextOn: { fontWeight: '700' },
+  freeNote: { marginBottom: spacing.sm },
 });

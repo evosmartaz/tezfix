@@ -70,7 +70,7 @@ export class ProviderViewsService {
   /** KycStatus for a handyman profile or company in its current verification state. */
   async kycStatus(
     subject: KycSubjectRef,
-    current: { status: VerificationStatus; rejectReason: string | null },
+    current: { status: VerificationStatus; rejectReason: string | null; blockedReason?: string | null },
     db: Db = this.prisma,
   ): Promise<KycStatus> {
     const latest = await db.verificationSubmission.findFirst({ where: subject, orderBy: { createdAt: 'desc' } });
@@ -81,12 +81,13 @@ export class ProviderViewsService {
       reviewedAt: iso(latest?.reviewedAt ?? null),
       rejectReason: current.status === 'REJECTED' ? (current.rejectReason ?? latest?.rejectReason ?? null) : null,
       attemptsLeft24h: Math.max(0, KYC_MAX_SUBMISSIONS - recent),
+      blockedReason: current.status === 'BLOCKED' ? (current.blockedReason ?? null) : null,
     };
   }
 
   /** KycStatus of a user without a handyman profile. */
   async noneKycStatus(): Promise<KycStatus> {
-    return { status: 'NONE', submittedAt: null, reviewedAt: null, rejectReason: null, attemptsLeft24h: KYC_MAX_SUBMISSIONS };
+    return { status: 'NONE', submittedAt: null, reviewedAt: null, rejectReason: null, attemptsLeft24h: KYC_MAX_SUBMISSIONS, blockedReason: null };
   }
 
   async proProfile(profileId: string, locale: Locale): Promise<ProProfile> {
@@ -125,7 +126,10 @@ export class ProviderViewsService {
       strikes: p.strikes,
       wallet,
       earningsBalance: earnings ? earnings.posted : null,
-      kyc: await this.kycStatus({ handymanId: p.id }, { status: p.status, rejectReason: p.rejectReason ?? null }),
+      kyc: await this.kycStatus(
+        { handymanId: p.id },
+        { status: p.status, rejectReason: p.rejectReason ?? null, blockedReason: p.blockedReason ?? null },
+      ),
     };
   }
 
@@ -180,7 +184,10 @@ export class ProviderViewsService {
       membersCount,
       onlineWorkers,
       myRole,
-      kyc: await this.kycStatus({ companyId: c.id }, { status: c.status, rejectReason: c.rejectReason ?? null }),
+      kyc: await this.kycStatus(
+        { companyId: c.id },
+        { status: c.status, rejectReason: c.rejectReason ?? null, blockedReason: c.blockedReason ?? null },
+      ),
     };
   }
 

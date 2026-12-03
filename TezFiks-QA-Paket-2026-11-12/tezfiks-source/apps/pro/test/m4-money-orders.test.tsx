@@ -129,6 +129,28 @@ describe('balance (board 03 B5)', () => {
     expect(screen.getByText(/^Sifariş #2847 — /)).toBeTruthy();
   });
 
+  it('lists the history newest first by date, whatever order the API returns (board U-B5)', async () => {
+    installPro({
+      routes: [
+        on('GET', '/wallet', () => ok(wallet(3400))),
+        on('GET', '/wallet/transactions', () =>
+          ok({
+            items: [
+              ledgerTx(1, { createdAt: '2026-11-12T07:43:00.000Z' }),
+              ledgerTx(2, { createdAt: '2026-11-11T17:43:00.000Z' }),
+              ledgerTx(3, { kind: 'TOPUP', amount: 10000, requestNumber: null, createdAt: '2026-11-13T17:38:00.000Z' }),
+            ],
+            nextCursor: null,
+          }),
+        ),
+      ],
+    });
+    await renderRouter(APP_DIR, { initialUrl: '/balance' });
+    await waitFor(() => expect(screen.getByTestId('wallet-tx')).toBeTruthy());
+    const rows = screen.getAllByTestId(/^tx-[0-9a-f-]{36}$/).map((r) => r.props.testID as string);
+    expect(rows).toEqual([`tx-${UUID(1003)}`, `tx-${UUID(1001)}`, `tx-${UUID(1002)}`]);
+  });
+
   it('"+ Balansı artır": test checkout with an idempotency key, then polls the payment until it succeeds', async () => {
     let status = 'CREATED';
     let available = 800;
@@ -249,7 +271,7 @@ describe('balance (board 03 B5)', () => {
     await waitFor(() => expect(screen.getByTestId('topup-amount')).toBeTruthy());
     await fireEvent.changeText(screen.getByTestId('topup-amount'), '1500');
     await fireEvent.press(screen.getByTestId('topup-pay'));
-    await waitFor(() => expect(screen.getByText('Maksimum 1000 AZN')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Maksimum 1000 ₼')).toBeTruthy()); // UX-P15: "₼" everywhere
     expect(world.calls.some((c) => c.path === '/wallet/topup')).toBe(false);
   });
 

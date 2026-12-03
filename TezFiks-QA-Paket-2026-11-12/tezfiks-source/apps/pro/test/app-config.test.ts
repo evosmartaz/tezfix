@@ -30,7 +30,7 @@ function plugin(cfg: ExpoConfig, name: string): Record<string, unknown> | true |
 
 describe('pro app.config', () => {
   it('identifies the pro app', () => {
-    const cfg = load({ EXPO_PUBLIC_API_URL: undefined, GOOGLE_MAPS_ANDROID_KEY: undefined });
+    const cfg = load({ EXPO_PUBLIC_API_URL: undefined });
     expect(cfg.name).toBe('TezFiks Usta');
     expect(cfg.scheme).toBe('tezfiksusta');
     expect(cfg.android?.package).toBe('az.tezfiks.usta');
@@ -41,15 +41,13 @@ describe('pro app.config', () => {
     expect(load({ EXPO_PUBLIC_API_URL: 'https://evosmart.az/tezfix/api' }).extra?.apiUrl).toBe('https://evosmart.az/tezfix/api');
   });
 
-  it('uses the Google Maps key when given, otherwise a placeholder and the OSM fallback flag', () => {
-    const noKey = load({ GOOGLE_MAPS_ANDROID_KEY: undefined });
-    expect(noKey.extra?.hasGoogleMapsKey).toBe(false);
-    expect(noKey.android?.config?.googleMaps?.apiKey).toBeTruthy();
-    expect(plugin(noKey, 'react-native-maps')).toEqual({ androidGoogleMapsApiKey: noKey.android?.config?.googleMaps?.apiKey });
-    const withKey = load({ GOOGLE_MAPS_ANDROID_KEY: 'AIza-test' });
-    expect(withKey.extra?.hasGoogleMapsKey).toBe(true);
-    expect(withKey.android?.config?.googleMaps?.apiKey).toBe('AIza-test');
-    expect(plugin(withKey, 'react-native-maps')).toEqual({ androidGoogleMapsApiKey: 'AIza-test' });
+  it('draws the map with MapLibre: no Google Maps SDK, key or placeholder in the build (BUG-003)', () => {
+    // With a placeholder key the Google Maps SDK drew nothing at all (black map), so the build must not depend on it.
+    const cfg = load({ GOOGLE_MAPS_ANDROID_KEY: 'AIza-test' });
+    expect(plugin(cfg, '@maplibre/maplibre-react-native')).toBe(true);
+    expect(plugin(cfg, 'react-native-maps')).toBeUndefined();
+    expect(cfg.android?.config?.googleMaps).toBeUndefined();
+    expect(cfg.extra).not.toHaveProperty('hasGoogleMapsKey');
   });
 
   it('passes a Mapbox public token and style to the app and refuses a secret token', () => {

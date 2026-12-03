@@ -7,17 +7,20 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground hover:bg-primary-strong',
-        secondary: 'bg-ink text-white hover:bg-ink-soft',
+        // App UI.02: black primary, grey secondary ("Bax"), red only for destructive actions.
+        default: 'bg-primary text-primary-foreground hover:bg-accent-strong',
+        secondary: 'bg-ink-soft text-white hover:bg-accent-strong',
+        soft: 'bg-track text-foreground hover:bg-border',
         outline: 'border border-input bg-surface text-foreground hover:bg-muted',
         ghost: 'text-foreground hover:bg-muted',
         destructive: 'bg-danger text-white hover:bg-danger/90',
-        link: 'text-primary underline-offset-4 hover:underline',
+        dangerOutline: 'border-[1.5px] border-danger bg-surface text-danger hover:bg-danger-soft',
+        link: 'text-primary underline underline-offset-4 hover:no-underline',
       },
       size: {
         sm: 'h-8 px-3 text-xs',
         default: 'h-10 px-4',
-        lg: 'h-11 px-6 text-base',
+        lg: 'h-12 px-6 text-[15px] leading-5',
         icon: 'size-9',
       },
     },

@@ -75,7 +75,7 @@ export default async function CompanyOrderPage({
               {a.category.name} · {tc(`timing.${a.timing}`)}
             </span>
             {a.isEmergency ? <span className="font-semibold text-danger">{t('emergency')}</span> : null}
-            {a.isGuaranteeFix ? <span className="font-semibold text-violet-700">{t('guaranteeFix')}</span> : null}
+            {a.isGuaranteeFix ? <span className="rounded-md bg-track px-1.5 py-0.5 text-xs font-semibold text-foreground">{t('guaranteeFix')}</span> : null}
           </span>
         }
         actions={

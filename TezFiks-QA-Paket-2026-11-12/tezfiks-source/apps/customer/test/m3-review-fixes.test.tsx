@@ -1,5 +1,5 @@
 /* Regression tests for the M3 review findings (room sharing, focus, polling budgets, guarantee clock, receipts, ...). */
-import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import path from 'node:path';
 import { router } from 'expo-router';
 import { clockStore } from '@tezfiks/mobile';
@@ -285,6 +285,8 @@ describe('orders header', () => {
     await renderRouter(APP_DIR, { initialUrl: '/orders' });
     await waitFor(() => expect(screen.getByTestId('orders-business')).toBeTruthy());
     expect(screen.getByLabelText('Biznes sifarişləri')).toBeTruthy();
+    // UX-C19: the button also shows its label (not an icon alone).
+    expect(within(screen.getByTestId('orders-business')).getByText('Biznes sifarişləri')).toBeTruthy();
   });
 });
 

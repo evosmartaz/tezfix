@@ -24,7 +24,8 @@ describe('customer screens in Russian and English, realtime refresh', () => {
     signedInCustomer();
     secureStore().set('tf.language', 'en');
     await renderRouter(APP_DIR, { initialUrl: `/request/new?categoryId=${IDS.plumbing}` });
-    await waitFor(() => expect(screen.getByText('New order')).toBeTruthy());
+    // Copy change (board 02 B3): the header names the service ("Sifariş — Santexnik"); the fake API sends the az name.
+    await waitFor(() => expect(screen.getByText('Order — Santexnik')).toBeTruthy());
     expect(screen.getByText('Call a handyman')).toBeTruthy();
     expect(screen.getByTestId('request-slots-value').props.children).toBe('1 handyman');
     await fireEvent.press(screen.getByTestId('request-slots-inc'));

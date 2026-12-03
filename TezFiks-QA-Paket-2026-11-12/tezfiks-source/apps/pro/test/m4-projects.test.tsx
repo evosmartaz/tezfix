@@ -65,7 +65,7 @@ describe('projects (B2B, provider side)', () => {
     const post = world.calls.find((c) => c.method === 'POST' && c.path === `/provider/projects/${PID}/quotes`)!;
     expect(post.body).toEqual({ totalAmount: 450000, workers: 4, days: 2 });
     expect(header(post, 'Idempotency-Key')).toBeTruthy();
-    expect(screen.getByTestId('my-quote-fee').props.children).toMatch(/^Platforma haqqı: 80\s₼ \(bloklanıb\)$/);
+    expect(screen.getByTestId('my-quote-fee').props.children).toMatch(/^Platforma haqqı: 80\s₼ \(rezerv edilib\)$/); // UX-P04 "rezerv"
     expect(screen.getByTestId('quote-withdraw')).toBeTruthy();
   });
 
