@@ -1,8 +1,9 @@
 'use client';
 
-import { useId, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, CalendarDays, ChevronDown, ChevronUp, ClipboardList, ListFilter, Search } from 'lucide-react';
 import type { ProAssignment } from '@tezfiks/shared';
 import { DateTime } from '@/components/date-time';
@@ -10,7 +11,9 @@ import { Money } from '@/components/money';
 import { EmptyState } from '@/components/states';
 import { StatusBadge } from '@/components/status-badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import type { ActionResult } from '@/lib/errors';
 import { cn } from '@/lib/utils';
+import { listAssignmentsAction } from '../actions';
 import { customerShortName, personName, requestNo } from '../mappers';
 import {
   DEFAULT_ORDER_SORT,
@@ -19,12 +22,31 @@ import {
   bakuDayStart,
   filterOrders,
   nextOrderSort,
+  ordersQuery,
   sortOrders,
   type OrderPeriod,
   type OrderSort,
   type OrderSortKey,
   type OrderStatusFilter,
 } from '../recent-orders';
+
+/** Typing waits this long before the server search runs (the loaded rows filter instantly meanwhile). */
+export const SEARCH_DEBOUNCE_MS = 300;
+
+function useDebounced<T>(value: T, ms: number): T {
+  const [v, setV] = useState(value);
+  useEffect(() => {
+    const id = setTimeout(() => setV(value), ms);
+    return () => clearTimeout(id);
+  }, [value, ms]);
+  return v;
+}
+
+async function unwrap<T>(p: Promise<ActionResult<T>>): Promise<T> {
+  const r = await p;
+  if (r?.ok) return r.data;
+  throw Object.assign(new Error(r?.message ?? 'failed'), { code: r?.code });
+}
 
 /** Header cell with a sort chevron (W1: Sifariş ⌄, Haqq ⌄, Vaxt ⌄). */
 export function SortHeader({
@@ -95,7 +117,9 @@ function FilterSelect<V extends string>({
 
 /**
  * "Son sifarişlər" (App UI.02 W1, UX-W13): search by order, customer or handyman; period and status filters; sortable
- * order number, fee and time. Works on the newest jobs the dashboard loaded; "Hamısına bax" opens the full list.
+ * order number, fee and time. The default view (today, newest first) is the jobs the dashboard loaded; any other filter
+ * or sort asks the API (api.company.assignments with q / status / from / sort), so it covers every job of the company.
+ * The loaded jobs filter instantly while the server answers, and stay as the fallback if it fails.
  */
 export function RecentOrdersTable({
   companyId,
@@ -116,10 +140,31 @@ export function RecentOrdersTable({
   const [period, setPeriod] = useState<OrderPeriod>('today');
   const [status, setStatus] = useState<OrderStatusFilter>('all');
   const [sort, setSort] = useState<OrderSort>(DEFAULT_ORDER_SORT);
-  const rows = useMemo(
+  const local = useMemo(
     () => sortOrders(filterOrders(items, { query, period, status, nowMs }), sort),
     [items, query, period, status, nowMs, sort],
   );
+  const debounced = useDebounced(query, SEARCH_DEBOUNCE_MS);
+  const remoteQuery = useMemo(
+    () => ordersQuery({ query: debounced, period, status, nowMs }, sort),
+    [debounced, period, status, nowMs, sort],
+  );
+  const isDefault =
+    !remoteQuery.q &&
+    period === 'today' &&
+    status === 'all' &&
+    sort.key === DEFAULT_ORDER_SORT.key &&
+    sort.dir === DEFAULT_ORDER_SORT.dir;
+  const remote = useQuery({
+    queryKey: ['company', companyId, 'recentOrders', remoteQuery],
+    queryFn: async () => (await unwrap(listAssignmentsAction(companyId, remoteQuery))).items,
+    enabled: !unavailable && !isDefault,
+    staleTime: 15_000,
+  });
+  // Server rows once they answer the current filters; the loaded rows while typing, loading or after a failure.
+  const fromServer = !isDefault && query === debounced && remote.data !== undefined;
+  const rows = fromServer ? remote.data! : local;
+  const searching = !isDefault && !unavailable && (query !== debounced || remote.isFetching);
   const today = bakuDayStart(nowMs);
   const base = `/company/${companyId}`;
   const sortBy = (key: OrderSortKey) => setSort((s) => nextOrderSort(s, key));
@@ -159,7 +204,12 @@ export function RecentOrdersTable({
         </div>
       </div>
 
-      <section className="rounded-2xl border border-border bg-surface shadow-xs" aria-labelledby={`${searchId}-title`}>
+      <section
+        className="rounded-2xl border border-border bg-surface shadow-xs"
+        aria-labelledby={`${searchId}-title`}
+        aria-busy={searching}
+        data-source={fromServer ? 'server' : 'loaded'}
+      >
         <div className="flex items-center justify-between gap-3 px-5 pt-5 pb-2">
           <h2 id={`${searchId}-title`} className="text-base leading-[22px] font-semibold">
             {t('title')}
@@ -169,10 +219,15 @@ export function RecentOrdersTable({
             <ArrowRight className="size-4" aria-hidden />
           </Link>
         </div>
+        {!isDefault && remote.isError && !fromServer ? (
+          <p role="status" className="px-5 pb-2 text-xs text-muted-foreground">
+            {t('serverError')}
+          </p>
+        ) : null}
         {unavailable ? (
           <p className="px-6 py-12 text-center text-sm text-muted-foreground">{t('unavailable')}</p>
         ) : rows.length === 0 ? (
-          <EmptyState icon={<ClipboardList />} title={items.length === 0 ? t('emptyAll') : t('empty')} />
+          <EmptyState icon={<ClipboardList />} title={items.length === 0 && isDefault ? t('emptyAll') : t('empty')} />
         ) : (
           <div className="px-2 pb-2">
             <Table data-testid="recent-orders">

@@ -28,6 +28,12 @@ describe('health and public config', () => {
     expect((await t.client().call(api.health.config)).requestFee).toBe(1200);
   });
 
+  it('has no support hours without SUPPORT_HOURS and exposes the B2B quote window', async () => {
+    const cfg = await t.client().call(api.health.config);
+    expect(cfg.supportHours).toBeNull();
+    expect(cfg.quoteWindowHours).toBe((await t.settings.get()).quoteWindowHours);
+  });
+
   it('exposes penaltyCompensation (the provider share of the decline-on-arrival penalty) and follows admin changes', async () => {
     // t.client() validates the response against the contract.
     const cfg = await t.client().call(api.health.config);

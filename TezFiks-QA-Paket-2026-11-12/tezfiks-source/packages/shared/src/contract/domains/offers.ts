@@ -15,6 +15,10 @@ export const OfferCandidateWorkerSchema = z.object({
   busy: z.boolean(),
   online: z.boolean(),
   hasTrade: z.boolean(),
+  /** Last presence ping or app activity (board 04 P1 "son görünmə 2 saat əvvəl" on an offline worker). */
+  lastSeenAt: IsoDateTime.nullable().optional(),
+  /** The trade shown on the row ("Elektrik · ★ 4.7"): the offer's service when the worker has it, else their first trade. */
+  tradeName: z.string().nullable().optional(),
 });
 export type OfferCandidateWorker = z.infer<typeof OfferCandidateWorkerSchema>;
 

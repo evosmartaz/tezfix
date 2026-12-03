@@ -21,6 +21,16 @@ export const PROJECT_LIMITS = { title: 120, scopeMin: 2, scope: 300, description
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+/**
+ * The quote window of the public config ("24 saat ərzində", board 02 D) as whole hours, or as minutes when it is not a
+ * whole number of hours (the demo's 0.1 h is "6 dəqiqə"); null without a usable value (the form keeps the plain note).
+ */
+export function quoteWindow(hours: number | null | undefined): { unit: 'hours' | 'minutes'; count: number } | null {
+  if (typeof hours !== 'number' || !Number.isFinite(hours) || hours <= 0) return null;
+  const minutes = Math.max(1, Math.round(hours * 60));
+  return minutes % 60 === 0 ? { unit: 'hours', count: minutes / 60 } : { unit: 'minutes', count: minutes };
+}
+
 /** Inclusive number of calendar days between two "YYYY-MM-DD" dates (15–19 → 5); 0 when invalid or reversed. */
 export function workDays(from: string | null, to: string | null): number {
   if (!from || !to || !DAY_RE.test(from) || !DAY_RE.test(to)) return 0;

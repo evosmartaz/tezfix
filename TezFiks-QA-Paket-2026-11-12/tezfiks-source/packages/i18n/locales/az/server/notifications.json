@@ -61,8 +61,8 @@
     "body": "{{name}} sizə mesaj göndərdi."
   },
   "WORKER_ASSIGNED": {
-    "title": "Sizə iş təyin edildi",
-    "body": "Sifariş №{{number}}: {{category}}. Detallara baxın."
+    "title": "Sizə yeni iş təyin olundu",
+    "body": "{{company}} sizi #{{number}} sifarişinə yönləndirdi. Məkanı görmək üçün toxunun."
   },
   "KYC_APPROVED": {
     "title": "Profiliniz təsdiqləndi",

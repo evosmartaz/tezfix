@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useRef, useState, type FormEvent } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { AlertTriangle, ChevronDown, CreditCard, ExternalLink, Receipt, Wallet } from 'lucide-react';
 import type { LedgerTxView, PayoutMethodType, PayoutMethodView } from '@tezfiks/shared';
@@ -235,7 +235,16 @@ function TransactionRow({ tx }: { tx: LedgerTxView }) {
  * Əməliyyat tarixçəsi (App UI.02 W5, UX-W02/W11): newest first; each row is date chip · title · "Qalıq" · amount, and
  * opens to the full date, the translated operation and the note. Older pages load with "Daha çox göstər".
  */
-export function TransactionsList({ companyId, initialPage }: { companyId: string; initialPage: CursorPage<LedgerTxView> }) {
+export function TransactionsList({
+  companyId,
+  initialPage,
+  month,
+}: {
+  companyId: string;
+  initialPage: CursorPage<LedgerTxView>;
+  /** "2026-11": the page shows that Baku month only (W5 month filter); older pages keep the filter. */
+  month?: string;
+}) {
   const t = useTranslations('panel.company.balance.transactions');
   const [items, setItems] = useState<LedgerTxView[]>(initialPage.items);
   const [cursor, setCursor] = useState<string | null>(initialPage.nextCursor);
@@ -253,7 +262,7 @@ export function TransactionsList({ companyId, initialPage }: { companyId: string
     if (!cursor) return;
     setBusy(true);
     try {
-      const r = await listTransactionsAction(companyId, { limit: 20, cursor });
+      const r = await listTransactionsAction(companyId, { limit: 20, cursor, ...(month ? { month } : {}) });
       if (r.ok) {
         setItems((prev) => {
           const seen = new Set(prev.map((x) => x.id));
@@ -268,7 +277,7 @@ export function TransactionsList({ companyId, initialPage }: { companyId: string
     }
   }
 
-  if (items.length === 0) return <EmptyState icon={<Receipt />} title={t('empty')} />;
+  if (items.length === 0) return <EmptyState icon={<Receipt />} title={month ? t('emptyMonth') : t('empty')} />;
   return (
     <div className="flex flex-col">
       <ul data-testid="transactions">
@@ -284,6 +293,33 @@ export function TransactionsList({ companyId, initialPage }: { companyId: string
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** "Bütün aylar ⌄" next to the history title (W5): picks `?month=` so the server loads that month. */
+export function LedgerMonthFilter({ month, options }: { month?: string; options: ReadonlyArray<{ value: string; label: string }> }) {
+  const t = useTranslations('panel.company.balance.transactions');
+  const router = useRouter();
+  const pathname = usePathname();
+  const known = !month || options.some((o) => o.value === month);
+  return (
+    <label className="flex items-center gap-2 text-sm">
+      <span className="sr-only">{t('monthLabel')}</span>
+      <Select
+        value={month ?? ''}
+        onChange={(e) => router.replace(e.target.value ? `${pathname}?month=${e.target.value}` : pathname, { scroll: false })}
+        className="h-9 w-auto min-w-40"
+        data-testid="ledger-month"
+      >
+        <option value="">{t('allMonths')}</option>
+        {!known && month ? <option value={month}>{month}</option> : null}
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </Select>
+    </label>
   );
 }
 

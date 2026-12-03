@@ -196,7 +196,8 @@
       "pendingPrompt": "Sualınız var? Dəstəyə yazın",
       "blockedPrompt": "Səhv olduğunu düşünürsünüzsə, bizə yazın",
       "write": "Dəstəyə yaz",
-      "call": "Zəng et"
+      "call": "Zəng et",
+      "hours": "Dəstək {{from}}–{{to}}"
     },
     "draftTitle": "Şəxsiyyətinizi təsdiqləyin",
     "draftTitleCompany": "Şirkəti yoxlamaya göndərin",
@@ -707,6 +708,15 @@
       "reassigned": "Usta dəyişdirildi",
       "noReassign": "Təyin ediləcək boş usta yoxdur",
       "workerPhone": "Ustaya zəng et"
+    },
+    "lastSeen": {
+      "justNow": "son görünmə: indicə",
+      "minutes_one": "son görünmə {{count}} dəq əvvəl",
+      "minutes_other": "son görünmə {{count}} dəq əvvəl",
+      "hours_one": "son görünmə {{count}} saat əvvəl",
+      "hours_other": "son görünmə {{count}} saat əvvəl",
+      "days_one": "son görünmə {{count}} gün əvvəl",
+      "days_other": "son görünmə {{count}} gün əvvəl"
     }
   }
 }

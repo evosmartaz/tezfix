@@ -49,6 +49,13 @@ export const healthEndpoints = {
       lowBalanceThreshold: z.int(),
       currency: z.string(),
       supportPhone: z.string().nullable(),
+      /**
+       * Support desk hours in Baku time ("Dəstək 09:00–21:00" under the support buttons, UX-P10), from SUPPORT_HOURS.
+       * Null when not configured: the apps then show no hours line.
+       */
+      supportHours: z.object({ from: z.string(), to: z.string() }).nullable().optional(),
+      /** How long a B2B project collects quotes (settings.quoteWindowHours; board D "24 saat ərzində təkliflər gələcək"). */
+      quoteWindowHours: z.number().optional(),
       aiEnabled: z.boolean(),
       /** False when card payments, top-ups and tips are unavailable (PAYMENTS_UNAVAILABLE): apps offer cash only. */
       cardPayments: z.boolean().optional(),

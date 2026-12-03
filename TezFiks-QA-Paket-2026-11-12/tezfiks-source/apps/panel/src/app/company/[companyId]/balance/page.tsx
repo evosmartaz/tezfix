@@ -9,9 +9,15 @@ import { EmptyState } from '@/components/states';
 import { StatusBadge } from '@/components/status-badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Section } from '@/features/admin/components/ui';
-import { PayoutMethodFormView, TopupForm, TransactionsList } from '@/features/company/components/balance-forms';
+import {
+  LedgerMonthFilter,
+  PayoutMethodFormView,
+  TopupForm,
+  TransactionsList,
+} from '@/features/company/components/balance-forms';
 import { CompanyLiveRefresh } from '@/features/company/components/live-refresh';
 import { CompanyLoadError } from '@/features/company/components/load-error';
+import { ledgerMonthParam, ledgerMonths } from '@/features/company/mappers';
 import { Note } from '@/features/company/components/ui';
 import { optional, section } from '@/features/company/server';
 import { moneyText } from '@/lib/format';
@@ -31,12 +37,13 @@ export default async function CompanyBalancePage({
 }) {
   const { companyId } = await params;
   const sp = await searchParams;
+  const month = ledgerMonthParam(sp.month);
   const ctx = await requireManager(companyId);
   const { locale } = ctx;
   const p = { params: { companyId } };
   const [wallet, transactions, earnings, payout] = await Promise.all([
     section(ctx.api.call(api.company.wallet, p), locale),
-    section(ctx.api.call(api.company.walletTransactions, { ...p, query: { limit: 20 } }), locale),
+    section(ctx.api.call(api.company.walletTransactions, { ...p, query: { limit: 20, ...(month ? { month } : {}) } }), locale),
     section(ctx.api.call(api.company.earnings, p), locale),
     optional(ctx.api.call(api.company.getPayoutMethod, p)),
   ]);
@@ -90,9 +97,14 @@ export default async function CompanyBalancePage({
           </div>
         </section>
 
-        <Section title={t('transactions.title')} bodyClassName="p-0" className="xl:col-span-3">
+        <Section
+          title={t('transactions.title')}
+          actions={<LedgerMonthFilter month={month} options={ledgerMonths(Date.now(), locale)} />}
+          bodyClassName="p-0"
+          className="xl:col-span-3"
+        >
           {transactions.ok ? (
-            <TransactionsList companyId={companyId} initialPage={transactions.data} />
+            <TransactionsList key={month ?? 'all'} companyId={companyId} initialPage={transactions.data} month={month} />
           ) : (
             <CompanyLoadError error={transactions} className="border-0" />
           )}

@@ -520,7 +520,11 @@
       "descriptionTooShort": "Describe the work briefly (at least 3 characters)",
       "descriptionTooLong": "The description is too long",
       "tooManyPhotos": "Too many photos"
-    }
+    },
+    "footnoteHours_one": "Quotes will arrive within {{count}} hour — you compare and accept.",
+    "footnoteHours_other": "Quotes will arrive within {{count}} hours — you compare and accept.",
+    "footnoteMinutes_one": "Quotes will arrive within {{count}} minute — you compare and accept.",
+    "footnoteMinutes_other": "Quotes will arrive within {{count}} minutes — you compare and accept."
   },
   "invoice": {
     "title": "Invoice {{number}}",

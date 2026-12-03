@@ -61,8 +61,8 @@
     "body": "{{name}} sent you a message."
   },
   "WORKER_ASSIGNED": {
-    "title": "A job was assigned to you",
-    "body": "Job #{{number}}: {{category}}. See the details."
+    "title": "You have a new job",
+    "body": "{{company}} sent you to job #{{number}}. Tap to see the location."
   },
   "KYC_APPROVED": {
     "title": "Your profile is approved",

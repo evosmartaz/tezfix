@@ -47,6 +47,23 @@ export function startOfBakuDay(input: string | Date | number, offsetMinutes = BA
   return new Date(localMidnight - offsetMinutes * 60_000);
 }
 
+/** Baku-local calendar month key "2026-11" of `input`. */
+export function bakuMonthKey(input: string | Date | number, offsetMinutes = BAKU_OFFSET_MINUTES): string {
+  const d = shifted(input, offsetMinutes);
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}`;
+}
+
+/** UTC instants [start, end) of a Baku calendar month given as "2026-11". */
+export function bakuMonthRange(month: string, offsetMinutes = BAKU_OFFSET_MINUTES): { start: Date; end: Date } {
+  const m = /^(\d{4})-(\d{2})$/.exec(month);
+  if (!m) throw new RangeError(`bad month key: ${month}`);
+  const year = Number(m[1]);
+  const index = Number(m[2]) - 1;
+  if (index < 0 || index > 11) throw new RangeError(`bad month key: ${month}`);
+  const offsetMs = offsetMinutes * 60_000;
+  return { start: new Date(Date.UTC(year, index, 1) - offsetMs), end: new Date(Date.UTC(year, index + 1, 1) - offsetMs) };
+}
+
 /** Whole minutes, rounded up, for ETA display ("12 dəq"). Null stays null. */
 export function etaMinutes(etaSec: number | null | undefined): number | null {
   if (etaSec == null) return null;

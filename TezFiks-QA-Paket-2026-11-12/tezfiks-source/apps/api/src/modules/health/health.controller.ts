@@ -10,6 +10,13 @@ import { PaymentsService } from '../payments/payments.service';
 
 const VERSION = process.env.APP_VERSION ?? '0.1.0';
 
+/** "09:00-21:00" (validated by loadEnv) -> { from: '09:00', to: '21:00' }; unset -> null. */
+function supportHours(raw: string | undefined): { from: string; to: string } | null {
+  if (!raw) return null;
+  const [from, to] = raw.split('-');
+  return from && to ? { from, to } : null;
+}
+
 @Controller()
 export class HealthController {
   constructor(
@@ -50,6 +57,8 @@ export class HealthController {
       lowBalanceThreshold: s.lowBalanceThreshold,
       currency: 'AZN',
       supportPhone: this.env.SUPPORT_PHONE ?? null,
+      supportHours: supportHours(this.env.SUPPORT_HOURS),
+      quoteWindowHours: s.quoteWindowHours,
       aiEnabled: !!this.env.ANTHROPIC_API_KEY,
       cardPayments: this.payments.cardPaymentsEnabled,
       mapsEnabled: !!this.env.GOOGLE_MAPS_SERVER_KEY,

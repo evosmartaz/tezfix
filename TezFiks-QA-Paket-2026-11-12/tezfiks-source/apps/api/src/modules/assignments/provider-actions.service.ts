@@ -57,6 +57,51 @@ export interface ListQuery {
   limit?: number;
 }
 
+/** Company list filters (W1 "Son sifarişlər", UX-W13). */
+export interface CompanyListQuery extends ListQuery {
+  q?: string;
+  status?: 'active' | 'completed' | 'cancelled';
+  from?: string;
+  to?: string;
+  sort?: 'time' | 'number' | 'fee';
+  order?: 'asc' | 'desc';
+}
+
+/** Offset cursors of sorted lists: plain digits, so they never look like a keyset (uuid) cursor. */
+const OFFSET_CURSOR = /^\d{1,6}$/;
+const NOT_COMPLETED = TERMINAL_STATUSES.filter((s) => s !== 'COMPLETED');
+
+/** Prisma filter for one search word: the order number, or the customer's / worker's name, or the service. */
+function searchWord(word: string): Prisma.AssignmentWhereInput {
+  const text = { contains: word, mode: 'insensitive' as const };
+  const or: Prisma.AssignmentWhereInput[] = [
+    { request: { customerAccount: { owner: { OR: [{ firstName: text }, { lastName: text }] } } } },
+    { handyman: { user: { OR: [{ firstName: text }, { lastName: text }] } } },
+    { request: { category: { OR: [{ nameAz: text }, { nameRu: text }, { nameEn: text }] } } },
+  ];
+  const digits = word.replace(/^#/, '');
+  if (/^\d{1,9}$/.test(digits)) or.unshift({ request: { number: Number(digits) } });
+  return { OR: or };
+}
+
+/** The where clause of the company filters (search words AND status group AND acceptedAt window). */
+function companyFilters(q: CompanyListQuery): Prisma.AssignmentWhereInput[] {
+  const and: Prisma.AssignmentWhereInput[] = [];
+  const words = (q.q ?? '').split(/\s+/).filter(Boolean).slice(0, 5);
+  for (const w of words) and.push(searchWord(w));
+  if (q.status === 'active') and.push({ status: { in: [...ACTIVE_STATUSES] } });
+  else if (q.status === 'completed') and.push({ status: 'COMPLETED' });
+  else if (q.status === 'cancelled') and.push({ status: { in: NOT_COMPLETED } });
+  if (q.from || q.to) and.push({ acceptedAt: { ...(q.from ? { gte: new Date(q.from) } : {}), ...(q.to ? { lt: new Date(q.to) } : {}) } });
+  return and;
+}
+
+function sortOrder(sort: NonNullable<CompanyListQuery['sort']>, dir: 'asc' | 'desc'): Prisma.AssignmentOrderByWithRelationInput[] {
+  if (sort === 'number') return [{ request: { number: dir } }, { id: dir }];
+  if (sort === 'fee') return [{ feeAmount: dir }, { acceptedAt: 'desc' }, { id: 'desc' }];
+  return [{ acceptedAt: dir }, { id: dir }];
+}
+
 /** Provider-side lists and actions (solo handyman, company worker, company manager; spec 6.3). */
 @Injectable()
 export class ProviderActionsService {
@@ -82,20 +127,35 @@ export class ProviderActionsService {
 
   // ------------------------------------------------------------------ lists
 
+  /**
+   * One page, newest first with a keyset (id) cursor. With `sort` (company lists) the order is by that key and the cursor
+   * is a page offset, so a sorted list can be paged too.
+   */
   private async page(
     where: Prisma.AssignmentWhereInput,
-    q: ListQuery,
+    q: CompanyListQuery,
     viewerUserId: string,
     locale: Locale,
     mode?: ProViewerMode,
   ): Promise<{ items: ProAssignment[]; nextCursor: string | null }> {
-    if (q.cursor !== undefined && !isUuid(q.cursor)) throw new ApiException('VALIDATION_FAILED', { in: 'query', field: 'cursor' });
+    const sort = q.sort;
+    if (q.cursor !== undefined && !(sort ? OFFSET_CURSOR.test(q.cursor) : isUuid(q.cursor))) {
+      throw new ApiException('VALIDATION_FAILED', { in: 'query', field: 'cursor' });
+    }
     const limit = Math.min(Math.max(q.limit ?? 20, 1), 100);
+    const offset = sort && q.cursor ? Number(q.cursor) : 0;
     const statusFilter =
       q.scope === 'active' ? { status: { in: [...ACTIVE_STATUSES] } } : q.scope === 'history' ? { status: { in: [...TERMINAL_STATUSES] } } : {};
+    const filters = companyFilters(q);
     const rows = await this.prisma.assignment.findMany({
-      where: { ...where, ...statusFilter, ...(q.cursor ? { id: { lt: q.cursor } } : {}) },
-      orderBy: { id: 'desc' },
+      where: {
+        ...where,
+        ...statusFilter,
+        ...(filters.length ? { AND: filters } : {}),
+        ...(!sort && q.cursor ? { id: { lt: q.cursor } } : {}),
+      },
+      orderBy: sort ? sortOrder(sort, q.order ?? 'desc') : { id: 'desc' },
+      ...(offset ? { skip: offset } : {}),
       take: limit + 1,
     });
     const hasMore = rows.length > limit;
@@ -105,7 +165,7 @@ export class ProviderActionsService {
     const items = (await this.views.toProAssignments(slice, viewerUserId, locale, mode)).map((x) => ({ ...x, customerPhone: null }));
     return {
       items,
-      nextCursor: hasMore ? slice[slice.length - 1]!.id : null,
+      nextCursor: hasMore ? (sort ? String(offset + limit) : slice[slice.length - 1]!.id) : null,
     };
   }
 
@@ -116,10 +176,10 @@ export class ProviderActionsService {
       if (q.cursor !== undefined && !isUuid(q.cursor)) throw new ApiException('VALIDATION_FAILED', { in: 'query', field: 'cursor' });
       return { items: [], nextCursor: null };
     }
-    return this.page({ handymanId: profile.id }, q, userId, locale);
+    return this.page({ handymanId: profile.id }, { scope: q.scope, cursor: q.cursor, limit: q.limit }, userId, locale);
   }
 
-  async listCompany(userId: string, companyId: string, q: ListQuery, locale: Locale) {
+  async listCompany(userId: string, companyId: string, q: CompanyListQuery, locale: Locale) {
     await this.access.requireManager(userId, companyId);
     return this.page({ companyId }, q, userId, locale, 'MANAGER');
   }
@@ -484,7 +544,11 @@ export class ProviderActionsService {
       const p = await this.access.parties(a);
       const r = await this.prisma.serviceRequest.findUniqueOrThrow({ where: { id: a.requestId }, select: { categoryId: true } });
       const category = await this.categories.get(r.categoryId);
-      await this.notifier.send([p.providerUserId], 'WORKER_ASSIGNED', (l) => ({ number: p.requestNumber, category: this.categories.name(category, l) }), {
+      const company = a.companyId
+        ? ((await this.prisma.company.findUnique({ where: { id: a.companyId }, select: { name: true } }))?.name ?? '')
+        : '';
+      const vars = (l: Locale) => ({ number: p.requestNumber, category: this.categories.name(category, l), company });
+      await this.notifier.send([p.providerUserId], 'WORKER_ASSIGNED', vars, {
         app: 'PRO',
         data: { assignmentId: a.id },
       });

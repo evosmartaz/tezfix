@@ -445,10 +445,14 @@ export class OffersService {
           },
         );
         if (a.providerType === 'COMPANY' && h) {
+          // Board 04 P2: "FixPro MMC sizi #2851 sifarişinə yönləndirdi. Məkanı görmək üçün toxunun."
+          const company = a.companyId
+            ? ((await this.prisma.company.findUnique({ where: { id: a.companyId }, select: { name: true } }))?.name ?? '')
+            : '';
           await this.notifier.send(
             [h.userId],
             'WORKER_ASSIGNED',
-            (l) => ({ number: r.number, category: this.categories.name(category, l) }),
+            (l) => ({ number: r.number, category: this.categories.name(category, l), company }),
             {
               app: 'PRO',
               data: { assignmentId: a.id },

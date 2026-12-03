@@ -1064,7 +1064,8 @@
       "free": "Свободен",
       "busy": "На заказе",
       "offline": "Офлайн",
-      "noTrade": "Нет специальности"
+      "noTrade": "Нет специальности",
+      "blocked": "Заблокирован"
     },
     "dashboard": {
       "title": "Дашборд",
@@ -1126,8 +1127,17 @@
         },
         "empty": "Нет заказов по выбранным фильтрам",
         "emptyAll": "Заказов пока нет",
-        "unavailable": "Не удалось загрузить заказы."
-      }
+        "unavailable": "Не удалось загрузить заказы.",
+        "serverError": "Поиск на сервере не удался — показаны только загруженные заказы."
+      },
+      "jobsTrend": "{{delta}} по сравнению со вчера",
+      "feesTodayCount_one": "{{count}} заказ × {{fee}}",
+      "feesTodayCount_few": "{{count}} заказа × {{fee}}",
+      "feesTodayCount_many": "{{count}} заказов × {{fee}}",
+      "feesTodayCount_other": "{{count}} заказа × {{fee}}",
+      "cancelRate": "Доля отмен",
+      "cancelRateDelta": "{{delta}} к прошлой неделе",
+      "cancelRateHint": "Заказы, принятые за последние 7 дней"
     },
     "dispatch": {
       "title": "Диспетчерская",
@@ -1336,7 +1346,8 @@
         "removed": "Мастер исключён из команды",
         "promoteTitle": "Сделать {{name}} менеджером?",
         "promoteDescription": "Менеджер получает доступ к балансу компании, платежам и приёму заказов. Изменение действует сразу.",
-        "promoteConfirm": "Да, сделать менеджером"
+        "promoteConfirm": "Да, сделать менеджером",
+        "blockedReason": "Причина: {{value}}"
       },
       "invites": {
         "title": "Ссылки-приглашения",
@@ -1422,7 +1433,10 @@
           "ref": "Заказ",
           "amount": "Сумма",
           "balanceAfter": "Баланс"
-        }
+        },
+        "monthLabel": "Месяц",
+        "allMonths": "Все месяцы",
+        "emptyMonth": "За этот месяц операций нет"
       },
       "earnings": {
         "title": "Доход по картам",

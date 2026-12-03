@@ -14,6 +14,7 @@ import {
   isActiveProject,
   latestProgress,
   quotePerWorkerDay,
+  quoteWindow,
   sortQuotes,
   validateProjectForm,
   workDays,
@@ -42,6 +43,15 @@ function form(over: Partial<ProjectFormValues> = {}): ProjectFormValues {
 describe('B2B project form', () => {
   const brigade = findCategory(categories(), IDS.brigade);
   const plumbing = findCategory(categories(), IDS.plumbing);
+
+  it('quote window from the public config: whole hours, else minutes (demo 0.1 h = 6 min); nothing without a value', () => {
+    expect(quoteWindow(24)).toEqual({ unit: 'hours', count: 24 });
+    expect(quoteWindow(1)).toEqual({ unit: 'hours', count: 1 });
+    expect(quoteWindow(0.1)).toEqual({ unit: 'minutes', count: 6 });
+    expect(quoteWindow(1.5)).toEqual({ unit: 'minutes', count: 90 });
+    expect(quoteWindow(0.001)).toEqual({ unit: 'minutes', count: 1 });
+    for (const none of [undefined, null, 0, -2, Number.NaN]) expect(quoteWindow(none)).toBeNull();
+  });
 
   it('work days are an inclusive calendar span', () => {
     expect(workDays('2099-10-15', '2099-10-19')).toBe(5);

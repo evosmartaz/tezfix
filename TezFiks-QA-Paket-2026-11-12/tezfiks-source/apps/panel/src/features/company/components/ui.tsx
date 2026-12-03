@@ -43,13 +43,14 @@ export function Avatar({
   );
 }
 
-export type WorkerPillState = 'free' | 'busy' | 'offline' | 'noTrade';
+export type WorkerPillState = 'free' | 'busy' | 'offline' | 'noTrade' | 'blocked';
 
 const PILL: Record<WorkerPillState, string> = {
   free: 'bg-track text-foreground',
   busy: 'bg-primary text-primary-foreground',
   offline: 'bg-primary-soft text-muted-foreground',
   noTrade: 'bg-danger-soft text-danger',
+  blocked: 'bg-danger-soft text-danger',
 };
 
 const DOT: Record<WorkerPillState, string> = {
@@ -57,6 +58,7 @@ const DOT: Record<WorkerPillState, string> = {
   busy: 'bg-primary-foreground',
   offline: 'bg-muted-foreground/50',
   noTrade: 'bg-danger',
+  blocked: 'bg-danger',
 };
 
 /** "Boşdur" / "Sifarişdədir" / "Oflayn" pill with a status dot (App UI.02 W4, UX-W18). */
