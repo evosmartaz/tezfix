@@ -7,6 +7,7 @@ import { createMobileRuntime, RuntimeProvider } from '../src/runtime';
 import { createMemoryStorage } from '../src/storage';
 import { otpFlowStore } from '../src/auth/flow';
 import { Screen } from '../src/ui/Screen';
+import { BottomSheet } from '../src/ui/BottomSheet';
 import { EmailScreen } from '../src/screens/auth/EmailScreen';
 
 // The real KeyboardAvoidingView does not pass `behavior` to its host view; this stand-in exposes the props it was given.
@@ -45,6 +46,19 @@ describe('keyboard avoidance on Android (edge-to-edge)', () => {
       </SafeAreaProvider>,
     );
     expect(screen.getByTestId('keyboard-avoiding-view').props.behavior).toBe('padding');
+  });
+
+  it('a bottom sheet (phone, address, top-up amount) pads its fields above the keyboard', async () => {
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <BottomSheet visible title="Telefon nömrəsi" testID="phone-edit-sheet">
+          <Text>field</Text>
+        </BottomSheet>
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByTestId('keyboard-avoiding-view').props.behavior).toBe('padding');
+    expect(screen.getByTestId('phone-edit-sheet')).toBeTruthy();
+    expect(screen.getByText('field')).toBeTruthy();
   });
 
   it('the login hero can shrink so the title, the email field and "Davam et" fit above the keyboard', async () => {

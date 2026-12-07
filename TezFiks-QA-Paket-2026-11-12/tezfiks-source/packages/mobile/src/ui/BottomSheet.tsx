@@ -1,5 +1,5 @@
 import React, { type ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radii, shadows, spacing } from '../theme/tokens';
 import { AppText } from './Text';
@@ -23,25 +23,30 @@ export function BottomSheet({ visible, onClose, title, children, dismissable = t
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={dismissable ? onClose : undefined} statusBarTranslucent>
-      <View style={styles.backdrop} testID={testID}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={dismissable ? onClose : undefined} accessible={false} testID={`${testID}-backdrop`} />
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }]}>
-          <View style={styles.handle} />
-          {title ? (
-            <AppText variant="h2" style={styles.title}>
-              {title}
-            </AppText>
-          ) : null}
-          {children}
+      {/* Edge-to-edge Android (Expo SDK 58) no longer resizes the window for the keyboard, so a sheet with a text field
+          (phone, address, top-up amount) lifts itself above it, like Screen does. */}
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
+        <View style={styles.backdrop} testID={testID}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={dismissable ? onClose : undefined} accessible={false} testID={`${testID}-backdrop`} />
+          <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }]}>
+            <View style={styles.handle} />
+            {title ? (
+              <AppText variant="h2" style={styles.title}>
+                {title}
+              </AppText>
+            ) : null}
+            {children}
+          </View>
+          {/* Unmounted as soon as the sheet starts closing, so a success toast goes straight to the root host. */}
+          {visible ? <ModalToastHost /> : null}
         </View>
-        {/* Unmounted as soon as the sheet starts closing, so a success toast goes straight to the root host. */}
-        {visible ? <ModalToastHost /> : null}
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.overlay },
   sheet: {
     backgroundColor: colors.surface,
