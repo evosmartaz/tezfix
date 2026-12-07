@@ -1,7 +1,7 @@
 import React, { Fragment, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { api, formatPhone, type Me } from '@tezfiks/shared';
+import { api, type Me } from '@tezfiks/shared';
 import { otpFlowStore, useOtpFlow } from '../../auth/flow';
 import { errorCodeOf, errorMessage } from '../../errors';
 import { useT } from '../../i18n';
@@ -18,7 +18,7 @@ import { AppText } from '../../ui/Text';
 import { useToast } from '../../ui/Toast';
 
 export interface OtpScreenProps {
-  /** Back to the phone screen (also used when there is no pending challenge). */
+  /** Back to the email screen (also used when there is no pending challenge). */
   onBack: () => void;
   /** Session stored; route by `me` (profile / onboarding / tabs). */
   onSignedIn: (me: Me, isNewUser: boolean) => void;
@@ -77,8 +77,8 @@ export function OtpScreen({ onBack, onSignedIn }: OtpScreenProps) {
     setResending(true);
     setError(null);
     try {
-      const res = await runtime.api.call(api.auth.otpRequest, {
-        body: { phone: challenge.phone, app: runtime.app, locale },
+      const res = await runtime.api.call(api.auth.emailOtpRequest, {
+        body: { email: challenge.email, app: runtime.app, locale },
       });
       otpFlowStore.getState().setChallenge(res);
       setCode('');
@@ -92,13 +92,13 @@ export function OtpScreen({ onBack, onSignedIn }: OtpScreenProps) {
 
   const resendLabel = resendLeft > 0 ? t('auth.resendIn', { time: formatCountdown(resendLeft) }) : t('auth.resend');
 
-  // A2: the number the code went to stands out in bold inside the sentence, wherever the language puts it.
-  const subtitle = translateParts(t, 'auth.otpSubtitle', ['phone']).map((part, i) =>
+  // A2: the address the code went to stands out in bold inside the sentence, wherever the language puts it.
+  const subtitle = translateParts(t, 'auth.otpSubtitleEmail', ['email']).map((part, i) =>
     typeof part === 'string' ? (
       <Fragment key={i}>{part}</Fragment>
     ) : (
-      <AppText key={i} variant="small" style={styles.phone} testID="otp-phone">
-        {formatPhone(challenge.phone, 'international')}
+      <AppText key={i} variant="small" style={styles.email} testID="otp-email">
+        {challenge.email}
       </AppText>
     ),
   );
@@ -124,6 +124,10 @@ export function OtpScreen({ onBack, onSignedIn }: OtpScreenProps) {
           {error}
         </AppText>
       ) : null}
+      {/* Login mails from a new sender often land in spam (Gmail, Mail.ru): say where else to look. */}
+      <AppText variant="small" color="textMuted" style={styles.spam} testID="otp-spam-hint">
+        {t('auth.checkSpam')}
+      </AppText>
       <Pressable
         onPress={() => void resend()}
         disabled={resendLeft > 0 || resending}
@@ -146,9 +150,9 @@ export function OtpScreen({ onBack, onSignedIn }: OtpScreenProps) {
         loading={verifying}
         testID="otp-verify"
       />
-      <Pressable onPress={onBack} style={styles.change} testID="otp-change-number" accessibilityRole="button">
+      <Pressable onPress={onBack} style={styles.change} testID="otp-change-email" accessibilityRole="button">
         <AppText variant="small" color="textMuted" align="center">
-          {t('auth.changeNumber')}
+          {t('auth.changeEmail')}
         </AppText>
       </Pressable>
     </Screen>
@@ -157,7 +161,8 @@ export function OtpScreen({ onBack, onSignedIn }: OtpScreenProps) {
 
 const styles = StyleSheet.create({
   error: { marginTop: spacing.sm },
-  phone: { color: colors.text, fontFamily: fonts.semibold },
+  email: { color: colors.text, fontFamily: fonts.semibold },
+  spam: { marginTop: spacing.sm },
   // 48 dp tall touch target with the clock icon before "Kodu yenidən göndər · 00:42" (board A2).
   resend: { marginTop: spacing.lg, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: spacing.xs, minHeight: 48 },
   resendText: { fontFamily: fonts.semibold },

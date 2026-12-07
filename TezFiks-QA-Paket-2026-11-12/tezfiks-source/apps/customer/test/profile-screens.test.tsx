@@ -44,6 +44,47 @@ describe('profile tab', () => {
     await waitFor(() => expect(screen.getByText('Nizami Əliyev')).toBeTruthy());
   });
 
+  // Spec change 2026-12-07: login by email; the phone is an optional contact number set in "Şəxsi məlumatlar".
+  it('email account: the header shows the email; the optional number is added in the edit screen', async () => {
+    const customer = { id: IDS.account, type: 'INDIVIDUAL', companyName: null };
+    let current = me({ phone: null, email: 'nizami@gmail.com', customer });
+    let taken = true;
+    const api = signedInCustomer({
+      extra: [
+        on('GET', '/me', () => ok(current)),
+        on('PATCH', '/me', (c) => {
+          if (taken) return fail(409, 'PHONE_TAKEN');
+          current = me({ ...current, ...(c.body as object) });
+          return ok(current);
+        }),
+      ],
+    });
+    const r = await renderRouter(APP_DIR, { initialUrl: '/profile' });
+    await waitFor(() => expect(screen.getByTestId('profile-email')).toBeTruthy());
+    expect(screen.getByText('nizami@gmail.com')).toBeTruthy();
+    expect(screen.queryByTestId('profile-phone-text')).toBeNull();
+
+    await fireEvent.press(screen.getByTestId('account-summary'));
+    await waitFor(() => expect(screen.getByTestId('profile-edit-screen')).toBeTruthy());
+    expect(screen.getByText('Telefon nömrəsi (istəyə bağlı)')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('profile-phone'), '55 111');
+    await fireEvent.press(screen.getByTestId('profile-save'));
+    expect(screen.getByText('Düzgün mobil nömrə daxil edin')).toBeTruthy();
+    expect(api.find('PATCH', '/me')).toHaveLength(0);
+
+    await fireEvent.changeText(screen.getByTestId('profile-phone'), '055 111 22 33');
+    await fireEvent.press(screen.getByTestId('profile-save'));
+    await waitFor(() => expect(screen.getByText('Bu nömrə artıq başqa hesaba bağlıdır')).toBeTruthy());
+    expect(r.getPathname()).toBe('/profile/edit');
+
+    taken = false;
+    await fireEvent.press(screen.getByTestId('profile-save'));
+    await waitFor(() => expect(r.getPathname()).toBe('/profile'));
+    expect(api.find('PATCH', '/me').map((c) => c.body)).toEqual([{ phone: '+994551112233' }, { phone: '+994551112233' }]);
+    await waitFor(() => expect(screen.getByTestId('profile-phone-text')).toBeTruthy());
+    expect(screen.getByText('+994 55 111 22 33')).toBeTruthy();
+  });
+
   it('switch to a company account with VÖEN validation', async () => {
     const api = signedInCustomer({
       extra: [on('POST', '/customer/account', (c) => ok(account({ ...(c.body as object), legalForm: 'MMC' } as never)))],
@@ -73,7 +114,7 @@ describe('profile tab', () => {
     await fireEvent.changeText(screen.getByTestId('profile-delete-input'), 'sil');
     await fireEvent.press(screen.getByTestId('profile-delete-confirm'));
     await waitFor(() => expect(api.find('DELETE', '/me')).toHaveLength(1));
-    await waitFor(() => expect(r.getPathname()).toBe('/phone'));
+    await waitFor(() => expect(r.getPathname()).toBe('/login'));
     expect(secureStore().get('tf.refreshToken')).toBeUndefined();
     // The server already revoked the sessions: no remote logout call.
     expect(api.find('POST', '/auth/logout')).toHaveLength(0);

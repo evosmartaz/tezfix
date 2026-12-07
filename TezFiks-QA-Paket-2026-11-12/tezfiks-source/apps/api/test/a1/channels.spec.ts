@@ -29,6 +29,8 @@ function envOverride(): Env {
     OTP_WEBHOOK_SECRET: WEBHOOK_SECRET,
     OTP_BYPASS_PHONES: ['050 555 99 99', '+994505559998'],
     OTP_BYPASS_CODE: '424242',
+    OTP_REVIEW_PHONE: '050 555 77 66',
+    OTP_REVIEW_CODE: '730514',
     WHATSAPP_APP_SECRET: APP_SECRET,
     WHATSAPP_VERIFY_TOKEN: VERIFY_TOKEN,
   };
@@ -151,6 +153,26 @@ describe('A1 OTP webhook channel, bypass phones and WhatsApp webhook (e2e)', () 
     // a normal phone still gets a random code through the channel
     await t.client().call(api.auth.otpRequest, { body: { phone: azPhone(12), app: 'CUSTOMER' } });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('the store review phone uses OTP_REVIEW_CODE, sends nothing and keeps the normal cooldown', async () => {
+    const first = await t.client().call(api.auth.otpRequest, { body: { phone: '+994505557766', app: 'PRO' } });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(first.devCode).toBeUndefined();
+    expect(first.channel).toBe('webhook');
+    const row = await t.prisma.otpChallenge.findUniqueOrThrow({ where: { id: first.challengeId } });
+    expect(row.channel).toBe('review');
+    // unlike the demo bypass, the review phone is rate limited like any other phone
+    await expect(t.client().call(api.auth.otpRequest, { body: { phone: '0505557766', app: 'PRO' } })).rejects.toMatchObject({
+      code: 'OTP_COOLDOWN',
+    });
+    await expect(
+      t.client().call(api.auth.otpVerify, { body: { challengeId: first.challengeId, code: '424242', deviceId: 'device-a1-0004', app: 'PRO' } }),
+    ).rejects.toMatchObject({ code: 'OTP_INVALID' });
+    const out = await t.client().call(api.auth.otpVerify, {
+      body: { challengeId: first.challengeId, code: '730514', deviceId: 'device-a1-0004', app: 'PRO' },
+    });
+    expect(out.me.phone).toBe('+994505557766');
   });
 
   it('webhook delivery failure -> INTERNAL with reason OTP_DELIVERY_FAILED', async () => {

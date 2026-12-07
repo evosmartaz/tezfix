@@ -140,7 +140,7 @@ export interface ReassignCandidate {
   handymanId: string;
   userId: string;
   name: string;
-  phone: string;
+  phone: string | null;
   busy: boolean;
   isOnline: boolean;
   ratingAvg: number | null;

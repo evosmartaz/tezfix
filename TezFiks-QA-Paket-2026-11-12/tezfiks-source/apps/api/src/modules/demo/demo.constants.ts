@@ -41,7 +41,7 @@ export const BOT_SERVICE_RADIUS_KM = 10;
 export const BOT_PHONE_PREFIX = '+99400';
 
 /** The demo customer used by demoCreateRequest when no customerUserId is given (also seeded by the demo seed). */
-export const DEMO_CUSTOMER = { phone: '+994552000024', firstName: 'Demo', lastName: 'Müştəri' } as const;
+export const DEMO_CUSTOMER = { phone: '+994552000024', email: 'demo@demo.tezfiks.test', firstName: 'Demo', lastName: 'Müştəri' } as const;
 /** The demo customer's wallet is topped up to at least this much whenever it falls below it. */
 export const DEMO_CUSTOMER_MIN_BALANCE = 5_000;
 export const DEMO_CUSTOMER_TOPUP = 10_000;

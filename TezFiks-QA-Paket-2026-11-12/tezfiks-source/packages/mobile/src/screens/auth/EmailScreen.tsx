@@ -1,22 +1,21 @@
 import React, { Fragment, useState, type ComponentProps } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { api } from '@tezfiks/shared';
+import { api, normalizeEmail } from '@tezfiks/shared';
 import { otpFlowStore } from '../../auth/flow';
 import { getExtra } from '../../config';
 import { errorMessage } from '../../errors';
-import { azDigitsToE164, sanitizeAzPhoneDigits } from '../../format';
 import { useT } from '../../i18n';
 import { useRuntime } from '../../runtime';
 import { translateParts } from '../../textParts';
 import { colors, fonts, radii, spacing } from '../../theme/tokens';
 import { Button } from '../../ui/Button';
 import { LanguagePicker } from '../../ui/LanguagePicker';
-import { PhoneInput } from '../../ui/PhoneInput';
 import { Screen } from '../../ui/Screen';
 import { AppText } from '../../ui/Text';
+import { TextField } from '../../ui/TextField';
 
-export interface PhoneScreenProps {
+export interface EmailScreenProps {
   /** Called after the code was requested; navigate to the OTP screen. */
   onCodeSent: () => void;
   /** Brand name next to the logo; defaults to the app name from the app namespace. */
@@ -30,24 +29,25 @@ const FEATURES: { key: 'feature1' | 'feature2' | 'feature3'; icon: ComponentProp
 ];
 
 /**
- * Board A1 (App UI.02, UX-C19 one light theme): logo, Display headline, three promises on a grey card, then the
- * "Telefon nömrəsi" field, "Davam et" and the terms with underlined links (UX-C14).
+ * Login (board A1 layout, App UI.02): logo, Display headline, three promises on a grey card, then the "E-poçt" field,
+ * "Davam et" and the terms with underlined links (UX-C14). The 6-digit code is emailed (POST /auth/email/request).
  */
-export function PhoneScreen({ onCodeSent, brand }: PhoneScreenProps) {
+export function EmailScreen({ onCodeSent, brand }: EmailScreenProps) {
   const { t, locale } = useT();
   const runtime = useRuntime();
   const { termsUrl, privacyUrl } = getExtra();
-  const [digits, setDigits] = useState(() => sanitizeAzPhoneDigits(otpFlowStore.getState().challenge?.phone ?? ''));
-  const [e164, setE164] = useState<string | null>(() => azDigitsToE164(digits));
+  // Back from the OTP screen ("E-poçtu dəyiş"): the address typed before stays in the field.
+  const [email, setEmail] = useState(() => otpFlowStore.getState().challenge?.email ?? '');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const normalized = normalizeEmail(email);
 
   const submit = async () => {
-    if (!e164 || loading) return;
+    if (!normalized || loading) return;
     setLoading(true);
     setError(null);
     try {
-      const res = await runtime.api.call(api.auth.otpRequest, { body: { phone: e164, app: runtime.app, locale } });
+      const res = await runtime.api.call(api.auth.emailOtpRequest, { body: { email: normalized, app: runtime.app, locale } });
       otpFlowStore.getState().setChallenge(res);
       onCodeSent();
     } catch (err) {
@@ -58,7 +58,7 @@ export function PhoneScreen({ onCodeSent, brand }: PhoneScreenProps) {
   };
 
   return (
-    <Screen scroll testID="phone-screen">
+    <Screen scroll testID="email-screen">
       <View style={styles.top}>
         <View style={styles.logoRow}>
           <View style={styles.logo}>
@@ -70,7 +70,7 @@ export function PhoneScreen({ onCodeSent, brand }: PhoneScreenProps) {
         </View>
         <LanguagePicker />
       </View>
-      <View style={styles.hero} testID="phone-hero">
+      <View style={styles.hero} testID="email-hero">
         {/* Display 40/48; a long translation shrinks to three lines instead of pushing the form off small screens. */}
         <AppText variant="display" accessibilityRole="header" numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.7}>
           {t('common:brand.tagline')}
@@ -93,25 +93,34 @@ export function PhoneScreen({ onCodeSent, brand }: PhoneScreenProps) {
       </View>
       <View style={styles.form}>
         <AppText variant="bodyStrong" style={styles.title}>
-          {t('common:fields.phone')}
+          {t('common:fields.email')}
         </AppText>
-        <AppText variant="small" color="textMuted" style={styles.hint} testID="phone-whatsapp-hint">
-          {t('common:login.codeViaWhatsApp')}
+        <AppText variant="small" color="textMuted" style={styles.hint} testID="email-hint">
+          {t('common:login.codeViaEmail')}
         </AppText>
-        <PhoneInput
-          value={digits}
-          onChange={(d, normalized) => {
-            setDigits(d);
-            setE164(normalized);
+        <TextField
+          value={email}
+          onChangeText={(v) => {
+            setEmail(v);
             if (error) setError(null);
           }}
           error={error}
+          placeholder={t('common:login.emailPlaceholder')}
+          keyboardType="email-address"
+          inputMode="email"
+          textContentType="emailAddress"
+          autoComplete="email"
+          autoCapitalize="none"
+          autoCorrect={false}
+          maxLength={254}
+          returnKeyType="done"
           onSubmitEditing={() => void submit()}
-          accessibilityLabel={t('common:fields.phone')}
+          accessibilityLabel={t('common:fields.email')}
+          testID="email-input"
         />
-        <Button title={t('common:actions.continue')} onPress={() => void submit()} disabled={!e164} loading={loading} testID="phone-continue" />
+        <Button title={t('common:actions.continue')} onPress={() => void submit()} disabled={!normalized} loading={loading} testID="email-continue" />
         {termsUrl && privacyUrl ? (
-          <AppText variant="small" color="textMuted" align="center" style={styles.terms} testID="phone-terms">
+          <AppText variant="small" color="textMuted" align="center" style={styles.terms} testID="email-terms">
             {translateParts(t, 'auth.termsWithLinks', ['terms', 'privacy']).map((part, i) =>
               typeof part === 'string' ? (
                 <Fragment key={i}>{part}</Fragment>
@@ -122,7 +131,7 @@ export function PhoneScreen({ onCodeSent, brand }: PhoneScreenProps) {
                   style={styles.link}
                   accessibilityRole="link"
                   onPress={() => void Linking.openURL(part.slot === 'terms' ? termsUrl : privacyUrl)}
-                  testID={`phone-${part.slot}-link`}
+                  testID={`email-${part.slot}-link`}
                 >
                   {t(part.slot === 'terms' ? 'auth.termsLink' : 'auth.privacyLink')}
                 </AppText>
@@ -131,7 +140,7 @@ export function PhoneScreen({ onCodeSent, brand }: PhoneScreenProps) {
           </AppText>
         ) : (
           // No pages configured for this build (EXPO_PUBLIC_TERMS_URL / EXPO_PUBLIC_PRIVACY_URL): plain text, no dead links.
-          <AppText variant="small" color="textMuted" align="center" style={styles.terms} testID="phone-terms">
+          <AppText variant="small" color="textMuted" align="center" style={styles.terms} testID="email-terms">
             {t('auth.terms')}
           </AppText>
         )}
@@ -146,7 +155,7 @@ const styles = StyleSheet.create({
   logo: { width: 40, height: 40, borderRadius: radii.md, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   brand: { marginLeft: spacing.sm, flexShrink: 1 },
   // Grows into the free space on tall screens; on a 360x640 dp phone with the keyboard open it gives way so the title,
-  // the phone field and "Davam et" stay above the keyboard.
+  // the email field and "Davam et" stay above the keyboard.
   hero: { flex: 1, justifyContent: 'center', paddingVertical: spacing.xl, minHeight: 80 },
   lead: { marginTop: spacing.sm },
   features: { marginTop: spacing.xl, backgroundColor: colors.surfaceMuted, borderRadius: radii.lg, padding: spacing.lg, gap: spacing.md },

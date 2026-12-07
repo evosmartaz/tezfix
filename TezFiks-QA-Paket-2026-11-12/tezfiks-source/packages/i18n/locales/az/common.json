@@ -4,7 +4,8 @@
     "tagline": "Lazım olan anda usta"
   },
   "login": {
-    "codeViaWhatsApp": "Təsdiq kodunu WhatsApp-a göndərəcəyik"
+    "codeViaEmail": "Təsdiq kodunu e-poçtunuza göndərəcəyik",
+    "emailPlaceholder": "ad@gmail.com"
   },
   "languages": {
     "az": "Azərbaycanca",
@@ -101,7 +102,8 @@
     "labor": "İş haqqı",
     "materials": "Material xərci",
     "total": "Yekun məbləğ",
-    "comment": "Şərh"
+    "comment": "Şərh",
+    "email": "E-poçt"
   },
   "requestStatus": {
     "SEARCHING": "Usta axtarılır",
@@ -292,6 +294,18 @@
     "NOT_NEAR_ADDRESS": "Ünvana yaxın deyilsiniz: ünvana çatanda yenidən cəhd edin",
     "PAYMENTS_UNAVAILABLE": "Kartla ödəniş hazırda mümkün deyil",
     "NETWORK": "Serverə qoşulmaq mümkün olmadı",
-    "TIMEOUT": "Server cavab vermədi"
+    "TIMEOUT": "Server cavab vermədi",
+    "EMAIL_INVALID": "Düzgün e-poçt ünvanı daxil edin",
+    "PHONE_TAKEN": "Bu nömrə artıq başqa hesaba bağlıdır"
+  },
+  "contactPhone": {
+    "label": "Telefon nömrəsi (istəyə bağlı)",
+    "hint": "Sifariş zamanı sizə zəng edə bilsinlər deyə. Nömrə olmadan əlaqə yalnız çatla olur.",
+    "none": "Əlavə edilməyib — yalnız çat",
+    "add": "Əlavə et",
+    "change": "Dəyiş",
+    "remove": "Nömrəni sil",
+    "saved": "Nömrə yadda saxlanıldı",
+    "removed": "Nömrə silindi"
   }
 }

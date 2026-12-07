@@ -2,7 +2,7 @@ import { startOfBakuDay } from '@tezfiks/shared';
 import { ApiException } from '../../common/http/api-exception';
 import { decodeCursor, encodeCursor } from '../../common/mapping';
 
-export { fullName, phoneSearchDigits } from '../pro/provider-common';
+export { emailSearchTerm, fullName, phoneSearchDigits } from '../pro/provider-common';
 
 export const DEFAULT_LIMIT = 20;
 export const DAY_MS = 86_400_000;

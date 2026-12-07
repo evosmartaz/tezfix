@@ -23,9 +23,9 @@ describe('invite deep link tezfiksusta://join/<token>', () => {
   it('signed out: goes to login, keeps the token through OTP and lands on the join screen, then joins the company', async () => {
     let current = me({ firstName: 'Rauf', lastName: 'Hüseynov' });
     const calls = installFakeApi([
-      route('POST', '/auth/otp/request', () => ({
+      route('POST', '/auth/email/request', () => ({
         status: 200,
-        body: { challengeId: 'ch1', phone: '+994551112233', expiresAt: '2026-10-25T10:05:00.000Z', resendAfterSec: 60, channel: 'console', devCode: '123456' },
+        body: { challengeId: 'ch1', email: 'rauf@gmail.com', expiresAt: '2026-10-25T10:05:00.000Z', resendAfterSec: 60, channel: 'console', devCode: '123456' },
       })),
       route('POST', '/auth/otp/verify', () => ({ status: 200, body: { tokens: TOKENS, me: current, isNewUser: false } })),
       route('GET', '/me', () => ({ status: 200, body: current })),
@@ -49,11 +49,11 @@ describe('invite deep link tezfiksusta://join/<token>', () => {
     ]);
 
     const r = await renderRouter(APP_DIR, { initialUrl: `/join/${TOKEN}` });
-    await waitFor(() => expect(screen.getByTestId('phone-screen')).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId('email-screen')).toBeTruthy());
     expect(peekPendingInvite()).toBe(TOKEN);
 
-    await fireEvent.changeText(screen.getByTestId('phone-input'), '55 111 22 33');
-    await fireEvent.press(screen.getByTestId('phone-continue'));
+    await fireEvent.changeText(screen.getByTestId('email-input'), 'rauf@gmail.com');
+    await fireEvent.press(screen.getByTestId('email-continue'));
     await waitFor(() => expect(screen.getByTestId('otp-screen')).toBeTruthy());
     await fireEvent.changeText(screen.getByTestId('otp-input'), '123456');
 

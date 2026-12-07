@@ -168,6 +168,14 @@ describe('profile', () => {
     expect(profilePatch({ firstName: 'N', lastName: 'T' }, { firstName: 'N', lastName: 'T', photoFileId: null })).toEqual({ photoFileId: null });
   });
 
+  it('PATCH /me sends the optional number only when it changed (null removes it)', () => {
+    const cur = { firstName: 'N', lastName: 'T', phone: '+994551112233' };
+    expect(profilePatch(cur, { firstName: 'N', lastName: 'T', phone: '+994551112233' })).toBeNull();
+    expect(profilePatch(cur, { firstName: 'N', lastName: 'T', phone: '+994501234567' })).toEqual({ phone: '+994501234567' });
+    expect(profilePatch(cur, { firstName: 'N', lastName: 'T', phone: null })).toEqual({ phone: null });
+    expect(profilePatch({ firstName: 'N', lastName: 'T', phone: null }, { firstName: 'N', lastName: 'T', phone: null })).toBeNull();
+  });
+
   it('delete confirmation folds case and dotted/dotless i', () => {
     expect(deleteConfirmMatches('SİL', 'SİL')).toBe(true);
     expect(deleteConfirmMatches('sil', 'SİL')).toBe(true);

@@ -212,7 +212,7 @@ export class ProviderViewsService {
   async memberViews(companyId: string, locale: Locale, opts: { userIds?: string[] } = {}): Promise<MemberView[]> {
     const members = await this.prisma.companyMember.findMany({
       where: { companyId, status: 'ACTIVE', ...(opts.userIds ? { userId: { in: opts.userIds } } : {}) },
-      include: { user: { select: { id: true, phone: true, firstName: true, lastName: true, photoFileId: true } } },
+      include: { user: { select: { id: true, phone: true, email: true, firstName: true, lastName: true, photoFileId: true } } },
       orderBy: [{ role: 'asc' }, { joinedAt: 'asc' }],
     });
     return this.toMemberViews(companyId, members, locale);
@@ -225,7 +225,14 @@ export class ProviderViewsService {
       role: CompanyRole;
       status: 'ACTIVE' | 'REMOVED';
       joinedAt: Date;
-      user: { id: string; phone: string; firstName: string | null; lastName: string | null; photoFileId: string | null };
+      user: {
+        id: string;
+        phone: string | null;
+        email: string | null;
+        firstName: string | null;
+        lastName: string | null;
+        photoFileId: string | null;
+      };
     }>,
     locale: Locale,
   ): Promise<MemberView[]> {
@@ -251,6 +258,7 @@ export class ProviderViewsService {
         firstName: m.user.firstName ?? '',
         lastName: m.user.lastName ?? '',
         phone: m.user.phone,
+        email: m.user.email,
         photo: (m.user.photoFileId && photos.get(m.user.photoFileId)) || null,
         role: m.role,
         status: m.status,

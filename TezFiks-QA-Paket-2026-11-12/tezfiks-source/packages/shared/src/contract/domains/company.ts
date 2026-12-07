@@ -64,7 +64,9 @@ export const MemberViewSchema = z.object({
   handymanId: Id.nullable(),
   firstName: z.string(),
   lastName: z.string(),
-  phone: z.string(),
+  /** Optional contact number; members log in by email. */
+  phone: z.string().nullable(),
+  email: z.string().nullable(),
   photo: FileRefSchema.nullable(),
   role: CompanyRole.schema,
   status: MemberStatus.schema,

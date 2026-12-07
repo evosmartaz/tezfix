@@ -32,6 +32,15 @@ export function fullName(first: string | null | undefined, last: string | null |
   return [first ?? '', last ?? ''].map((s) => s.trim()).filter(Boolean).join(' ');
 }
 
+/**
+ * Lower-cased term an email search may match (emails are stored lower-cased): any query of 3+ characters without spaces,
+ * so "nizami" also finds nizami@gmail.com. Null otherwise.
+ */
+export function emailSearchTerm(q: string): string | null {
+  const s = q.trim().toLowerCase();
+  return s.length >= 3 && !/\s/.test(s) ? s : null;
+}
+
 /** Digits a phone search may match: "050 123 45 67" -> "501234567", "+994 50 ..." -> "99450...". Null when not phone-like. */
 export function phoneSearchDigits(q: string): string | null {
   const compact = q.replace(/[\s()+-]/g, '');

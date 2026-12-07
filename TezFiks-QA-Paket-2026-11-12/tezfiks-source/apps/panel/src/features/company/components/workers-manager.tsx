@@ -162,9 +162,14 @@ export function MembersTable({
                         <div className="truncate text-xs text-muted-foreground md:hidden">
                           {[tc(`companyRole.${m.role}`), trades].filter(Boolean).join(' · ')}
                         </div>
-                        <a href={`tel:${m.phone}`} className="text-xs text-muted-foreground hover:underline">
-                          {m.phone}
-                        </a>
+                        {m.phone ? (
+                          <a href={`tel:${m.phone}`} className="text-xs text-muted-foreground hover:underline">
+                            {m.phone}
+                          </a>
+                        ) : m.email ? (
+                          // No contact number (optional since the email login): the login email instead.
+                          <div className="truncate text-xs text-muted-foreground">{m.email}</div>
+                        ) : null}
                       </div>
                     </div>
                   </TableCell>
@@ -240,7 +245,15 @@ function MemberDetailsDialog({
           </DialogHeader>
           <InfoList
             items={[
-              { label: t('details.phone'), value: <a href={`tel:${member.phone}`} className="font-medium hover:underline">{member.phone}</a> },
+              {
+                label: t('details.phone'),
+                value: member.phone ? (
+                  <a href={`tel:${member.phone}`} className="font-medium hover:underline">
+                    {member.phone}
+                  </a>
+                ) : null,
+              },
+              { label: tc('fields.email'), value: member.email },
               {
                 label: t('columns.role'),
                 value: editable ? <RoleSelect companyId={companyId} member={member} /> : tc(`companyRole.${member.role}`),

@@ -20,6 +20,8 @@ Everything else (Postgres, Redis) stays on the Docker network. Every published p
    openssl rand -hex 24   # use for POSTGRES_PASSWORD and REDIS_PASSWORD
    ```
    Set `ADMIN_BOOTSTRAP_EMAIL` / `ADMIN_BOOTSTRAP_PASSWORD` (the first TezFiks admin). Keep `DEMO_MODE=true` for the demo.
+   For real users also set the mail sender for login codes ("Login e-mails (SMTP)" below); with the default
+   `EMAIL_OTP_CHANNEL=console` the codes are only written to the API log.
 3. Build and start:
    ```bash
    docker compose -f deploy/docker-compose.yml up -d --build
@@ -79,6 +81,34 @@ ProxyPassReverse /tezfix/ http://127.0.0.1:3310/tezfix/
 nginx reaches the containers through the Docker bridge and the panel calls the API over the Docker network, so the API must trust private
 hops: `TRUST_PROXY=loopback, uniquelocal` (the default in `.env.example`). The real client is then the right-most public address in
 `X-Forwarded-For`, which a client cannot forge.
+
+### Login e-mails (SMTP)
+
+Since 2026-12-07 the apps and the company panel log in with an e-mail address and a 6-digit code sent by e-mail (valid
+5 minutes, 60 s resend cooldown, 5 codes per hour per address, 20 per hour per IP, 5 wrong attempts). Any SMTP account
+works: Gmail with an app password, Brevo, Resend, Amazon SES or the domain's own mail server. WhatsApp / Meta is not needed.
+
+```bash
+EMAIL_OTP_CHANNEL=smtp                  # default console = the code is only written to the API log, nothing is sent
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587                           # default 587
+SMTP_SECURE=false                       # false = STARTTLS (required); true = TLS from the first byte, usually port 465
+SMTP_USER=<account>@gmail.com           # the Gmail address; leave SMTP_USER and SMTP_PASS both empty for a server without login
+SMTP_PASS=<16-character app password>   # Gmail: Google account -> Security -> 2-Step Verification -> App passwords
+MAIL_FROM="TezFiks <<account>@gmail.com>"   # must be an address the SMTP account may send from
+```
+
+- Implicit TLS instead of STARTTLS: `SMTP_PORT=465` and `SMTP_SECURE=true`.
+- The API refuses to start with `EMAIL_OTP_CHANNEL=smtp` but no `SMTP_HOST` or `MAIL_FROM`, or with only one of
+  `SMTP_USER` / `SMTP_PASS`.
+- Gmail sends only from the account's own address or a verified "Send mail as" alias. For a sender on the company domain,
+  for example `MAIL_FROM="TezFiks <no-reply@evosmart.az>"`, use a provider where the domain is verified (Brevo, Resend,
+  SES) or the domain's own mail server.
+- Publish the SPF and DKIM records the provider gives for the domain in `MAIL_FROM` (and a DMARC record), otherwise the
+  codes land in spam. Then log in once with a real address and check the API log for send errors.
+- Store review: `OTP_REVIEW_EMAIL` + `OTP_REVIEW_CODE` (one dedicated address accepts the fixed, non-trivial code;
+  nothing is sent, normal limits apply, allowed in production). Demo only: `OTP_BYPASS_EMAILS` + `OTP_BYPASS_CODE`
+  (docs/demo.md).
 
 ## 2. Updating
 

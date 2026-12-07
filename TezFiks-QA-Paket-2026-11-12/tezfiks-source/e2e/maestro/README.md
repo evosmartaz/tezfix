@@ -5,9 +5,9 @@ They use the demo accounts from `docs/demo.md` (code `123456`).
 
 | Flow | What it does |
 |---|---|
-| `customer-login.yaml` | Fresh install state, Azerbaijani UI, phone + code login (default Nizami, `PHONE=552000021`). Screenshots of the login screens. |
+| `customer-login.yaml` | Fresh install state, Azerbaijani UI, email + code login (default Nizami, `EMAIL=nizami@demo.tezfiks.test`; the API needs `OTP_BYPASS_EMAILS` and `OTP_BYPASS_CODE=123456`, see docs/demo.md). Screenshots of the login screens. |
 | `customer-screens.yaml` | Home, a category, orders, an order and its live tracking, wallet, profile (needs a logged-in customer). |
-| `pro-login.yaml` | Same for TezFiks Usta (default Elvin, `PHONE=502000001`). |
+| `pro-login.yaml` | Same for TezFiks Usta (default Elvin, `EMAIL=elvin@demo.tezfiks.test`). |
 | `pro-screens.yaml` | Home, orders, balance, profile (needs a logged-in handyman). |
 
 Run one flow: `maestro test -e SIZE=standard e2e/maestro/customer-screens.yaml` (screenshots land in `~/.maestro/tests/<run>/`).

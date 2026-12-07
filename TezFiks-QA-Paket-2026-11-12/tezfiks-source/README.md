@@ -12,7 +12,7 @@ in the app. Android first (iOS later), in Azerbaijani, Russian and English.
 | Company invite links | `https://evosmart.az/tezfix/join/<token>` |
 | Android APKs (download page) | https://tezfiks.evosmart.az/download/ |
 
-Demo accounts (phones, roles, OTP code) are listed in [docs/demo.md](docs/demo.md).
+Demo accounts (login e-mails, roles, login code) are listed in [docs/demo.md](docs/demo.md).
 
 ## What is inside
 
@@ -34,9 +34,12 @@ Demo accounts (phones, roles, OTP code) are listed in [docs/demo.md](docs/demo.m
 - **Live tracking:** from the moment a handyman accepts (scheduled jobs: from an hour before the start), the customer sees
   their position on the map and an ETA that updates on its own from the live position and the route.
 - **Privacy:** names and photos are always visible; chat and phone numbers unlock only when the handyman is about
-  5 minutes away (by that live ETA). Phones never appear in offers, lists or push payloads.
+  5 minutes away (by that live ETA). The phone number is optional: without one the two sides use the in-app chat.
+  Phones never appear in offers, lists or push payloads; e-mail addresses are never shown to the other side.
 - **Trust:** solo handymen pass an ID + selfie check and wait for admin approval; companies add members by invite link.
-- **Login:** phone number + one-time code delivered over WhatsApp (no SMS provider).
+- **Login (since 2026-12-07):** e-mail address + 6-digit one-time code sent by e-mail (no password, no SMS). A verified
+  e-mail is the account. The phone number is an optional, unverified contact number added in the profile (Azerbaijani
+  mobile, one account per number). The old phone + WhatsApp endpoint stays in the API for old app versions only.
 - **Money** is integer qəpik in a double-entry ledger with holds and idempotency keys; a database trigger keeps every
   transaction balanced and the ledger append-only.
 
@@ -90,8 +93,9 @@ cd apps/customer                                   # or apps/pro
 EXPO_PUBLIC_API_URL=http://10.0.2.2:3000/tezfix/api npm run android
 ```
 
-Logging in locally: with `OTP_DEV_ECHO=true` (the default in `apps/api/.env.example`) the app shows the code; the demo phones
-also accept the bypass code from `OTP_BYPASS_CODE`.
+Logging in locally: with `OTP_DEV_ECHO=true` (the default in `apps/api/.env.example`) the app shows the code, and with
+`EMAIL_OTP_CHANNEL=console` (the default) every code is also printed in the API log; nothing is e-mailed. The demo e-mail
+addresses in `OTP_BYPASS_EMAILS` also accept the bypass code from `OTP_BYPASS_CODE` (docs/demo.md).
 
 ## Tests
 
@@ -156,9 +160,19 @@ Before real users:
   position is within `arrivalMaxDistanceM` (admin settings, default 500 m) of the address.
 - **Admin accounts:** there is no second login factor yet. Use long unique passwords and give the OPERATOR role (not
   ADMIN) to staff who do not need settings or money.
-- **WhatsApp login codes:** the server runs with `OTP_CHANNEL=console`, so only the demo phones (bypass code) can log in.
-  Real logins need Meta WhatsApp Cloud API credentials (`OTP_CHANNEL=whatsapp_cloud` + `WHATSAPP_*`) or your own bot
-  (`OTP_CHANNEL=webhook`).
+- **SMTP mail sender for login codes:** the apps log in by e-mail (since 2026-12-07). With the default
+  `EMAIL_OTP_CHANNEL=console` codes are only written to the API log, so only the demo addresses (bypass code) can log in.
+  Real logins need any SMTP account (Gmail with an app password, Brevo, Resend, Amazon SES or the domain's own mail
+  server) in `deploy/.env`:
+  `EMAIL_OTP_CHANNEL=smtp`, `SMTP_HOST`, `SMTP_PORT` (default 587), `SMTP_SECURE` (`false` = plain connect upgraded with
+  STARTTLS, which is then required; `true` = TLS from the first byte, usually port 465), `SMTP_USER`, `SMTP_PASS` and
+  `MAIL_FROM` (for example `TezFiks <no-reply@evosmart.az>`, an address the account may send from). Gmail example:
+  `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_SECURE=false`, `SMTP_USER` = the Gmail address, `SMTP_PASS` = a
+  16-character app password (Google account → Security → 2-Step Verification → App passwords), `MAIL_FROM` = that Gmail
+  address or a verified alias. The API refuses to start with `EMAIL_OTP_CHANNEL=smtp` but no `SMTP_HOST` / `MAIL_FROM`,
+  or with only one of `SMTP_USER` / `SMTP_PASS`. Publish SPF and DKIM (and ideally DMARC) DNS records for the domain in
+  `MAIL_FROM`, as the mail provider describes, or the codes land in spam. Codes: 6 digits, valid 5 minutes, 60 s resend
+  cooldown, 5 per hour per address and 20 per hour per IP, 5 wrong attempts. WhatsApp / Meta is no longer needed.
 - **Maps:** the apps draw the map with MapLibre (no Google Maps SDK or Android key) from Mapbox raster tiles (Static
   Tiles API, 512 px); `EXPO_PUBLIC_MAPBOX_TOKEN` at build time, and a build without it shows "map unavailable" instead
   of a map. The panel uses Mapbox tiles when `NEXT_PUBLIC_MAPBOX_TOKEN` is set at image build time (or the Google map
@@ -168,7 +182,15 @@ Before real users:
 - **Payments:** in-app payments are test-mode only (a TezFiks checkout page, no real money). A real payment provider and the
   legal setup for holding customer money are still to do.
 - **Push notifications:** `PUSH_PROVIDER=log`; offers still arrive over the socket while the app is open. Real pushes need a
-  Firebase project (`google-services.json`, `PUSH_PROVIDER=fcm`).
+  Firebase project (`PUSH_PROVIDER=fcm` + `FCM_SERVICE_ACCOUNT` on the server; `apps/customer/google-services.json` and
+  `apps/pro/google-services.json`, gitignored, which `app.config.ts` picks up at build time).
+- **Google Play:** checklist, store texts, Data safety and App content answers, icons, feature graphics and phone screenshots are in
+  [docs/play-store/](docs/play-store/README.md). Signed bundles: `scripts/android-release-bundle.sh customer|pro`
+  ([docs/android-release-signing.md](docs/android-release-signing.md) 2b). The public legal pages Play links to are
+  `/tezfix/privacy`, `/tezfix/terms` and `/tezfix/delete-account` (panel; company details from `LEGAL_*` in `deploy/.env`).
+  Google's reviewers log in with `OTP_REVIEW_EMAIL` + `OTP_REVIEW_CODE`, the one fixed login code allowed outside the demo
+  (one dedicated address, nothing is e-mailed, normal limits apply). `OTP_REVIEW_PHONE` still works for the old phone
+  login, but the apps no longer offer it.
 - **Find by photo:** needs `ANTHROPIC_API_KEY`; without it the feature is hidden.
 - **iOS** builds are not set up yet.
 

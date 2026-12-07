@@ -27,7 +27,7 @@ import { deleteConfirmMatches } from '../../lib/profile';
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
 /**
- * Board 02 E1 "Profil": avatar (grey rounded square), name, phone; one menu card (personal details, account type / company,
+ * Board 02 E1 "Profil": avatar (grey rounded square), name, login email and the optional phone; one menu card (personal details, account type / company,
  * addresses, notifications, business orders, claims, language, help) and a second card with logout and delete account.
  */
 export default function CustomerProfile() {
@@ -87,8 +87,13 @@ export default function CustomerProfile() {
           <AppText variant="h1" numberOfLines={2}>
             {name}
           </AppText>
+          {me?.email ? (
+            <AppText variant="body" color="textMuted" numberOfLines={1} testID="profile-email">
+              {me.email}
+            </AppText>
+          ) : null}
           {me?.phone ? (
-            <AppText variant="body" color="textMuted">
+            <AppText variant="body" color="textMuted" testID="profile-phone-text">
               {formatPhone(me.phone, 'international')}
             </AppText>
           ) : null}

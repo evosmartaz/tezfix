@@ -56,9 +56,8 @@ describe('i18next -> ICU conversion', () => {
     expect(translator('ru')('common.units.minutes', { count: 5 })).toBe('5 минут');
     expect(translator('en')('common.units.minutes', { count: 1 })).toBe('1 min');
     expect(translator('az')('common.units.minutes', { count: 12 })).toBe('12 dəq');
-    expect(translator('az')('panel.auth.codeSentTo', { phone: '+994 50 123 45 67' })).toBe(
-      'Kod WhatsApp-da +994 50 123 45 67 nömrəsinə göndərildi',
-    );
+    // Spec change 2026-12-07: the company panel login code is emailed (was WhatsApp to a phone).
+    expect(translator('az')('panel.auth.codeSentToEmail', { email: 'elvin@gmail.com' })).toBe('Kod elvin@gmail.com ünvanına göndərildi');
     expect(translator('az')('common.errors.NOT_FOUND')).toBe('Tapılmadı');
   });
 

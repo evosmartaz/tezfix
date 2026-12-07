@@ -5,12 +5,13 @@ import { installFakeApi, me, route, secureStore, TOKENS } from './helpers';
 const APP_DIR = path.join(__dirname, '..', 'src', 'app');
 
 describe('customer login flow (router level)', () => {
-  it('signed out → phone → OTP → profile → account type → logout back to phone', async () => {
-    let current = me({ profileComplete: false, firstName: null, lastName: null });
+  it('signed out → email → OTP → profile → account type → logout back to the login screen', async () => {
+    // Spec change 2026-12-07: login by email; a new email account has no phone (optional, added in the profile).
+    let current = me({ profileComplete: false, firstName: null, lastName: null, phone: null, email: 'aysel@gmail.com' });
     const calls = installFakeApi([
-      route('POST', '/auth/otp/request', () => ({
+      route('POST', '/auth/email/request', () => ({
         status: 200,
-        body: { challengeId: 'ch1', phone: '+994501234567', expiresAt: '2026-10-25T10:05:00.000Z', resendAfterSec: 60, channel: 'console', devCode: '123456' },
+        body: { challengeId: 'ch1', email: 'aysel@gmail.com', expiresAt: '2026-10-25T10:05:00.000Z', resendAfterSec: 60, channel: 'console', devCode: '123456' },
       })),
       route('POST', '/auth/otp/verify', () => ({ status: 200, body: { tokens: TOKENS, me: current, isNewUser: true } })),
       route('PATCH', '/me', (c) => {
@@ -23,13 +24,14 @@ describe('customer login flow (router level)', () => {
 
     const r = await renderRouter(APP_DIR, { initialUrl: '/' });
     // The first full router render is slow under parallel jest workers (BUG-001), so it gets a longer wait.
-    await waitFor(() => expect(screen.getByTestId('phone-screen')).toBeTruthy(), { timeout: 10_000 });
-    expect(r.getPathname()).toBe('/phone');
-    // App UI.02 A1 labels the field "Telefon nömrəsi" (was the "Telefon nömrəsi ilə daxil olun" title).
-    expect(screen.getByText('Telefon nömrəsi')).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId('email-screen')).toBeTruthy(), { timeout: 10_000 });
+    expect(r.getPathname()).toBe('/login');
+    // App UI.02 A1 layout; the field is "E-poçt" since the email login.
+    expect(screen.getByText('E-poçt')).toBeTruthy();
 
-    await fireEvent.changeText(screen.getByTestId('phone-input'), '050 123 45 67');
-    await fireEvent.press(screen.getByTestId('phone-continue'));
+    await fireEvent.changeText(screen.getByTestId('email-input'), 'Aysel@Gmail.com');
+    await fireEvent.press(screen.getByTestId('email-continue'));
+    await waitFor(() => expect(calls.find((c) => c.path === '/auth/email/request')?.body).toEqual({ email: 'aysel@gmail.com', app: 'CUSTOMER', locale: 'az' }));
     await waitFor(() => expect(screen.getByTestId('otp-screen')).toBeTruthy());
     expect(r.getPathname()).toBe('/otp');
     expect(screen.getByText('Test rejimi: kodunuz 123456')).toBeTruthy();
@@ -52,7 +54,7 @@ describe('customer login flow (router level)', () => {
     expect(calls.find((c) => c.path === '/me/devices')?.body).toMatchObject({ app: 'CUSTOMER', platform: 'android', pushToken: null });
 
     await fireEvent.press(screen.getByTestId('account-type-logout'));
-    await waitFor(() => expect(screen.getByTestId('phone-screen')).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId('email-screen')).toBeTruthy());
     expect(secureStore().has('tf.refreshToken')).toBe(false);
     expect(calls.some((c) => c.path === '/auth/logout')).toBe(true);
   }, 30_000);

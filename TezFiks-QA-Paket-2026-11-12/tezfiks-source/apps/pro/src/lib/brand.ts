@@ -11,7 +11,7 @@ function applyProTagline(): void {
 }
 
 /**
- * The shared login screen (PhoneScreen in @tezfiks/mobile) shows `common:brand.tagline`, the customer slogan ("Lazım
+ * The shared login screen (EmailScreen in @tezfiks/mobile) shows `common:brand.tagline`, the customer slogan ("Lazım
  * olan anda usta — ev və avto üçün"). In TezFiks Usta that line is the pro tagline (`pro:brand.tagline`) instead.
  * Applied as soon as i18n has loaded its bundled resources (they are never reloaded, a language change keeps it).
  */

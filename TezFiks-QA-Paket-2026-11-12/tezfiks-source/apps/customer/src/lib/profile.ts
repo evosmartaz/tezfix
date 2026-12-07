@@ -19,17 +19,18 @@ export function validateNames(firstName: string, lastName: string): NameErrors {
   return e;
 }
 
-/** PATCH /me body with only what changed (null when nothing changed). */
+/** PATCH /me body with only what changed (null when nothing changed). `phone`: E.164, or null to remove the number. */
 export function profilePatch(
-  current: { firstName: string | null; lastName: string | null },
-  next: { firstName: string; lastName: string; photoFileId?: string | null },
-): { firstName?: string; lastName?: string; photoFileId?: string | null } | null {
-  const body: { firstName?: string; lastName?: string; photoFileId?: string | null } = {};
+  current: { firstName: string | null; lastName: string | null; phone?: string | null },
+  next: { firstName: string; lastName: string; photoFileId?: string | null; phone?: string | null },
+): { firstName?: string; lastName?: string; photoFileId?: string | null; phone?: string | null } | null {
+  const body: { firstName?: string; lastName?: string; photoFileId?: string | null; phone?: string | null } = {};
   const f = next.firstName.trim();
   const l = next.lastName.trim();
   if (f !== (current.firstName ?? '')) body.firstName = f;
   if (l !== (current.lastName ?? '')) body.lastName = l;
   if (next.photoFileId !== undefined) body.photoFileId = next.photoFileId;
+  if (next.phone !== undefined && next.phone !== (current.phone ?? null)) body.phone = next.phone;
   return Object.keys(body).length ? body : null;
 }
 

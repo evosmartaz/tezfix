@@ -39,7 +39,7 @@ export const QUOTE_INCLUDE = {
 
 export const PROJECT_INCLUDE = {
   category: true,
-  customerAccount: { include: { owner: { select: { firstName: true, lastName: true, phone: true } } } },
+  customerAccount: { include: { owner: { select: { firstName: true, lastName: true, phone: true, email: true } } } },
   quotes: { include: QUOTE_INCLUDE, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] },
   reports: { orderBy: [{ reportDate: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }] },
   invoice: true,
@@ -335,6 +335,7 @@ export class ProjectViews {
         accountId: p.customerAccountId,
         name: customerFullName(p.customerAccount),
         phone: p.customerAccount.owner.phone,
+        email: p.customerAccount.owner.email ?? null,
         voen: p.customerAccount.voen ?? null,
       },
       quotes: p.quotes.map((q) => this.providerQuoteView(q, photos)),

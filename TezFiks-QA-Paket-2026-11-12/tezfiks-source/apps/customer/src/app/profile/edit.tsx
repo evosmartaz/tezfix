@@ -3,11 +3,30 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { api } from '@tezfiks/shared';
-import { AppText, Avatar, Button, Header, Screen, TextField, errorMessage, spacing, uploadImage, useAuth, useRuntime, useT, useToast, type PickedImage } from '@tezfiks/mobile';
+import {
+  AppText,
+  Avatar,
+  Button,
+  Header,
+  OptionalPhoneField,
+  Screen,
+  TextField,
+  contactPhoneValue,
+  errorMessage,
+  phoneDigitsOf,
+  phoneErrorOf,
+  spacing,
+  uploadImage,
+  useAuth,
+  useRuntime,
+  useT,
+  useToast,
+  type PickedImage,
+} from '@tezfiks/mobile';
 import { toPicked } from '../../components/PhotoPicker';
 import { NAME_MAX, profilePatch, validateNames, type NameErrors } from '../../lib/profile';
 
-/** Edit first/last name and the profile photo (PATCH /me, photo uploaded as PROFILE_PHOTO). */
+/** Edit first/last name, the profile photo and the optional contact number (PATCH /me, photo uploaded as PROFILE_PHOTO). */
 export default function ProfileEditRoute() {
   const { t } = useT();
   const runtime = useRuntime();
@@ -17,6 +36,8 @@ export default function ProfileEditRoute() {
   const [lastName, setLastName] = useState(me?.lastName ?? '');
   const [photo, setPhoto] = useState<PickedImage | null>(null);
   const [removePhoto, setRemovePhoto] = useState(false);
+  const [phoneDigits, setPhoneDigits] = useState(() => phoneDigitsOf(me?.phone));
+  const [phoneError, setPhoneError] = useState<string | null>(null);
   const [errors, setErrors] = useState<NameErrors>({});
   const [saving, setSaving] = useState(false);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/profile'));
@@ -36,13 +57,18 @@ export default function ProfileEditRoute() {
   const save = async () => {
     const e = validateNames(firstName, lastName);
     setErrors(e);
-    if (e.firstName || e.lastName) return;
+    const phone = contactPhoneValue(phoneDigits);
+    setPhoneError(phone.ok ? null : t('common:errors.PHONE_INVALID'));
+    if (e.firstName || e.lastName || !phone.ok) return;
     setSaving(true);
     try {
       let photoFileId: string | null | undefined;
       if (photo) photoFileId = (await uploadImage(runtime.api, photo, 'PROFILE_PHOTO')).id;
       else if (removePhoto) photoFileId = null;
-      const body = profilePatch({ firstName: me?.firstName ?? null, lastName: me?.lastName ?? null }, { firstName, lastName, photoFileId });
+      const body = profilePatch(
+        { firstName: me?.firstName ?? null, lastName: me?.lastName ?? null, phone: me?.phone ?? null },
+        { firstName, lastName, photoFileId, phone: phone.phone },
+      );
       if (body) {
         const updated = await runtime.api.call(api.me.update, { body });
         runtime.auth.getState().setMe(updated);
@@ -50,7 +76,9 @@ export default function ProfileEditRoute() {
       toast.show(t('profile.saved'), { kind: 'success' });
       back();
     } catch (err) {
-      toast.show(errorMessage(t, err), { kind: 'error' });
+      const message = phoneErrorOf(t, err);
+      if (message) setPhoneError(message);
+      else toast.show(errorMessage(t, err), { kind: 'error' });
     } finally {
       setSaving(false);
     }
@@ -74,6 +102,14 @@ export default function ProfileEditRoute() {
       ) : null}
       <TextField label={t('common:fields.firstName')} value={firstName} onChangeText={setFirstName} maxLength={NAME_MAX} error={errors.firstName ? t(errors.firstName) : null} testID="profile-first-name" />
       <TextField label={t('common:fields.lastName')} value={lastName} onChangeText={setLastName} maxLength={NAME_MAX} error={errors.lastName ? t(errors.lastName) : null} testID="profile-last-name" />
+      <OptionalPhoneField
+        value={phoneDigits}
+        onChange={(d) => {
+          setPhoneDigits(d);
+          if (phoneError) setPhoneError(null);
+        }}
+        error={phoneError}
+      />
     </Screen>
   );
 }

@@ -55,8 +55,9 @@ export * from './map/TfMapView';
 export * from './map/MapChrome';
 
 // Shared auth flow screens
-export * from './screens/auth/PhoneScreen';
+export * from './screens/auth/EmailScreen';
 export * from './screens/auth/OtpScreen';
 export * from './screens/auth/ProfileScreen';
 export * from './navigation';
 export * from './screens/AccountSummary';
+export * from './screens/ContactPhone';

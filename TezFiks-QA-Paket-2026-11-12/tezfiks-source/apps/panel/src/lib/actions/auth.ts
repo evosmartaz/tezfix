@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { getTranslations } from 'next-intl/server';
 import { z } from 'zod';
-import { AdminLoginBodySchema, api, LocaleSchema, type Locale } from '@tezfiks/shared';
+import { AdminLoginBodySchema, api, LocaleSchema, normalizeEmail, type Locale } from '@tezfiks/shared';
 import { secureCookies } from '../env';
 import { toActionError, type ActionResult } from '../errors';
 import { localeCookie, loginPathFor, safeNextPath } from '../session/cookies';
@@ -69,31 +69,32 @@ export async function adminLoginAction(input: z.input<typeof AdminLoginInput>): 
 
 export interface OtpChallenge {
   challengeId: string;
-  phone: string;
+  email: string;
   expiresAt: string;
   resendAfterSec: number;
   devCode: string | null;
 }
 
-const OtpRequestInput = z.object({ phone: z.string().trim().min(5).max(32) });
+const OtpRequestInput = z.object({ email: z.string().max(254) });
 
-/** Company panel login step 1: sends the code (app PANEL). */
+/** Company panel login step 1: emails the code (app PANEL; login by email since 2026-12-07). */
 export async function companyOtpRequestAction(
   input: z.input<typeof OtpRequestInput>,
 ): Promise<ActionResult<OtpChallenge>> {
   const parsed = OtpRequestInput.safeParse(input);
-  if (!parsed.success) return validationFailed('PHONE_INVALID');
+  const email = parsed.success ? normalizeEmail(parsed.data.email) : null;
+  if (!email) return validationFailed('EMAIL_INVALID');
   try {
     const locale = await getRequestLocale();
     const client = await serverApi(null);
-    const out = await client.call(api.auth.otpRequest, {
-      body: { phone: parsed.data.phone, app: 'PANEL', locale },
+    const out = await client.call(api.auth.emailOtpRequest, {
+      body: { email, app: 'PANEL', locale },
     });
     return {
       ok: true,
       data: {
         challengeId: out.challengeId,
-        phone: out.phone,
+        email: out.email,
         expiresAt: out.expiresAt,
         resendAfterSec: out.resendAfterSec,
         devCode: out.devCode ?? null,

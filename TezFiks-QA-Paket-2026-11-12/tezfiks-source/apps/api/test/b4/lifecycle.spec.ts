@@ -423,7 +423,7 @@ describe('B4 lifecycle: quote window, timers, cancellation, withdraw, validation
 
     const admin = await adminToken(t, { role: 'OPERATOR' });
     const detail = await t.client(admin.token).call(api.admin.project, { params: { id: p.id } });
-    expect(detail.customer).toEqual({ accountId: customer.accountId, name: 'Şəhər Restoranı MMC', phone: customer.phone, voen: '1400057421' });
+    expect(detail.customer).toEqual({ accountId: customer.accountId, name: 'Şəhər Restoranı MMC', phone: customer.phone, email: null, voen: '1400057421' });
     expect(detail.quotes.map((q) => [q.id, q.feeHeld]).sort()).toEqual(
       [
         [qa.id, 12_000],

@@ -1,5 +1,8 @@
 {
   "otp": {
-    "message": "TezFiks təsdiq kodunuz: {{code}}. Kod {{minutes}} dəqiqə etibarlıdır. Kodu heç kimə deməyin."
+    "message": "TezFiks təsdiq kodunuz: {{code}}. Kod {{minutes}} dəqiqə etibarlıdır. Kodu heç kimə deməyin.",
+    "emailSubject": "TezFiks giriş kodu: {{code}}",
+    "emailIntro": "TezFiks-ə giriş kodunuz:",
+    "emailNote": "Kod {{minutes}} dəqiqə etibarlıdır. Kodu heç kimə deməyin. Girişi siz etməmisinizsə, bu məktubu nəzərə almayın."
   }
 }

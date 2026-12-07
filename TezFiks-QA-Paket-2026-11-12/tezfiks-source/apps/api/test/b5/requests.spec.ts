@@ -61,6 +61,7 @@ describe('B5 admin requests: list, filters, search, detail with timeline', () =>
       userId: job.c.userId,
       name: 'Nizami Talıbov',
       phone: job.c.phone,
+      email: null,
       type: 'INDIVIDUAL',
       companyName: null,
     });

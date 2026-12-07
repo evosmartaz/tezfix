@@ -6,7 +6,7 @@ import { OtpScreen } from '@tezfiks/mobile';
 export default function OtpRoute() {
   const back = useCallback(() => {
     if (router.canGoBack()) router.back();
-    else router.replace('/phone');
+    else router.replace('/login');
   }, []);
   return <OtpScreen onBack={back} onSignedIn={() => undefined} />;
 }

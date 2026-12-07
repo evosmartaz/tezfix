@@ -1,5 +1,8 @@
 {
   "otp": {
-    "message": "Your TezFiks verification code: {{code}}. Valid for {{minutes}} minutes. Do not share it with anyone."
+    "message": "Your TezFiks verification code: {{code}}. Valid for {{minutes}} minutes. Do not share it with anyone.",
+    "emailSubject": "Your TezFiks login code: {{code}}",
+    "emailIntro": "Your code to log in to TezFiks:",
+    "emailNote": "The code is valid for {{minutes}} minutes. Do not share it with anyone. If you did not try to log in, ignore this email."
   }
 }

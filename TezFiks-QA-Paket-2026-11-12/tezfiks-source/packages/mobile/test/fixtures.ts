@@ -4,6 +4,7 @@ export function makeMe(over: Partial<Me> = {}): Me {
   return {
     id: 'u1',
     phone: '+994501234567',
+    email: null,
     firstName: 'Nizami',
     lastName: 'Tağızadə',
     photo: null,

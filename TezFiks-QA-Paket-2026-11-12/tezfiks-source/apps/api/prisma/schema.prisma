@@ -373,7 +373,10 @@ enum AuditActorType {
 
 model User {
   id          String     @id @default(uuid(7)) @db.Uuid
-  phone       String     @unique
+  /// Optional contact number (E.164) the user types in the profile; not verified. Login is by email code.
+  phone       String?    @unique
+  /// Login identity: lower-cased, verified by an email code. Null only for accounts created by the old phone login.
+  email       String?    @unique
   firstName   String?
   lastName    String?
   photoFileId String?    @db.Uuid
@@ -441,7 +444,9 @@ model Session {
 
 model OtpChallenge {
   id         String    @id @default(uuid(7)) @db.Uuid
-  phone      String
+  /// Exactly one of phone (WhatsApp login) and email (email login) is set.
+  phone      String?
+  email      String?
   codeHash   String
   app        AppKind
   locale     Locale    @default(az)
@@ -453,6 +458,7 @@ model OtpChallenge {
   createdAt  DateTime  @default(now()) @db.Timestamptz(3)
 
   @@index([phone, createdAt])
+  @@index([email, createdAt])
   @@map("otp_challenges")
 }
 

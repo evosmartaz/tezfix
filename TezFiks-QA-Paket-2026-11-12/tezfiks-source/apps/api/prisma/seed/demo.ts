@@ -55,24 +55,24 @@ function runCompiled(): number {
   return run.status ?? 1;
 }
 
-function printLogins(logins: Array<{ phone: string; name: string; role: string; app: string }>): void {
+function printLogins(logins: Array<{ email: string; phone: string; name: string; role: string; app: string }>): void {
   const pad = (s: string, n: number) => (s.length >= n ? s : s + ' '.repeat(n - s.length));
-  const bypassPhones = (process.env.OTP_BYPASS_PHONES ?? '').split(',').map((s) => s.trim()).filter(Boolean);
-  const bypassReady = !!process.env.OTP_BYPASS_CODE && logins.every((l) => bypassPhones.includes(l.phone));
+  const bypassEmails = (process.env.OTP_BYPASS_EMAILS ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+  const bypassReady = !!process.env.OTP_BYPASS_CODE && logins.every((l) => bypassEmails.includes(l.email));
   const lines = [
     '',
     '================ TezFiks demo logins ================',
-    `${pad('Phone', 16)}${pad('App', 22)}${pad('Name', 30)}Role`,
-    ...logins.map((l) => `${pad(l.phone, 16)}${pad(l.app, 22)}${pad(l.name, 30)}${l.role}`),
+    `${pad('Email', 28)}${pad('App', 22)}${pad('Name', 30)}Role`,
+    ...logins.map((l) => `${pad(l.email, 28)}${pad(l.app, 22)}${pad(l.name, 30)}${l.role}`),
     '',
-    'Logging in without WhatsApp: start the API with ONE of these.',
-    `  OTP_BYPASS_PHONES=${logins.map((l) => l.phone).join(',')}`,
-    '  OTP_BYPASS_CODE=123456          (any environment: these phones always accept 123456)',
+    'The apps log in by email; these .test addresses get no mail. Start the API with ONE of these.',
+    `  OTP_BYPASS_EMAILS=${logins.map((l) => l.email).join(',')}`,
+    '  OTP_BYPASS_CODE=123456          (DEMO_MODE=true only: these emails always accept 123456)',
     '  OTP_DEV_ECHO=true               (not in production: the code comes back as devCode in the OTP response)',
-    '  With OTP_CHANNEL=console (default) the code of every OTP is also printed in the API log.',
+    '  With EMAIL_OTP_CHANNEL=console (default) the code of every email login is also printed in the API log.',
     bypassReady
-      ? '  -> OTP bypass is already configured for all demo phones in this environment.'
-      : '  -> OTP bypass is not configured for all demo phones in this environment.',
+      ? '  -> OTP bypass is already configured for all demo emails in this environment.'
+      : '  -> OTP bypass is not configured for all demo emails in this environment.',
     'Admin panel: the admin from ADMIN_BOOTSTRAP_EMAIL / ADMIN_BOOTSTRAP_PASSWORD (base seed).',
     'Bots: admin panel > Demo > spawn bots (the API needs DEMO_MODE=true). See docs/demo.md.',
     '=====================================================',

@@ -123,24 +123,25 @@ describe('adminLoginAction', () => {
 describe('company OTP login', () => {
   beforeEach(() => resetServerMocks({ locale: 'ru' }));
 
+  // Spec change 2026-12-07 (founder's decision): the company panel logs in by email; the code is emailed.
   const challenge = {
     challengeId: IDS.challenge,
-    phone: '+994501234567',
+    email: 'elvin@gmail.com',
     expiresAt: new Date(Date.now() + 300_000).toISOString(),
     resendAfterSec: 60,
-    channel: 'whatsapp',
+    channel: 'smtp',
     devCode: '123456',
   };
 
-  it('requests a code for the PANEL app in the current language and returns the dev code hint', async () => {
-    const { calls } = mockApi({ 'POST /auth/otp/request': () => ({ status: 200, body: challenge }) });
-    const result = await companyOtpRequestAction({ phone: '050 123 45 67' });
-    expect(calls[0].body).toEqual({ phone: '050 123 45 67', app: 'PANEL', locale: 'ru' });
+  it('requests an emailed code for the PANEL app in the current language and returns the dev code hint', async () => {
+    const { calls } = mockApi({ 'POST /auth/email/request': () => ({ status: 200, body: challenge }) });
+    const result = await companyOtpRequestAction({ email: ' Elvin@Gmail.com ' });
+    expect(calls[0].body).toEqual({ email: 'elvin@gmail.com', app: 'PANEL', locale: 'ru' });
     expect(result).toEqual({
       ok: true,
       data: {
         challengeId: IDS.challenge,
-        phone: '+994501234567',
+        email: 'elvin@gmail.com',
         expiresAt: challenge.expiresAt,
         resendAfterSec: 60,
         devCode: '123456',
@@ -148,9 +149,19 @@ describe('company OTP login', () => {
     });
   });
 
+  it('refuses an invalid address without calling the API', async () => {
+    const { calls } = mockApi({ 'POST /auth/email/request': () => ({ status: 200, body: challenge }) });
+    expect(await companyOtpRequestAction({ email: 'elvin@gmail' })).toMatchObject({
+      ok: false,
+      code: 'VALIDATION_FAILED',
+      message: 'Введите корректный адрес эл. почты',
+    });
+    expect(calls).toHaveLength(0);
+  });
+
   it('passes OTP cooldown errors through', async () => {
-    mockApi({ 'POST /auth/otp/request': () => apiError(429, 'OTP_COOLDOWN', 'Подождите') });
-    expect(await companyOtpRequestAction({ phone: '0501234567' })).toMatchObject({
+    mockApi({ 'POST /auth/email/request': () => apiError(429, 'OTP_COOLDOWN', 'Подождите') });
+    expect(await companyOtpRequestAction({ email: 'elvin@gmail.com' })).toMatchObject({
       ok: false,
       code: 'OTP_COOLDOWN',
       message: 'Подождите',

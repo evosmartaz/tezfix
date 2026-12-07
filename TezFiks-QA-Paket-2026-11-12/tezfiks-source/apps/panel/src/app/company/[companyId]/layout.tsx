@@ -20,7 +20,7 @@ export default async function CompanyLayout({
   const t = await getTranslations('panel.shell');
   const tc = await getTranslations('common');
   const several = managedCompanies(me).length > 1;
-  const name = [me.firstName, me.lastName].filter(Boolean).join(' ') || me.phone;
+  const name = [me.firstName, me.lastName].filter(Boolean).join(' ') || me.email || me.phone || '';
   return (
     <RealtimeProvider>
       <AppShell

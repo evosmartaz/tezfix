@@ -246,8 +246,8 @@ export function ReassignDialog({
                     <span>
                       <span className="block font-semibold">{c.name}</span>
                       <span className="block text-xs text-muted-foreground">
-                        {c.phone}
-                        {c.ratingAvg !== null ? ` • ★ ${ratingText(c.ratingAvg, locale)}` : ''}
+                        {c.phone ?? ''}
+                        {c.ratingAvg !== null ? `${c.phone ? ' • ' : ''}★ ${ratingText(c.ratingAvg, locale)}` : ''}
                       </span>
                     </span>
                     <WorkerPill state={c.busy ? 'busy' : c.isOnline ? 'free' : 'offline'} />

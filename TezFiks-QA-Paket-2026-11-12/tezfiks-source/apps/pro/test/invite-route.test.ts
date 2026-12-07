@@ -47,9 +47,9 @@ describe('pro entry gate with the invite deep link', () => {
   });
 
   it('sends signed-out users from the join link to login and stashes the token', () => {
-    expect(proEntryRedirect('auth', 'join', `/join/${TOKEN}`, ENTRY_ROUTES, null)).toEqual({ href: '/phone', stash: TOKEN, consumeInvite: false });
+    expect(proEntryRedirect('auth', 'join', `/join/${TOKEN}`, ENTRY_ROUTES, null)).toEqual({ href: '/login', stash: TOKEN, consumeInvite: false });
     // on the login screens nothing more happens
-    expect(proEntryRedirect('auth', '(auth)', '/phone', ENTRY_ROUTES, TOKEN)).toEqual({ href: null, stash: null, consumeInvite: false });
+    expect(proEntryRedirect('auth', '(auth)', '/login', ENTRY_ROUTES, TOKEN)).toEqual({ href: null, stash: null, consumeInvite: false });
   });
 
   it('keeps the stash through the profile step and opens the join screen after login', () => {

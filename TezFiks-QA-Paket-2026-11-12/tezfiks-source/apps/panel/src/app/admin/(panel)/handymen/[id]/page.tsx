@@ -18,6 +18,7 @@ export default async function AdminHandymanPage({ params }: { params: Promise<{ 
   const { id } = await params;
   const { result } = await loadAdmin((client) => client.call(api.admin.handyman, { params: { id } }));
   const t = await getTranslations('panel.admin.handymen');
+  const tc = await getTranslations('common');
   const ta = await getTranslations('panel.admin.common');
   const te = await getTranslations('panel.admin.enums');
   const back = (
@@ -71,6 +72,7 @@ export default async function AdminHandymanPage({ params }: { params: Promise<{ 
               className="flex-1"
               items={[
                 { label: t('fields.phone'), value: h.phone },
+                { label: tc('fields.email'), value: h.email },
                 { label: t('fields.kind'), value: te(`handymanKind.${h.kind}`) },
                 { label: t('fields.company'), value: h.companyName ?? '—' },
                 { label: t('fields.trades'), value: h.trades.length ? h.trades.join(', ') : '—' },

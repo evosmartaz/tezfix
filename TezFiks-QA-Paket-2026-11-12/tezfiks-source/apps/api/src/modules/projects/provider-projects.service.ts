@@ -272,7 +272,7 @@ export class ProviderProjectsService {
       await lockProjectRow(tx, projectId);
       const p = await tx.project.findUniqueOrThrow({
         where: { id: projectId },
-        include: { quotes: { include: QUOTE_INCLUDE }, category: true, customerAccount: { include: { owner: { select: { firstName: true, lastName: true, phone: true } } } } },
+        include: { quotes: { include: QUOTE_INCLUDE }, category: true, customerAccount: { include: { owner: { select: { firstName: true, lastName: true, phone: true, email: true } } } } },
       });
       const q = this.awardedTo(actor, p);
       if (!EXECUTION_STATUSES.includes(p.status)) throw new ApiException('INVALID_STATE', { status: p.status });

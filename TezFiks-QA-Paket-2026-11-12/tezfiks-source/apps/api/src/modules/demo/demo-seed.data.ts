@@ -1,18 +1,21 @@
 import type { LatLng } from '@tezfiks/shared';
 import { DEMO_CUSTOMER } from './demo.constants';
 
-/** Demo seed people (spec 17, plan lane B6). Phones are valid Azerbaijani mobiles reserved for the demo (docs/demo.md). */
+/**
+ * Demo seed people (spec 17, plan lane B6). Phones are valid Azerbaijani mobiles reserved for the demo; the apps log in by
+ * email, so each person also has an address on the reserved .test domain (never deliverable; docs/demo.md, OTP_BYPASS_EMAILS).
+ */
 export const SEED_PEOPLE = {
-  elvin: { phone: '+994502000001', firstName: 'Elvin', lastName: 'Məmmədov' },
-  samir: { phone: '+994502000002', firstName: 'Samir', lastName: 'Quliyev' },
-  vuqar: { phone: '+994502000003', firstName: 'Vüqar', lastName: 'Nəbiyev' },
-  rauf: { phone: '+994502000011', firstName: 'Rauf', lastName: 'Hüseynov' },
-  tural: { phone: '+994502000012', firstName: 'Tural', lastName: 'Əliyev' },
-  kamran: { phone: '+994502000013', firstName: 'Kamran', lastName: 'Səfərov' },
-  nizami: { phone: '+994552000021', firstName: 'Nizami', lastName: 'Talıbov' },
-  aysel: { phone: '+994552000022', firstName: 'Aysel', lastName: 'Qasımova' },
-  kontur: { phone: '+994552000023', firstName: 'Leyla', lastName: 'Rzayeva' },
-  demo: { phone: DEMO_CUSTOMER.phone, firstName: DEMO_CUSTOMER.firstName, lastName: DEMO_CUSTOMER.lastName },
+  elvin: { phone: '+994502000001', email: 'elvin@demo.tezfiks.test', firstName: 'Elvin', lastName: 'Məmmədov' },
+  samir: { phone: '+994502000002', email: 'samir@demo.tezfiks.test', firstName: 'Samir', lastName: 'Quliyev' },
+  vuqar: { phone: '+994502000003', email: 'vuqar@demo.tezfiks.test', firstName: 'Vüqar', lastName: 'Nəbiyev' },
+  rauf: { phone: '+994502000011', email: 'rauf@demo.tezfiks.test', firstName: 'Rauf', lastName: 'Hüseynov' },
+  tural: { phone: '+994502000012', email: 'tural@demo.tezfiks.test', firstName: 'Tural', lastName: 'Əliyev' },
+  kamran: { phone: '+994502000013', email: 'kamran@demo.tezfiks.test', firstName: 'Kamran', lastName: 'Səfərov' },
+  nizami: { phone: '+994552000021', email: 'nizami@demo.tezfiks.test', firstName: 'Nizami', lastName: 'Talıbov' },
+  aysel: { phone: '+994552000022', email: 'aysel@demo.tezfiks.test', firstName: 'Aysel', lastName: 'Qasımova' },
+  kontur: { phone: '+994552000023', email: 'leyla@demo.tezfiks.test', firstName: 'Leyla', lastName: 'Rzayeva' },
+  demo: { phone: DEMO_CUSTOMER.phone, email: DEMO_CUSTOMER.email, firstName: DEMO_CUSTOMER.firstName, lastName: DEMO_CUSTOMER.lastName },
 } as const;
 
 export type SeedPersonKey = keyof typeof SEED_PEOPLE;
@@ -50,21 +53,31 @@ export const CUSTOMER_FUNDING = { nizami: 10_000, aysel: 8_000, kontur: 50_000 }
 
 /** One login line printed by the seed and listed in docs/demo.md. */
 export interface DemoLogin {
+  /** The apps log in with this address (OTP_BYPASS_EMAILS + OTP_BYPASS_CODE in the demo). */
+  email: string;
   phone: string;
   name: string;
   role: string;
   app: 'customer' | 'pro' | 'pro + company panel';
 }
 
+const login = (key: SeedPersonKey, name: string, role: string, app: DemoLogin['app']): DemoLogin => ({
+  email: SEED_PEOPLE[key].email,
+  phone: SEED_PEOPLE[key].phone,
+  name,
+  role,
+  app,
+});
+
 export const DEMO_LOGINS: DemoLogin[] = [
-  { phone: SEED_PEOPLE.elvin.phone, name: 'Elvin Məmmədov', role: 'Solo handyman (santexnik), APPROVED, 34 AZN', app: 'pro' },
-  { phone: SEED_PEOPLE.samir.phone, name: 'Samir Quliyev', role: 'Solo handyman, KYC pending review', app: 'pro' },
-  { phone: SEED_PEOPLE.vuqar.phone, name: 'Vüqar Nəbiyev', role: 'Solo handyman, BLOCKED', app: 'pro' },
-  { phone: SEED_PEOPLE.rauf.phone, name: 'Rauf Hüseynov', role: 'FixPro MMC manager (İdarəedici), company balance 240 AZN', app: 'pro + company panel' },
-  { phone: SEED_PEOPLE.tural.phone, name: 'Tural Əliyev', role: 'FixPro MMC worker', app: 'pro' },
-  { phone: SEED_PEOPLE.kamran.phone, name: 'Kamran Səfərov', role: 'FixPro MMC worker (one job en route)', app: 'pro' },
-  { phone: SEED_PEOPLE.nizami.phone, name: 'Nizami Talıbov', role: 'Customer (individual), job in progress', app: 'customer' },
-  { phone: SEED_PEOPLE.aysel.phone, name: 'Aysel Qasımova', role: 'Customer (individual), open guarantee case', app: 'customer' },
-  { phone: SEED_PEOPLE.kontur.phone, name: 'Kontur MMC (Leyla Rzayeva)', role: 'Customer (company, VÖEN 1234567890), B2B project with 2 quotes', app: 'customer' },
-  { phone: SEED_PEOPLE.demo.phone, name: 'Demo Müştəri', role: 'Demo customer (admin test requests)', app: 'customer' },
+  login('elvin', 'Elvin Məmmədov', 'Solo handyman (santexnik), APPROVED, 34 AZN', 'pro'),
+  login('samir', 'Samir Quliyev', 'Solo handyman, KYC pending review', 'pro'),
+  login('vuqar', 'Vüqar Nəbiyev', 'Solo handyman, BLOCKED', 'pro'),
+  login('rauf', 'Rauf Hüseynov', 'FixPro MMC manager (İdarəedici), company balance 240 AZN', 'pro + company panel'),
+  login('tural', 'Tural Əliyev', 'FixPro MMC worker', 'pro'),
+  login('kamran', 'Kamran Səfərov', 'FixPro MMC worker (one job en route)', 'pro'),
+  login('nizami', 'Nizami Talıbov', 'Customer (individual), job in progress', 'customer'),
+  login('aysel', 'Aysel Qasımova', 'Customer (individual), open guarantee case', 'customer'),
+  login('kontur', 'Kontur MMC (Leyla Rzayeva)', 'Customer (company, VÖEN 1234567890), B2B project with 2 quotes', 'customer'),
+  login('demo', 'Demo Müştəri', 'Demo customer (admin test requests)', 'customer'),
 ];

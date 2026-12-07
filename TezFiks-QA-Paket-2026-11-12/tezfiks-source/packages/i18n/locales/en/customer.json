@@ -4,12 +4,10 @@
     "welcomeTitle": "Sign in with your phone number",
     "terms": "By continuing you accept the terms of use and the privacy policy",
     "otpTitle": "Verification code",
-    "otpSubtitle": "Enter the 6-digit code sent via WhatsApp to {{phone}}",
     "verify": "Verify",
     "resend": "Resend code",
     "resendIn": "Resend code · {{time}}",
     "codeSent": "A new code has been sent",
-    "changeNumber": "Change number",
     "devCodeHint": "Test mode: your code is {{code}}",
     "profileTitle": "Complete your profile",
     "profileSubtitle": "Handymen will see your name and photo",
@@ -27,7 +25,10 @@
     "feature3": "Cash or card — card payments carry the TezFiks Guarantee",
     "termsWithLinks": "By continuing you accept the {{terms}} and the {{privacy}}",
     "termsLink": "terms of use",
-    "privacyLink": "privacy policy"
+    "privacyLink": "privacy policy",
+    "otpSubtitleEmail": "Enter the 6-digit code sent to {{email}}",
+    "changeEmail": "Change email",
+    "checkSpam": "No email? Check your spam folder"
   },
   "tabs": {
     "home": "Home",

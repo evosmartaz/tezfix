@@ -56,7 +56,13 @@ export class DemoRequestsService {
     if (!user) {
       try {
         user = await this.prisma.user.create({
-          data: { phone: DEMO_CUSTOMER.phone, firstName: DEMO_CUSTOMER.firstName, lastName: DEMO_CUSTOMER.lastName, createdAt: this.clock.now() },
+          data: {
+            phone: DEMO_CUSTOMER.phone,
+            email: DEMO_CUSTOMER.email,
+            firstName: DEMO_CUSTOMER.firstName,
+            lastName: DEMO_CUSTOMER.lastName,
+            createdAt: this.clock.now(),
+          },
         });
       } catch (err) {
         if ((err as { code?: string }).code !== 'P2002') throw err;

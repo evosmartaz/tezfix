@@ -261,6 +261,7 @@ export function member(over: Partial<MemberView> = {}): MemberView {
     firstName: 'Rauf',
     lastName: 'Hüseynov',
     phone: '+994501112233',
+    email: null,
     photo: null,
     role: 'WORKER',
     status: 'ACTIVE',

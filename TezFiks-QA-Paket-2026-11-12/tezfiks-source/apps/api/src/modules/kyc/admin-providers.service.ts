@@ -18,7 +18,7 @@ import { LedgerService } from '../ledger/ledger.service';
 import { FilesService } from '../files/files.service';
 import { CategoriesService } from '../categories/categories.service';
 import { ProviderViewsService } from '../pro/provider-views.service';
-import { fullName, phoneSearchDigits } from '../pro/provider-common';
+import { emailSearchTerm, fullName, phoneSearchDigits } from '../pro/provider-common';
 import type { Prisma, VerificationSubmission } from '../../generated/prisma/client';
 
 type HandymenQuery = EndpointQuery<typeof api.admin.handymen>;
@@ -105,6 +105,8 @@ export class AdminProvidersService {
       ];
       const digits = phoneSearchDigits(q.q);
       if (digits) ors.push(`strpos(regexp_replace(u.phone, '[^0-9]', '', 'g'), ${w.p(digits)}) > 0`);
+      const mail = emailSearchTerm(q.q);
+      if (mail) ors.push(`strpos(coalesce(u.email, ''), ${w.p(mail)}) > 0`);
       w.add(`(${ors.join(' OR ')})`);
     }
     const cur = listCursor(q.cursor);
@@ -136,7 +138,7 @@ export class AdminProvidersService {
     const profiles = await this.prisma.handymanProfile.findMany({
       where: { id: { in: ids } },
       include: {
-        user: { select: { firstName: true, lastName: true, phone: true, status: true } },
+        user: { select: { firstName: true, lastName: true, phone: true, email: true, status: true } },
         company: { select: { name: true } },
         trades: { include: { category: true } },
         wallet: { select: { postedBalance: true, heldBalance: true } },
@@ -162,6 +164,7 @@ export class AdminProvidersService {
           firstName: p.user.firstName ?? '',
           lastName: p.user.lastName ?? '',
           phone: p.user.phone,
+          email: p.user.email,
           kind: p.kind,
           companyName: p.company?.name ?? null,
           trades: p.trades.map((t) => this.categories.name(t.category, locale)),
@@ -221,6 +224,8 @@ export class AdminProvidersService {
       if (/^\d{3,}$/.test(digits)) ors.push(`strpos(c.voen, ${w.p(digits)}) > 0`);
       const phone = phoneSearchDigits(q.q);
       if (phone) ors.push(`strpos(regexp_replace(u.phone, '[^0-9]', '', 'g'), ${w.p(phone)}) > 0`);
+      const mail = emailSearchTerm(q.q);
+      if (mail) ors.push(`strpos(coalesce(u.email, ''), ${w.p(mail)}) > 0`);
       w.add(`(${ors.join(' OR ')})`);
     }
     const cur = listCursor(q.cursor);
@@ -250,7 +255,7 @@ export class AdminProvidersService {
     const companies = await this.prisma.company.findMany({
       where: { id: { in: ids } },
       include: {
-        owner: { select: { firstName: true, lastName: true, phone: true } },
+        owner: { select: { firstName: true, lastName: true, phone: true, email: true } },
         wallet: { select: { postedBalance: true, heldBalance: true } },
         _count: { select: { members: { where: { status: 'ACTIVE' } } } },
       },
@@ -267,6 +272,7 @@ export class AdminProvidersService {
         status: c.status,
         ownerName: fullName(c.owner.firstName, c.owner.lastName),
         ownerPhone: c.owner.phone,
+        ownerEmail: c.owner.email,
         membersCount: c._count.members,
         walletBalance: num(c.wallet.postedBalance) - num(c.wallet.heldBalance),
         ratingAvg: ratingAvg(c.ratingSum, c.ratingCount),

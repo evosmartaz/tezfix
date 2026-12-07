@@ -125,10 +125,10 @@ describe('push taps open the referenced screen', () => {
   it('signed out: a tap does not open the job, the login stays', async () => {
     installFakeApi([]);
     const r = await renderRouter(APP_DIR, { initialUrl: '/' });
-    await waitFor(() => expect(screen.getByTestId('phone-screen')).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId('email-screen')).toBeTruthy());
     await userTaps(tap({ type: 'PRICE_PROPOSED', assignmentId: IDS.assignment }, 'push-signed-out'));
     await flush(50);
-    expect(r.getPathname()).toBe('/phone');
+    expect(r.getPathname()).toBe('/login');
     expect(screen.queryByTestId('pay-screen')).toBeNull();
   });
 });

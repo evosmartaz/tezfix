@@ -47,6 +47,7 @@ export function me(over: Record<string, unknown> = {}) {
   return {
     id: 'u1',
     phone: '+994501234567',
+    email: null,
     firstName: 'Nizami',
     lastName: 'Tağızadə',
     photo: null,

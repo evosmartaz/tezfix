@@ -7,12 +7,10 @@
     "welcomeTitle": "Telefon nömrəsi ilə daxil olun",
     "terms": "Davam etməklə istifadə şərtləri və məxfilik siyasəti ilə razılaşırsınız",
     "otpTitle": "Təsdiq kodu",
-    "otpSubtitle": "{{phone}} nömrəsinə WhatsApp ilə göndərilən 6 rəqəmli kodu daxil edin",
     "verify": "Təsdiqlə",
     "resend": "Kodu yenidən göndər",
     "resendIn": "Kodu yenidən göndər · {{time}}",
     "codeSent": "Yeni kod göndərildi",
-    "changeNumber": "Nömrəni dəyiş",
     "devCodeHint": "Test rejimi: kodunuz {{code}}",
     "profileTitle": "Profilinizi tamamlayın",
     "profileSubtitle": "Adınız və şəkliniz müştərilərə görünəcək",
@@ -30,7 +28,10 @@
     "feature3": "Fərdi usta və ya usta şirkəti kimi işləyin",
     "termsWithLinks": "Davam etməklə {{terms}} və {{privacy}} ilə razılaşırsınız",
     "termsLink": "İstifadə şərtləri",
-    "privacyLink": "Məxfilik siyasəti"
+    "privacyLink": "Məxfilik siyasəti",
+    "otpSubtitleEmail": "{{email}} ünvanına göndərilən 6 rəqəmli kodu daxil edin",
+    "changeEmail": "E-poçtu dəyiş",
+    "checkSpam": "Məktub gəlməyibsə, «Spam» qovluğuna baxın"
   },
   "tabs": {
     "home": "Əsas",

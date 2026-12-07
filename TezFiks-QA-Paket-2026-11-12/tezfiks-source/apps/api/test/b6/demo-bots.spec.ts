@@ -65,9 +65,10 @@ describe('demo bots, config and test requests (DEMO_MODE=true)', () => {
       expect(p).toMatchObject({ isBot: true, kind: 'SOLO', status: 'APPROVED', isOnline: true, companyId: null });
       expect(p.serviceCells.length).toBeGreaterThan(0);
       expect(p.user.status).toBe('ACTIVE');
-      expect(p.user.phone.startsWith('+99400')).toBe(true);
-      // Bot numbers are not valid mobiles: nobody can ever log into a bot with OTP.
-      expect(normalizeAzMobile(p.user.phone)).toBeNull();
+      expect(p.user.phone!.startsWith('+99400')).toBe(true);
+      // Bot numbers are not valid mobiles and bots have no email: nobody can ever log into a bot with OTP.
+      expect(normalizeAzMobile(p.user.phone!)).toBeNull();
+      expect(p.user.email).toBeNull();
 
       const wallet = await t.ledger.balance(p.walletAccountId!);
       expect(wallet).toEqual({ posted: 10_000, held: 0, available: 10_000 });

@@ -24,6 +24,24 @@ export const OtpRequestResponseSchema = z.object({
   devCode: z.string().optional(),
 });
 
+export const EmailOtpRequestBodySchema = z.object({
+  /** Checked on the server (EMAIL_INVALID), so the apps get a localized message instead of VALIDATION_FAILED. */
+  email: z.string().trim().min(3).max(254),
+  app: LoginApp,
+  locale: LocaleSchema.optional(),
+});
+
+export const EmailOtpRequestResponseSchema = z.object({
+  challengeId: Id,
+  /** Normalized (trimmed, lower-cased) email. */
+  email: z.string(),
+  expiresAt: IsoDateTime,
+  resendAfterSec: z.int(),
+  channel: z.string(),
+  /** Only when OTP_DEV_ECHO=true (development). Never in production. */
+  devCode: z.string().optional(),
+});
+
 export const OtpVerifyBodySchema = z.object({
   challengeId: Id,
   code: z.string().regex(/^\d{6}$/),
@@ -73,6 +91,14 @@ export const authEndpoints = {
     body: OtpRequestBodySchema,
     response: OtpRequestResponseSchema,
     summary: 'Sends a 6-digit login code over WhatsApp (or the configured channel)',
+  }),
+  emailOtpRequest: endpoint({
+    method: 'POST',
+    path: '/auth/email/request',
+    auth: 'none',
+    body: EmailOtpRequestBodySchema,
+    response: EmailOtpRequestResponseSchema,
+    summary: 'Sends a 6-digit login code to the email address (the apps log in this way); verify it with otpVerify',
   }),
   otpVerify: endpoint({
     method: 'POST',

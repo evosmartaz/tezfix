@@ -8,7 +8,7 @@ import { createMobileRuntime, RuntimeProvider, type MobileRuntime } from '../src
 import { createMemoryStorage, STORAGE_KEYS } from '../src/storage';
 import { otpFlowStore } from '../src/auth/flow';
 import { ToastProvider } from '../src/ui/Toast';
-import { PhoneScreen } from '../src/screens/auth/PhoneScreen';
+import { EmailScreen } from '../src/screens/auth/EmailScreen';
 import { OtpScreen } from '../src/screens/auth/OtpScreen';
 import { ProfileScreen } from '../src/screens/auth/ProfileScreen';
 import { makeMe } from './fixtures';
@@ -47,7 +47,7 @@ function setup(handler: (path: string, body: unknown) => Reply, app: 'CUSTOMER' 
 
 const challenge = (over: Record<string, unknown> = {}) => ({
   challengeId: 'ch_1',
-  phone: '+994501234567',
+  email: 'nizami@gmail.com',
   expiresAt: '2026-10-25T10:05:00.000Z',
   resendAfterSec: 60,
   channel: 'console',
@@ -70,47 +70,57 @@ beforeEach(() => {
   otpFlowStore.getState().clear();
 });
 
-describe('PhoneScreen', () => {
-  it('requests a code for the normalized number and continues to the OTP screen', async () => {
+// Spec change 2026-12-07 (the founder's decision): the apps log in by email; the code is emailed (was: phone + WhatsApp).
+describe('EmailScreen', () => {
+  it('requests a code for the trimmed, lower-cased address and continues to the OTP screen', async () => {
     const { calls, wrap } = setup(() => ({ status: 200, body: challenge() }));
     const onCodeSent = jest.fn();
-    await render(wrap(<PhoneScreen onCodeSent={onCodeSent} />));
-    // App UI.02 A1: the field is labelled "Telefon nömrəsi" (was the "Telefon nömrəsi ilə daxil olun" title).
-    expect(screen.getByText('Telefon nömrəsi')).toBeTruthy();
-    const button = screen.getByTestId('phone-continue');
-    expect(button.props.accessibilityState.disabled).toBe(true);
+    await render(wrap(<EmailScreen onCodeSent={onCodeSent} />));
+    expect(screen.getByText('E-poçt')).toBeTruthy();
+    const input = screen.getByTestId('email-input');
+    expect(input.props.keyboardType).toBe('email-address');
+    expect(input.props.autoCapitalize).toBe('none');
+    expect(screen.getByTestId('email-continue').props.accessibilityState.disabled).toBe(true);
 
-    await fireEvent.changeText(screen.getByTestId('phone-input'), '050 123 45 67');
-    expect(screen.getByTestId('phone-continue').props.accessibilityState.disabled).toBe(false);
-    await fireEvent.press(screen.getByTestId('phone-continue'));
+    await fireEvent.changeText(screen.getByTestId('email-input'), '  Nizami@Gmail.com ');
+    expect(screen.getByTestId('email-continue').props.accessibilityState.disabled).toBe(false);
+    await fireEvent.press(screen.getByTestId('email-continue'));
 
     await waitFor(() => expect(onCodeSent).toHaveBeenCalledTimes(1));
-    expect(calls[0]).toMatchObject({ path: '/auth/otp/request', method: 'POST', body: { phone: '+994501234567', app: 'CUSTOMER', locale: 'az' } });
+    expect(calls[0]).toMatchObject({ path: '/auth/email/request', method: 'POST', body: { email: 'nizami@gmail.com', app: 'CUSTOMER', locale: 'az' } });
     expect(otpFlowStore.getState().challenge?.challengeId).toBe('ch_1');
   });
 
   it('shows the localized server error', async () => {
     const { wrap } = setup(() => ({ status: 429, body: { error: { code: 'OTP_COOLDOWN', message: 'x' } } }));
     const onCodeSent = jest.fn();
-    await render(wrap(<PhoneScreen onCodeSent={onCodeSent} />));
-    await fireEvent.changeText(screen.getByTestId('phone-input'), '0501234567');
-    await fireEvent.press(screen.getByTestId('phone-continue'));
+    await render(wrap(<EmailScreen onCodeSent={onCodeSent} />));
+    await fireEvent.changeText(screen.getByTestId('email-input'), 'nizami@gmail.com');
+    await fireEvent.press(screen.getByTestId('email-continue'));
     await waitFor(() => expect(screen.getByText('Yeni kod üçün bir az gözləyin')).toBeTruthy());
     expect(onCodeSent).not.toHaveBeenCalled();
   });
 
-  it('tells the user up front that the code comes over WhatsApp (there is no SMS)', async () => {
+  it('tells the user up front that the code comes by email', async () => {
     const { wrap } = setup(() => ({ status: 200, body: challenge() }));
-    await render(wrap(<PhoneScreen onCodeSent={jest.fn()} />));
-    expect(screen.getByTestId('phone-whatsapp-hint').props.children).toBe('Təsdiq kodunu WhatsApp-a göndərəcəyik');
+    await render(wrap(<EmailScreen onCodeSent={jest.fn()} />));
+    expect(screen.getByTestId('email-hint').props.children).toBe('Təsdiq kodunu e-poçtunuza göndərəcəyik');
   });
 
-  it('does not submit a landline number', async () => {
+  it.each(['nizami', 'nizami@gmail', 'nizami gmail.com', '@gmail.com'])('does not submit "%s"', async (typed) => {
     const { calls, wrap } = setup(() => ({ status: 200, body: challenge() }));
-    await render(wrap(<PhoneScreen onCodeSent={jest.fn()} />));
-    await fireEvent.changeText(screen.getByTestId('phone-input'), '012 123 45 67');
-    await fireEvent.press(screen.getByTestId('phone-continue'));
+    await render(wrap(<EmailScreen onCodeSent={jest.fn()} />));
+    await fireEvent.changeText(screen.getByTestId('email-input'), typed);
+    expect(screen.getByTestId('email-continue').props.accessibilityState.disabled).toBe(true);
+    await fireEvent(screen.getByTestId('email-input'), 'submitEditing');
     expect(calls).toHaveLength(0);
+  });
+
+  it('keeps the address typed before when the user comes back from the code screen', async () => {
+    const { wrap } = setup(() => ({ status: 200, body: challenge() }));
+    otpFlowStore.getState().setChallenge(challenge());
+    await render(wrap(<EmailScreen onCodeSent={jest.fn()} />));
+    expect(screen.getByTestId('email-input').props.value).toBe('nizami@gmail.com');
   });
 
   describe('terms (UX-C14)', () => {
@@ -126,22 +136,22 @@ describe('PhoneScreen', () => {
       Object.assign(extra, { termsUrl: 'https://evosmart.az/tezfix/terms', privacyUrl: 'https://evosmart.az/tezfix/privacy' });
       const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
       const { wrap } = setup(() => ({ status: 200, body: challenge() }));
-      await render(wrap(<PhoneScreen onCodeSent={jest.fn()} />));
+      await render(wrap(<EmailScreen onCodeSent={jest.fn()} />));
       expect(screen.getByText('Davam etməklə İstifadə şərtləri və Məxfilik siyasəti ilə razılaşırsınız')).toBeTruthy();
-      const terms = screen.getByTestId('phone-terms-link');
+      const terms = screen.getByTestId('email-terms-link');
       expect(terms.props.accessibilityRole).toBe('link');
       expect(StyleSheet.flatten(terms.props.style).textDecorationLine).toBe('underline');
       await fireEvent.press(terms);
       expect(open).toHaveBeenLastCalledWith('https://evosmart.az/tezfix/terms');
-      await fireEvent.press(screen.getByTestId('phone-privacy-link'));
+      await fireEvent.press(screen.getByTestId('email-privacy-link'));
       expect(open).toHaveBeenLastCalledWith('https://evosmart.az/tezfix/privacy');
     });
 
     it('keeps plain text (no dead links) when the pages are not configured', async () => {
       const { wrap } = setup(() => ({ status: 200, body: challenge() }));
-      await render(wrap(<PhoneScreen onCodeSent={jest.fn()} />));
-      expect(screen.getByTestId('phone-terms').props.children).toBe('Davam etməklə istifadə şərtləri və məxfilik siyasəti ilə razılaşırsınız');
-      expect(screen.queryByTestId('phone-terms-link')).toBeNull();
+      await render(wrap(<EmailScreen onCodeSent={jest.fn()} />));
+      expect(screen.getByTestId('email-terms').props.children).toBe('Davam etməklə istifadə şərtləri və məxfilik siyasəti ilə razılaşırsınız');
+      expect(screen.queryByTestId('email-terms-link')).toBeNull();
     });
   });
 });
@@ -170,25 +180,26 @@ describe('OtpScreen', () => {
     expect(runtime.auth.getState()).toMatchObject({ status: 'signedIn', accessToken: 'access-1' });
     expect(storage.data.get(STORAGE_KEYS.refreshToken)).toBe('refresh-1');
     expect(otpFlowStore.getState().challenge).toBeNull();
-    // Clearing the challenge after sign-in must not navigate back to the phone screen.
+    // Clearing the challenge after sign-in must not navigate back to the email screen.
     expect(onBack).not.toHaveBeenCalled();
   });
 
   it.each([
-    ['az', '+994 50 123 45 67 nömrəsinə WhatsApp ilə göndərilən 6 rəqəmli kodu daxil edin'],
-    ['ru', 'Введите 6-значный код, отправленный в WhatsApp на номер +994 50 123 45 67'],
-    ['en', 'Enter the 6-digit code sent via WhatsApp to +994 50 123 45 67'],
-  ] as const)('the subtitle says where the code went: WhatsApp and the number (%s)', async (lng, text) => {
+    ['az', 'nizami@gmail.com ünvanına göndərilən 6 rəqəmli kodu daxil edin', 'Məktub gəlməyibsə, «Spam» qovluğuna baxın'],
+    ['ru', 'Введите 6-значный код, отправленный на nizami@gmail.com', 'Нет письма? Проверьте папку «Спам»'],
+    ['en', 'Enter the 6-digit code sent to nizami@gmail.com', 'No email? Check your spam folder'],
+  ] as const)('the subtitle says where the code went, and where else to look (%s)', async (lng, text, spam) => {
     const { wrap } = setup(() => ({ status: 200 }));
-    otpFlowStore.getState().setChallenge(challenge({ channel: 'whatsapp', devCode: null }));
+    otpFlowStore.getState().setChallenge(challenge({ channel: 'smtp', devCode: null }));
     await i18n.changeLanguage(lng);
     try {
       await render(wrap(<OtpScreen onBack={jest.fn()} onSignedIn={jest.fn()} />));
       expect(screen.getByText(text)).toBeTruthy();
-      // Board A2: the number itself is bold inside the muted sentence.
-      const phone = screen.getByTestId('otp-phone');
-      expect(phone.props.children).toBe('+994 50 123 45 67');
-      expect(StyleSheet.flatten(phone.props.style).fontFamily).toBe('Inter_600SemiBold');
+      // Board A2: the address itself is bold inside the muted sentence.
+      const email = screen.getByTestId('otp-email');
+      expect(email.props.children).toBe('nizami@gmail.com');
+      expect(StyleSheet.flatten(email.props.style).fontFamily).toBe('Inter_600SemiBold');
+      expect(screen.getByTestId('otp-spam-hint').props.children).toBe(spam);
     } finally {
       await i18n.changeLanguage('az');
     }
@@ -216,7 +227,7 @@ describe('OtpScreen', () => {
     expect(screen.getByTestId('otp-resend').props.accessibilityLabel).toBe('Kodu yenidən göndər');
     await fireEvent.press(screen.getByTestId('otp-resend'));
     await waitFor(() => expect(screen.getByText('Yeni kod göndərildi')).toBeTruthy());
-    expect(calls[0]).toMatchObject({ path: '/auth/otp/request', body: { phone: '+994501234567', app: 'CUSTOMER' } });
+    expect(calls[0]).toMatchObject({ path: '/auth/email/request', body: { email: 'nizami@gmail.com', app: 'CUSTOMER' } });
     expect(otpFlowStore.getState().challenge?.challengeId).toBe('ch_2');
     expect(screen.getByText('Test rejimi: kodunuz 111222')).toBeTruthy();
   });
@@ -229,7 +240,17 @@ describe('OtpScreen', () => {
     expect(calls).toHaveLength(0);
   });
 
-  it('without a pending challenge it returns to the phone screen', async () => {
+  it('"E-poçtu dəyiş" goes back to the email screen', async () => {
+    const { wrap } = setup(() => ({ status: 200 }));
+    otpFlowStore.getState().setChallenge(challenge());
+    const onBack = jest.fn();
+    await render(wrap(<OtpScreen onBack={onBack} onSignedIn={jest.fn()} />));
+    expect(screen.getByText('E-poçtu dəyiş')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('otp-change-email'));
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('without a pending challenge it returns to the email screen', async () => {
     const { wrap } = setup(() => ({ status: 200 }));
     const onBack = jest.fn();
     await render(wrap(<OtpScreen onBack={onBack} onSignedIn={jest.fn()} />));
@@ -300,5 +321,68 @@ describe('ProfileScreen', () => {
     expect(fileUri).toMatch(/manipulated-\d+\.jpg$/);
     expect(fileUri).not.toBe('file:///picked/photo.jpg');
     expect(calls.find((c) => c.path === '/me')?.body).toEqual({ firstName: 'Aysel', lastName: 'Quliyeva', photoFileId: '11111111-1111-4111-8111-111111111111' });
+  });
+
+  describe('optional contact number (email accounts start without one)', () => {
+    async function emailAccount(runtime: MobileRuntime) {
+      await runtime.auth.getState().signIn(tokens, makeMe({ profileComplete: false, firstName: null, lastName: null, phone: null, email: 'aysel@gmail.com' }));
+    }
+
+    it('says why the number helps and saves without one when the field stays empty', async () => {
+      const updated = makeMe({ firstName: 'Aysel', lastName: 'Quliyeva', phone: null, email: 'aysel@gmail.com' });
+      const { calls, wrap, runtime } = setup((path) => (path === '/me' ? { status: 200, body: updated } : { status: 404 }));
+      await emailAccount(runtime);
+      const onDone = jest.fn();
+      await render(wrap(<ProfileScreen onDone={onDone} />));
+      expect(screen.getByText('Telefon nömrəsi (istəyə bağlı)')).toBeTruthy();
+      expect(screen.getByTestId('profile-phone-hint').props.children).toBe(
+        'Sifariş zamanı sizə zəng edə bilsinlər deyə. Nömrə olmadan əlaqə yalnız çatla olur.',
+      );
+      await fireEvent.changeText(screen.getByTestId('profile-first-name'), 'Aysel');
+      await fireEvent.changeText(screen.getByTestId('profile-last-name'), 'Quliyeva');
+      await fireEvent.press(screen.getByTestId('profile-save'));
+      await waitFor(() => expect(onDone).toHaveBeenCalledWith(updated));
+      expect(calls[0].body).toEqual({ firstName: 'Aysel', lastName: 'Quliyeva' });
+    });
+
+    it('sends a typed number in E.164', async () => {
+      const updated = makeMe({ firstName: 'Aysel', lastName: 'Quliyeva', phone: '+994551112233', email: 'aysel@gmail.com' });
+      const { calls, wrap, runtime } = setup((path) => (path === '/me' ? { status: 200, body: updated } : { status: 404 }));
+      await emailAccount(runtime);
+      const onDone = jest.fn();
+      await render(wrap(<ProfileScreen onDone={onDone} />));
+      await fireEvent.changeText(screen.getByTestId('profile-first-name'), 'Aysel');
+      await fireEvent.changeText(screen.getByTestId('profile-last-name'), 'Quliyeva');
+      await fireEvent.changeText(screen.getByTestId('profile-phone'), '055 111 22 33');
+      await fireEvent.press(screen.getByTestId('profile-save'));
+      await waitFor(() => expect(onDone).toHaveBeenCalledWith(updated));
+      expect(calls[0].body).toEqual({ firstName: 'Aysel', lastName: 'Quliyeva', phone: '+994551112233' });
+    });
+
+    it('an incomplete number is not sent', async () => {
+      const { calls, wrap, runtime } = setup(() => ({ status: 200 }));
+      await emailAccount(runtime);
+      await render(wrap(<ProfileScreen onDone={jest.fn()} />));
+      await fireEvent.changeText(screen.getByTestId('profile-first-name'), 'Aysel');
+      await fireEvent.changeText(screen.getByTestId('profile-last-name'), 'Quliyeva');
+      await fireEvent.changeText(screen.getByTestId('profile-phone'), '55 111');
+      await fireEvent.press(screen.getByTestId('profile-save'));
+      expect(screen.getByText('Düzgün mobil nömrə daxil edin')).toBeTruthy();
+      expect(calls).toHaveLength(0);
+    });
+
+    it('a number that belongs to another account is reported under the field', async () => {
+      const { wrap, runtime } = setup(() => ({ status: 409, body: { error: { code: 'PHONE_TAKEN', message: 'x' } } }));
+      await emailAccount(runtime);
+      const onDone = jest.fn();
+      await render(wrap(<ProfileScreen onDone={onDone} />));
+      await fireEvent.changeText(screen.getByTestId('profile-first-name'), 'Aysel');
+      await fireEvent.changeText(screen.getByTestId('profile-last-name'), 'Quliyeva');
+      await fireEvent.changeText(screen.getByTestId('profile-phone'), '055 111 22 33');
+      await fireEvent.press(screen.getByTestId('profile-save'));
+      await waitFor(() => expect(screen.getByText('Bu nömrə artıq başqa hesaba bağlıdır')).toBeTruthy());
+      expect(screen.queryByTestId('profile-error')).toBeNull();
+      expect(onDone).not.toHaveBeenCalled();
+    });
   });
 });

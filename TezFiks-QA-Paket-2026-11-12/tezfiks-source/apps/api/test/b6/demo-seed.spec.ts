@@ -180,4 +180,20 @@ describe('demo seed', () => {
     expect(await counts()).toEqual(before);
     await expectLedgerBalanced(t);
   });
+
+  it('gives every demo person a login email (.test, never deliverable), also on databases seeded before email login', async () => {
+    for (const l of result.logins) expect(l.email).toMatch(/^[a-z]+@demo\.tezfiks\.test$/);
+    expect(new Set(result.logins.map((l) => l.email)).size).toBe(10);
+    for (const p of Object.values(SEED_PEOPLE)) expect((await userByPhone(p.phone)).email).toBe(p.email);
+
+    // A database seeded by the phone-login version: the emails are missing; the next (skipped) run fills them in,
+    // except an address that already has its own account.
+    await t.prisma.user.updateMany({ where: { phone: { in: Object.values(SEED_PEOPLE).map((p) => p.phone) } }, data: { email: null } });
+    const squatter = await t.prisma.user.create({ data: { email: SEED_PEOPLE.aysel.email } });
+    const again = await t.app.get(DemoSeedService).run({ log: () => undefined });
+    expect(again.skipped).toBe(true);
+    expect((await userByPhone(SEED_PEOPLE.rauf.phone)).email).toBe(SEED_PEOPLE.rauf.email);
+    expect((await userByPhone(SEED_PEOPLE.aysel.phone)).email).toBeNull();
+    expect((await t.prisma.user.findUniqueOrThrow({ where: { id: squatter.id } })).email).toBe(SEED_PEOPLE.aysel.email);
+  });
 });

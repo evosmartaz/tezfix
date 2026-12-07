@@ -405,6 +405,6 @@ describe('notifications and profile', () => {
     await waitFor(() => expect(screen.getByTestId('profile-delete-confirm')).toBeTruthy());
     await fireEvent.press(screen.getByTestId('profile-delete-confirm'));
     await waitFor(() => expect(world.calls.some((c) => c.method === 'DELETE' && c.path === '/me')).toBe(true));
-    await waitFor(() => expect(r.getPathname()).toBe('/phone'));
+    await waitFor(() => expect(r.getPathname()).toBe('/login'));
   });
 });

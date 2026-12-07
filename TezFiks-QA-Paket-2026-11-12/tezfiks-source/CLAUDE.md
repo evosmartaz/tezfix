@@ -19,9 +19,9 @@ solo handymen or company ("park") members accept, travel, fix, and get paid. And
 - Free cancel for both sides within 5 min of acceptance. Decline on arrival: the provider's 10 AZN is refunded; the customer pays 15 AZN (10 to the provider, 5 to the platform).
 - Emergency requests: +5 AZN per handyman, paid by the customer. A customer may request several handymen (slots).
 - Dispatch uses H3 rings (res 7) that widen over time. Companies also get a list-style dispatch board. Company workers see only location and the customer's name and photo.
-- Chat and phone numbers unlock when the handyman is about 5 min away. Names and photos are always visible. Phones never appear in offers, lists or push payloads.
+- Chat and phone numbers unlock when the handyman is about 5 min away. The phone is optional (unverified contact number added in the profile, one account per number); without it the sides use in-app chat only. Names and photos are always visible. Phones never appear in offers, lists or push payloads; emails are never shown to the other side.
 - Solo handymen: ID + face check, pending until admin approval. Companies add members via invite links; managers assign jobs (phone or web).
-- Login by phone OTP over a WhatsApp bot (no SMS). Languages: az (default), ru, en.
+- Login by email + 6-digit code sent by email (since 2026-12-07; `POST /auth/email/request`, then `/auth/otp/verify`; SMTP via `EMAIL_OTP_CHANNEL`; no password, no SMS). A verified (trimmed, lower-cased) email is the account; old phone-only accounts stay separate. The phone/WhatsApp OTP endpoint remains only for old app versions. Languages: az (default), ru, en.
 - Demo only: admins can top up balances; payments are test-mode.
 
 ## Monorepo layout (npm 11 workspaces, Node >= 24, TypeScript 6)
@@ -93,7 +93,7 @@ The build runs in waves of parallel lanes (implement, then adversarial review, t
   Suites at 7edfbd8: API 692/692, panel 423, customer 383, pro 222, mobile 201, shared 34, i18n 5; all typechecks clean.
 - Live: API https://evosmart.az/tezfix/api, panels https://tezfiks.evosmart.az (own vhost + Let's Encrypt), APKs at `/download/`.
   Server: Docker Compose project `tezfiks` in `/opt/tezfiks` (deploy: `git archive HEAD | ssh ... tar -x`, then `up -d --build`; README "Deployment").
-  It runs with DEMO_MODE=true; the launch checklist (leave demo mode, WhatsApp OTP, Maps billing, payments, push) is in README "Status".
+  It runs with DEMO_MODE=true; the launch checklist (leave demo mode, SMTP mail sender for login codes, Maps billing, payments, push) is in README "Status".
 - Maestro tours: `e2e/maestro/*.yaml`, five screen sizes via `e2e/run-screen-sizes.sh` (Maestro 2.11 in `~/tools/maestro-2.11.0`).
 - Device-only bugs already fixed: R8 stripping WorkManager in release APKs (aaf43cd); photo uploads through expo/fetch (4d54e96).
 - Gradle does not see changes in `packages/*` or `EXPO_PUBLIC_*`: rebuild the JS with

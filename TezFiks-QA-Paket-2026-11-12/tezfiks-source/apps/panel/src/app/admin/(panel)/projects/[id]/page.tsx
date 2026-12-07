@@ -74,6 +74,7 @@ export default async function AdminProjectPage({ params }: { params: Promise<{ i
                 ),
               },
               { label: tc('fields.phone'), value: customer.phone },
+              { label: tc('fields.email'), value: customer.email },
               { label: tc('fields.voen'), value: customer.voen ?? '—' },
             ]}
           />

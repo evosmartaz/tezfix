@@ -72,23 +72,24 @@ describe('AdminLoginForm', () => {
 });
 
 describe('CompanyLoginForm', () => {
+  // Spec change 2026-12-07 (founder's decision): the company panel logs in by email; the code is emailed.
   const challenge = {
     challengeId: IDS.challenge,
-    phone: '+994501234567',
+    email: 'elvin@gmail.com',
     expiresAt: new Date(Date.now() + 300_000).toISOString(),
     resendAfterSec: 60,
     devCode: '123456',
   };
 
-  it('rejects an invalid phone locally', async () => {
+  it('rejects an invalid email locally', async () => {
     renderPanel(<CompanyLoginForm />);
-    fireEvent.change(screen.getByLabelText('Telefon nömrəsi'), { target: { value: '12' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Kodu WhatsApp-a göndər' }));
-    expect(await screen.findByText('Düzgün mobil nömrə daxil edin')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('E-poçt'), { target: { value: 'elvin@gmail' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Kodu e-poçta göndər' }));
+    expect(await screen.findByText('Düzgün e-poçt ünvanı daxil edin')).toBeTruthy();
     expect(actions.companyOtpRequestAction).not.toHaveBeenCalled();
   });
 
-  it('formats the phone as typed, requests the code, shows the dev hint and auto-submits 6 digits', async () => {
+  it('requests the code for the trimmed, lower-cased email, shows the dev hint and auto-submits 6 digits', async () => {
     actions.companyOtpRequestAction.mockResolvedValue({ ok: true, data: challenge });
     actions.companyOtpVerifyAction.mockResolvedValue({
       ok: false,
@@ -96,16 +97,17 @@ describe('CompanyLoginForm', () => {
       message: 'Kod yanlışdır',
     });
     renderPanel(<CompanyLoginForm next={`/company/${IDS.companyA}`} />);
-    const phone = screen.getByLabelText('Telefon nömrəsi') as HTMLInputElement;
-    fireEvent.change(phone, { target: { value: '0501234567' } });
-    expect(phone.value).toBe('050 123 45 67');
-    fireEvent.click(screen.getByRole('button', { name: 'Kodu WhatsApp-a göndər' }));
+    const email = screen.getByLabelText('E-poçt') as HTMLInputElement;
+    expect(email.type).toBe('email');
+    fireEvent.change(email, { target: { value: ' Elvin@Gmail.com ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Kodu e-poçta göndər' }));
     await waitFor(() =>
-      expect(actions.companyOtpRequestAction).toHaveBeenCalledWith({ phone: '050 123 45 67' }),
+      expect(actions.companyOtpRequestAction).toHaveBeenCalledWith({ email: 'elvin@gmail.com' }),
     );
 
     expect(await screen.findByText('Test rejimi: kod 123456')).toBeTruthy();
-    expect(screen.getByText(/Kod WhatsApp-da \+994 50 123 45 67 nömrəsinə göndərildi/)).toBeTruthy();
+    expect(screen.getByText(/Kod elvin@gmail\.com ünvanına göndərildi/)).toBeTruthy();
+    expect(screen.getByText(/Məktub gəlməyibsə, «Spam» qovluğuna baxın/)).toBeTruthy();
     expect(screen.getByText(/Yeni kod 60 san sonra/)).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText('6 rəqəmli kod'), { target: { value: '12a3456' } });
@@ -126,8 +128,8 @@ describe('CompanyLoginForm', () => {
       message: 'Yeni kod üçün bir az gözləyin',
     });
     renderPanel(<CompanyLoginForm />);
-    fireEvent.change(screen.getByLabelText('Telefon nömrəsi'), { target: { value: '+994 55 765 43 21' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Kodu WhatsApp-a göndər' }));
+    fireEvent.change(screen.getByLabelText('E-poçt'), { target: { value: 'rauf@demo.tezfiks.test' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Kodu e-poçta göndər' }));
     expect(await screen.findByText('Yeni kod üçün bir az gözləyin')).toBeTruthy();
   });
 });

@@ -15,7 +15,10 @@ import {
 
 export const MeSchema = z.object({
   id: Id,
-  phone: z.string(),
+  /** Optional, unverified contact number (E.164). Null until the user adds one. */
+  phone: z.string().nullable(),
+  /** Login email. Null only for accounts made by the old phone login. */
+  email: z.string().nullable(),
   firstName: z.string().nullable(),
   lastName: z.string().nullable(),
   photo: FileRefSchema.nullable(),
@@ -52,6 +55,8 @@ export const UpdateMeBodySchema = z.object({
   lastName: z.string().trim().min(1).max(60).optional(),
   locale: LocaleSchema.optional(),
   photoFileId: Id.nullable().optional(),
+  /** Contact number shown to the other side of a job; null or "" removes it. Azerbaijani mobile (PHONE_INVALID, PHONE_TAKEN). */
+  phone: z.string().trim().max(32).nullable().optional(),
 });
 
 export const RegisterDeviceBodySchema = z.object({

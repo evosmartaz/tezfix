@@ -53,6 +53,7 @@ export default async function AdminCustomerPage({ params }: { params: Promise<{ 
           <InfoList
             items={[
               { label: tc('fields.phone'), value: c.phone },
+              { label: tc('fields.email'), value: c.email },
               { label: tc('fields.companyName'), value: c.companyName ?? '—' },
               { label: t('columns.requests'), value: c.requestsCount },
               { label: t('columns.rating'), value: <Rating value={c.ratingAvg} /> },

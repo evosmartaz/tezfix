@@ -5,7 +5,7 @@ import { ApiException } from '../../common/http/api-exception';
 import { num, ratingAvg } from '../../common/mapping';
 import { LedgerService } from '../ledger/ledger.service';
 import { AdminRequestsService, customerName } from './admin-requests.service';
-import { DEFAULT_LIMIT, SqlWhere, decodeTimeCursor, encodeTimeCursor, phoneSearchDigits } from './admin-common';
+import { DEFAULT_LIMIT, SqlWhere, decodeTimeCursor, emailSearchTerm, encodeTimeCursor, phoneSearchDigits } from './admin-common';
 
 type CustomersQuery = EndpointQuery<typeof api.admin.customers>;
 type CustomersPage = EndpointOutput<typeof api.admin.customers>;
@@ -37,6 +37,8 @@ export class AdminCustomersService {
       if (/^\d{3,}$/.test(compact)) ors.push(`strpos(coalesce(ca.voen, ''), ${w.p(compact)}) > 0`);
       const digits = phoneSearchDigits(q.q);
       if (digits) ors.push(`strpos(regexp_replace(u.phone, '[^0-9]', '', 'g'), ${w.p(digits)}) > 0`);
+      const mail = emailSearchTerm(q.q);
+      if (mail) ors.push(`strpos(coalesce(u.email, ''), ${w.p(mail)}) > 0`);
       w.add(`(${ors.join(' OR ')})`);
     }
     const cur = decodeTimeCursor(q.cursor);
@@ -59,7 +61,7 @@ export class AdminCustomersService {
       this.prisma.customerAccount.findMany({
         where: { id: { in: ids } },
         include: {
-          owner: { select: { firstName: true, lastName: true, phone: true, status: true } },
+          owner: { select: { firstName: true, lastName: true, phone: true, email: true, status: true } },
           wallet: { select: { postedBalance: true, heldBalance: true } },
         },
       }),
@@ -75,6 +77,7 @@ export class AdminCustomersService {
         userId: a.ownerUserId,
         name: customerName(a),
         phone: a.owner.phone,
+        email: a.owner.email,
         type: a.type,
         companyName: a.companyName ?? null,
         requestsCount: countOf.get(a.id) ?? 0,

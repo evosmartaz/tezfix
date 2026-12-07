@@ -521,3 +521,33 @@ updates, backups with a `pg_dump` cron, the Supabase move).
 - Panel paths `/tezfix/admin` and `/tezfix/company`, and the Android package ids `az.tezfiks.app` / `az.tezfiks.usta`, are assumptions to
   confirm before the first store upload.
 - A real KYC vendor (Sumsub or Veriff) and a real acquirer (Payriff or Epoint) at launch, behind the existing ports.
+
+## Amendment 2026-12-07: email login
+
+Decided by the founder on 2026-12-07; it overrides decision 19 in §2 (WhatsApp login codes), the "Login" column of §3 and
+the phone/WhatsApp OTP parts of §§9, 12, 13, 14 and 19. The original sections above are kept as written.
+
+- **Login is by email.** Both apps and the company panel offer only email + a 6-digit code sent by email (no password, no SMS):
+  `POST /auth/email/request {email, app, locale?}` sends the code, the existing `POST /auth/otp/verify` checks it. Same limits
+  as before: valid 5 minutes, 60 s resend cooldown, 5 codes per hour per address, 20 per hour per IP, 5 wrong attempts.
+  Emails are trimmed and lower-cased; a verified email is the account. The phone/WhatsApp endpoint (`POST /auth/otp/request`)
+  stays in the API for old app versions but is no longer offered. Old phone-only accounts stay separate: an email login opens
+  a new account, with no automatic linking.
+- **The phone number is optional and unverified.** Users may add it in their profile (Azerbaijani mobile, one account per
+  number). It is used only as the contact number shown to the other side of a job after the contact unlock (§4.4, about
+  5 minutes away); without it the two sides use the in-app chat only. Phones still never appear in offers, lists or push
+  payloads. Emails are never shown to the other side of a job (admins see them; company managers see their members').
+- **Account deletion** also clears the email (the phone becomes the `deleted:<id>` tombstone as before), so the address can
+  sign up again as a new account.
+- **Sending:** an `EmailOtpChannel` with `console` (default: the code is only written to the API log) and `smtp` (any SMTP
+  server: Gmail with an app password, Brevo, Resend, Amazon SES, the domain's own mail). Settings: `EMAIL_OTP_CHANNEL`,
+  `SMTP_HOST`, `SMTP_PORT` (default 587), `SMTP_SECURE` (false = STARTTLS required; true = implicit TLS, usually 465),
+  `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`. The API refuses to start with `smtp` but no `SMTP_HOST`/`MAIL_FROM`, or with only one
+  of `SMTP_USER`/`SMTP_PASS`. SPF/DKIM for the `MAIL_FROM` domain keep the codes out of spam.
+- **Store review and demo:** `OTP_REVIEW_EMAIL` + `OTP_REVIEW_CODE` (one dedicated address, fixed non-trivial code, nothing
+  sent, normal limits, allowed in production). Demo only: `OTP_BYPASS_EMAILS` + `OTP_BYPASS_CODE`; the demo people have
+  `<name>@demo.tezfiks.test` addresses (docs/demo.md). `OTP_DEV_ECHO` still returns the code in development.
+- **Launch and privacy:** the Meta-verified business / WhatsApp template (open item in §19) is no longer needed; an SMTP account
+  is. Email is a new personal data type (collected, required, account management and app functionality; delivered through
+  the mail provider as a service provider); the phone number becomes optional. The privacy policy, terms, deletion page and
+  Play Data safety answers were updated to match.

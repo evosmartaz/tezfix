@@ -13,6 +13,8 @@ export const ERROR_CODES = [
   'OTP_TOO_MANY_ATTEMPTS',
   'OTP_COOLDOWN',
   'PHONE_INVALID',
+  'EMAIL_INVALID',
+  'PHONE_TAKEN',
   'SESSION_REVOKED',
   'REFRESH_INVALID',
   'INVALID_CREDENTIALS',
@@ -76,6 +78,9 @@ export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
   OTP_TOO_MANY_ATTEMPTS: 429,
   OTP_COOLDOWN: 429,
   PHONE_INVALID: 400,
+  EMAIL_INVALID: 400,
+  /** The contact phone typed in the profile already belongs to another account. */
+  PHONE_TAKEN: 409,
   SESSION_REVOKED: 401,
   REFRESH_INVALID: 401,
   INVALID_CREDENTIALS: 401,

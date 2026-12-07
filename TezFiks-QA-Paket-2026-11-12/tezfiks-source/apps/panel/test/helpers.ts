@@ -44,6 +44,7 @@ export function meFixture(companies: Me['companies'] = []): Me {
   return {
     id: IDS.user,
     phone: '+994501234567',
+    email: null,
     firstName: 'Elvin',
     lastName: 'Məmmədov',
     photo: null,

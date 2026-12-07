@@ -13,13 +13,14 @@ import { Header, Screen } from '../../ui/Screen';
 import { AppText } from '../../ui/Text';
 import { TextField } from '../../ui/TextField';
 import { useToast } from '../../ui/Toast';
+import { contactPhoneValue, OptionalPhoneField, phoneDigitsOf, phoneErrorOf } from '../ContactPhone';
 
 export interface ProfileScreenProps {
   onDone: (me: Me) => void;
   onBack?: () => void;
 }
 
-/** First/last name and an optional photo (shown when `me.profileComplete` is false). */
+/** First/last name, an optional photo and an optional contact number (shown when `me.profileComplete` is false). */
 export function ProfileScreen({ onDone, onBack }: ProfileScreenProps) {
   const { t } = useT();
   const runtime = useRuntime();
@@ -28,7 +29,8 @@ export function ProfileScreen({ onDone, onBack }: ProfileScreenProps) {
   const [firstName, setFirstName] = useState(me?.firstName ?? '');
   const [lastName, setLastName] = useState(me?.lastName ?? '');
   const [photo, setPhoto] = useState<PickedImage | null>(null);
-  const [errors, setErrors] = useState<{ firstName?: string; lastName?: string; form?: string }>({});
+  const [phoneDigits, setPhoneDigits] = useState(() => phoneDigitsOf(me?.phone));
+  const [errors, setErrors] = useState<{ firstName?: string; lastName?: string; phone?: string; form?: string }>({});
   const [saving, setSaving] = useState(false);
 
   const pickPhoto = async () => {
@@ -46,9 +48,16 @@ export function ProfileScreen({ onDone, onBack }: ProfileScreenProps) {
   const save = async () => {
     const f = firstName.trim();
     const l = lastName.trim();
-    const next = { firstName: f ? undefined : t('auth.firstNameRequired'), lastName: l ? undefined : t('auth.lastNameRequired') };
+    const phone = contactPhoneValue(phoneDigits);
+    const next = {
+      firstName: f ? undefined : t('auth.firstNameRequired'),
+      lastName: l ? undefined : t('auth.lastNameRequired'),
+      phone: phone.ok ? undefined : t('common:errors.PHONE_INVALID'),
+    };
     setErrors(next);
-    if (next.firstName || next.lastName) return;
+    if (next.firstName || next.lastName || !phone.ok) return;
+    // The number is optional: sent only when it differs from the stored one (none for a new email account).
+    const phonePatch = phone.phone !== (me?.phone ?? null) ? { phone: phone.phone } : {};
     setSaving(true);
     try {
       let photoFileId: string | undefined;
@@ -59,11 +68,14 @@ export function ProfileScreen({ onDone, onBack }: ProfileScreenProps) {
           toast.show(t('auth.photoUploadFailed'), { kind: 'error' });
         }
       }
-      const updated = await runtime.api.call(api.me.update, { body: { firstName: f, lastName: l, ...(photoFileId ? { photoFileId } : {}) } });
+      const updated = await runtime.api.call(api.me.update, {
+        body: { firstName: f, lastName: l, ...(photoFileId ? { photoFileId } : {}), ...phonePatch },
+      });
       runtime.auth.getState().setMe(updated);
       onDone(updated);
     } catch (err) {
-      setErrors({ form: errorMessage(t, err) });
+      const phoneError = phoneErrorOf(t, err);
+      setErrors(phoneError ? { phone: phoneError } : { form: errorMessage(t, err) });
     } finally {
       setSaving(false);
     }
@@ -106,6 +118,14 @@ export function ProfileScreen({ onDone, onBack }: ProfileScreenProps) {
         autoComplete="family-name"
         maxLength={60}
         testID="profile-last-name"
+      />
+      <OptionalPhoneField
+        value={phoneDigits}
+        onChange={(d) => {
+          setPhoneDigits(d);
+          if (errors.phone) setErrors((e) => ({ ...e, phone: undefined }));
+        }}
+        error={errors.phone}
       />
       {errors.form ? (
         <AppText variant="small" color="danger" testID="profile-error">

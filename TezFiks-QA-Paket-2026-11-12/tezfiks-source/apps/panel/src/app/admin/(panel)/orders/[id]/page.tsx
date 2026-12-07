@@ -136,6 +136,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
                   ),
                 },
                 { label: tc('fields.phone'), value: d.customer.phone },
+                { label: tc('fields.email'), value: d.customer.email },
                 { label: t('fields.customerType'), value: tc(`customerType.${d.customer.type}`) },
                 ...(d.customer.companyName ? [{ label: tc('fields.companyName'), value: d.customer.companyName }] : []),
               ]}

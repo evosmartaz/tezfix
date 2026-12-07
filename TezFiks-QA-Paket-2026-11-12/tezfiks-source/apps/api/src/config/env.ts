@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
+import { normalizeAzMobile, normalizeEmail } from '@tezfiks/shared';
 
 const bool = (def: boolean) =>
   z
@@ -60,6 +61,27 @@ export const EnvSchema = z.object({
     .string()
     .optional()
     .transform((v) => (v && /^\d{6}$/.test(v) ? v : undefined)),
+  /**
+   * Store review login: Google Play / App Store reviewers cannot receive WhatsApp codes, so ONE dedicated phone (owned by the
+   * company, used for nothing else) accepts the fixed OTP_REVIEW_CODE. Unlike OTP_BYPASS_* it is allowed outside the demo, but
+   * the phone keeps the normal cooldown and hourly limits, and loadEnv refuses a half-set pair, a non-mobile phone or a trivial code.
+   */
+  OTP_REVIEW_PHONE: optStr,
+  OTP_REVIEW_CODE: optStr,
+  /** Store review login by email (the apps log in by email): this one address accepts OTP_REVIEW_CODE, nothing is sent. */
+  OTP_REVIEW_EMAIL: optStr,
+  /** Demo only (like OTP_BYPASS_PHONES): these emails accept OTP_BYPASS_CODE and get nothing sent. */
+  OTP_BYPASS_EMAILS: csv,
+  /** Email login codes: console (logs the code; development) or smtp (any SMTP server: Gmail, Brevo, Resend, the domain's own). */
+  EMAIL_OTP_CHANNEL: z.enum(['console', 'smtp']).default('console'),
+  SMTP_HOST: optStr,
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+  /** true = TLS from the first byte (usually port 465); false = plain connect upgraded with STARTTLS (587), which is then required. */
+  SMTP_SECURE: bool(false),
+  SMTP_USER: optStr,
+  SMTP_PASS: optStr,
+  /** Sender shown to users, e.g. "TezFiks <no-reply@evosmart.az>". Must be an address the SMTP account may send from. */
+  MAIL_FROM: optStr,
   WHATSAPP_TOKEN: optStr,
   WHATSAPP_PHONE_NUMBER_ID: optStr,
   WHATSAPP_TEMPLATE: z.string().default('tezfiks_login'),
@@ -124,6 +146,15 @@ export function isWeakSecret(secret: string): boolean {
   return bitsPerChar * s.length < 128;
 }
 
+/** A fixed login code must not be guessable at a glance: not 6 digits, one repeated digit, a run (123456/654321) or a repeated pair/triple. */
+export function isTrivialOtpCode(code: string): boolean {
+  if (!/^\d{6}$/.test(code)) return true;
+  if (/^(\d)\1{5}$/.test(code) || /^(\d{2})\1{2}$/.test(code) || /^(\d{3})\1$/.test(code)) return true;
+  const steps = new Set<number>();
+  for (let i = 1; i < code.length; i++) steps.add((Number(code[i]) - Number(code[i - 1]) + 10) % 10);
+  return steps.size === 1 && (steps.has(1) || steps.has(9));
+}
+
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const parsed = EnvSchema.safeParse(source);
   if (!parsed.success) {
@@ -136,9 +167,34 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   }
   // Login bypasses are demo tooling: a fixed code for listed phones must never reach a real deployment. A malformed (thus
   // ignored) value still counts as set, so a typo cannot slip through unnoticed.
-  const bypassSet = !!source.OTP_BYPASS_CODE?.trim() || e.OTP_BYPASS_PHONES.length > 0;
+  const bypassSet = !!source.OTP_BYPASS_CODE?.trim() || e.OTP_BYPASS_PHONES.length > 0 || e.OTP_BYPASS_EMAILS.length > 0;
   if (bypassSet && !e.DEMO_MODE) {
-    throw new Error('OTP_BYPASS_CODE / OTP_BYPASS_PHONES are demo-only: unset them or run with DEMO_MODE=true');
+    throw new Error('OTP_BYPASS_CODE / OTP_BYPASS_PHONES / OTP_BYPASS_EMAILS are demo-only: unset them or run with DEMO_MODE=true');
+  }
+  let reviewPhone: string | undefined;
+  let reviewEmail: string | undefined;
+  if (!!(e.OTP_REVIEW_PHONE || e.OTP_REVIEW_EMAIL) !== !!e.OTP_REVIEW_CODE) {
+    throw new Error(
+      'OTP_REVIEW_PHONE and OTP_REVIEW_CODE go together (as do OTP_REVIEW_EMAIL and OTP_REVIEW_CODE): ' +
+        'set the code with the review email and/or phone (store review login), or none of them',
+    );
+  }
+  if (e.OTP_REVIEW_CODE) {
+    if (e.OTP_REVIEW_PHONE) {
+      reviewPhone = normalizeAzMobile(e.OTP_REVIEW_PHONE) ?? undefined;
+      if (!reviewPhone) throw new Error('OTP_REVIEW_PHONE must be an Azerbaijani mobile number (+994...)');
+    }
+    if (e.OTP_REVIEW_EMAIL) {
+      reviewEmail = normalizeEmail(e.OTP_REVIEW_EMAIL) ?? undefined;
+      if (!reviewEmail) throw new Error('OTP_REVIEW_EMAIL must be an email address');
+    }
+    if (isTrivialOtpCode(e.OTP_REVIEW_CODE)) {
+      throw new Error('OTP_REVIEW_CODE must be 6 digits and not trivial (one repeated digit, a run like 123456, or a repeated pair)');
+    }
+  }
+  if (e.EMAIL_OTP_CHANNEL === 'smtp') {
+    if (!e.SMTP_HOST || !e.MAIL_FROM) throw new Error('EMAIL_OTP_CHANNEL=smtp needs SMTP_HOST and MAIL_FROM');
+    if (!!e.SMTP_USER !== !!e.SMTP_PASS) throw new Error('SMTP_USER and SMTP_PASS go together: set both or neither');
   }
   if (e.NODE_ENV === 'production' && isWeakSecret(e.JWT_SECRET)) {
     throw new Error('JWT_SECRET is a placeholder or too weak for production: use at least 32 random bytes (openssl rand -hex 32)');
@@ -149,5 +205,5 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const prefix = e.API_PREFIX.replace(/^\/+|\/+$/g, '');
   const publicApiUrl = (e.PUBLIC_API_URL ?? `${e.PUBLIC_BASE_URL.replace(/\/+$/, '')}/${prefix}`).replace(/\/+$/, '');
   const fileUrlSecret = e.FILE_URL_SECRET ?? createHash('sha256').update(`files:${e.JWT_SECRET}`).digest('hex');
-  return { ...e, API_PREFIX: prefix, publicApiUrl, fileUrlSecret };
+  return { ...e, OTP_REVIEW_PHONE: reviewPhone, OTP_REVIEW_EMAIL: reviewEmail, API_PREFIX: prefix, publicApiUrl, fileUrlSecret };
 }

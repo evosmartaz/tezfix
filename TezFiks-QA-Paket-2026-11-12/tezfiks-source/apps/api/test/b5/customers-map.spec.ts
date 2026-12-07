@@ -40,6 +40,7 @@ describe('B5 admin customers and live map', () => {
       userId: nizami.userId,
       name: 'Nizami Talıbov',
       phone: nizami.phone,
+      email: null,
       type: 'INDIVIDUAL',
       companyName: null,
       requestsCount: 2,

@@ -8,7 +8,7 @@ describe('pro login screen', () => {
   it('shows the TezFiks Usta tagline (not the customer slogan) in every language', async () => {
     installFakeApi([]);
     await renderRouter(APP_DIR, { initialUrl: '/' });
-    await waitFor(() => expect(screen.getByTestId('phone-screen')).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId('email-screen')).toBeTruthy());
     expect(screen.getByText('Yaxınlıqdakı sifarişlər — öz qrafikinizlə')).toBeTruthy();
     expect(screen.queryByText('Lazım olan anda usta')).toBeNull();
 
@@ -26,12 +26,13 @@ describe('pro login screen', () => {
 });
 
 describe('pro login flow (router level)', () => {
-  it('signed out → phone → OTP → profile → "Usta kimi qoşulun"', async () => {
-    let current = me({ profileComplete: false, firstName: null, lastName: null });
+  it('signed out → email → OTP → profile → "Usta kimi qoşulun"', async () => {
+    // Spec change 2026-12-07: login by email (the code is emailed); the phone is optional.
+    let current = me({ profileComplete: false, firstName: null, lastName: null, phone: null, email: 'elvin@gmail.com' });
     const calls = installFakeApi([
-      route('POST', '/auth/otp/request', () => ({
+      route('POST', '/auth/email/request', () => ({
         status: 200,
-        body: { challengeId: 'ch9', phone: '+994551112233', expiresAt: '2026-10-25T10:05:00.000Z', resendAfterSec: 60, channel: 'console', devCode: '654321' },
+        body: { challengeId: 'ch9', email: 'elvin@gmail.com', expiresAt: '2026-10-25T10:05:00.000Z', resendAfterSec: 60, channel: 'console', devCode: '654321' },
       })),
       route('POST', '/auth/otp/verify', () => ({ status: 200, body: { tokens: TOKENS, me: current, isNewUser: true } })),
       route('PATCH', '/me', (c) => {
@@ -42,13 +43,13 @@ describe('pro login flow (router level)', () => {
     ]);
 
     const r = await renderRouter(APP_DIR, { initialUrl: '/' });
-    await waitFor(() => expect(screen.getByTestId('phone-screen')).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId('email-screen')).toBeTruthy());
     expect(screen.getByText('TezFiks Usta')).toBeTruthy();
 
-    await fireEvent.changeText(screen.getByTestId('phone-input'), '+994 55 111 22 33');
-    await fireEvent.press(screen.getByTestId('phone-continue'));
+    await fireEvent.changeText(screen.getByTestId('email-input'), ' elvin@gmail.com');
+    await fireEvent.press(screen.getByTestId('email-continue'));
     await waitFor(() => expect(screen.getByTestId('otp-screen')).toBeTruthy());
-    expect(calls[0].body).toEqual({ phone: '+994551112233', app: 'PRO', locale: 'az' });
+    expect(calls[0].body).toEqual({ email: 'elvin@gmail.com', app: 'PRO', locale: 'az' });
 
     await fireEvent.changeText(screen.getByTestId('otp-input'), '654321');
     await waitFor(() => expect(screen.getByTestId('profile-screen')).toBeTruthy());

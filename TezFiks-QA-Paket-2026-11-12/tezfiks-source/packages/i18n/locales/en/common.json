@@ -4,7 +4,8 @@
     "tagline": "A handyman when you need one"
   },
   "login": {
-    "codeViaWhatsApp": "We'll send the confirmation code to your WhatsApp"
+    "codeViaEmail": "We'll email you a confirmation code",
+    "emailPlaceholder": "name@gmail.com"
   },
   "languages": {
     "az": "Azərbaycanca",
@@ -101,7 +102,8 @@
     "labor": "Labour",
     "materials": "Materials",
     "total": "Total",
-    "comment": "Comment"
+    "comment": "Comment",
+    "email": "Email"
   },
   "requestStatus": {
     "SEARCHING": "Looking for a handyman",
@@ -292,6 +294,18 @@
     "NOT_NEAR_ADDRESS": "You are not at the address yet: try again when you get there",
     "PAYMENTS_UNAVAILABLE": "Card payments are not available right now",
     "NETWORK": "Could not connect to the server",
-    "TIMEOUT": "The server did not respond"
+    "TIMEOUT": "The server did not respond",
+    "EMAIL_INVALID": "Enter a valid email address",
+    "PHONE_TAKEN": "This number is already linked to another account"
+  },
+  "contactPhone": {
+    "label": "Phone number (optional)",
+    "hint": "So you can be called during a job. Without a number you talk in the chat only.",
+    "none": "Not added — chat only",
+    "add": "Add",
+    "change": "Change",
+    "remove": "Remove number",
+    "saved": "Number saved",
+    "removed": "Number removed"
   }
 }

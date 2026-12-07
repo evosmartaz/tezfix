@@ -43,6 +43,7 @@ import {
   fullName,
   numberQuery,
   phoneSearchDigits,
+  emailSearchTerm,
 } from './admin-common';
 
 type RequestsQuery = EndpointQuery<typeof api.admin.requests>;
@@ -55,7 +56,7 @@ type AdminOfferRow = AdminRequestDetail['offers'][number];
 const OPEN_REQUEST_STATUSES = new Set(['SEARCHING', 'ASSIGNED', 'IN_PROGRESS']);
 
 const rowInclude = {
-  customerAccount: { include: { owner: { select: { firstName: true, lastName: true, phone: true } } } },
+  customerAccount: { include: { owner: { select: { firstName: true, lastName: true, phone: true, email: true } } } },
   category: true,
   assignments: {
     include: {
@@ -71,7 +72,7 @@ const assignmentInclude = {
   request: {
     select: {
       number: true,
-      customerAccount: { select: { companyName: true, owner: { select: { firstName: true, lastName: true, phone: true } } } },
+      customerAccount: { select: { companyName: true, owner: { select: { firstName: true, lastName: true, phone: true, email: true } } } },
     },
   },
   handyman: { select: { user: { select: { firstName: true, lastName: true, phone: true } } } },
@@ -79,9 +80,15 @@ const assignmentInclude = {
 } satisfies Prisma.AssignmentInclude;
 type AssignmentWithRefs = Prisma.AssignmentGetPayload<{ include: typeof assignmentInclude }>;
 
-/** Customer display name in admin views: the owner's full name, else the company name, else the phone (admins only). */
-export function customerName(acc: { companyName: string | null; owner: { firstName: string | null; lastName: string | null; phone: string } }): string {
-  return fullName(acc.owner.firstName, acc.owner.lastName) || acc.companyName || acc.owner.phone;
+/**
+ * Customer display name in admin views: the owner's full name, else the company name, else the email, else the phone
+ * (admins only).
+ */
+export function customerName(acc: {
+  companyName: string | null;
+  owner: { firstName: string | null; lastName: string | null; phone: string | null; email?: string | null };
+}): string {
+  return fullName(acc.owner.firstName, acc.owner.lastName) || acc.companyName || acc.owner.email || acc.owner.phone || '';
 }
 
 /** Admin view of one assignment, phones included (admin-only endpoints). */
@@ -165,6 +172,13 @@ export class AdminRequestsService {
         ors.push(`EXISTS (SELECT 1 FROM assignments pa JOIN handyman_profiles ph ON ph.id = pa."handymanId" JOIN users pu ON pu.id = ph."userId"
                   WHERE pa."requestId" = r.id AND strpos(regexp_replace(pu.phone, '[^0-9]', '', 'g'), ${d}) > 0)`);
       }
+      const mail = emailSearchTerm(q.q);
+      if (mail) {
+        const m = w.p(mail);
+        ors.push(`strpos(coalesce(cu.email, ''), ${m}) > 0`);
+        ors.push(`EXISTS (SELECT 1 FROM assignments ea JOIN handyman_profiles eh ON eh.id = ea."handymanId" JOIN users eu ON eu.id = eh."userId"
+                  WHERE ea."requestId" = r.id AND strpos(coalesce(eu.email, ''), ${m}) > 0)`);
+      }
       w.add(`(${ors.join(' OR ')})`);
     }
     const cur = decodeTimeCursor(q.cursor);
@@ -224,7 +238,10 @@ export class AdminRequestsService {
   async detail(id: string, locale: Locale): Promise<AdminRequestDetail> {
     const r = await this.prisma.serviceRequest.findUnique({
       where: { id },
-      include: { customerAccount: { include: { owner: { select: { id: true, firstName: true, lastName: true, phone: true } } } }, category: true },
+      include: {
+        customerAccount: { include: { owner: { select: { id: true, firstName: true, lastName: true, phone: true, email: true } } } },
+        category: true,
+      },
     });
     if (!r) throw new ApiException('NOT_FOUND', { entity: 'request' });
     const { customerAccount: acc, category, ...plain } = r;
@@ -278,6 +295,7 @@ export class AdminRequestsService {
         userId: acc.owner.id,
         name: cName,
         phone: acc.owner.phone,
+        email: acc.owner.email,
         type: acc.type,
         companyName: acc.companyName ?? null,
       },

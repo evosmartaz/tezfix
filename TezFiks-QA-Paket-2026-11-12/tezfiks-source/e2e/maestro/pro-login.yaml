@@ -1,7 +1,7 @@
 appId: az.tezfiks.usta
-name: TezFiks Usta - log in with a demo phone (Azerbaijani UI)
+name: TezFiks Usta - log in with a demo email (Azerbaijani UI)
 env:
-  PHONE: "502000001"
+  EMAIL: "elvin@demo.tezfiks.test"
   CODE: "123456"
 ---
 - launchApp:
@@ -11,14 +11,14 @@ env:
     optional: true
 - extendedWaitUntil:
     visible:
-      id: "phone-screen"
+      id: "email-screen"
     timeout: 30000
 - tapOn:
     id: "language-picker-az"
 - takeScreenshot: ${SIZE}-pro-01-login
 - tapOn:
-    id: "phone-input"
-- inputText: ${PHONE}
+    id: "email-input"
+- inputText: ${EMAIL}
 # Submit with the keyboard (on small phones the keyboard can cover the Continue button).
 - pressKey: Enter
 - extendedWaitUntil:

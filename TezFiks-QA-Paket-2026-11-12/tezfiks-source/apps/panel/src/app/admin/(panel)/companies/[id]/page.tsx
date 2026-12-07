@@ -63,7 +63,7 @@ export default async function AdminCompanyPage({ params }: { params: Promise<{ i
         <Section title={t('sections.company')} className="xl:col-span-2">
           <InfoList
             items={[
-              { label: t('fields.owner'), value: `${c.ownerName} · ${c.ownerPhone}` },
+              { label: t('fields.owner'), value: [c.ownerName, c.ownerPhone, c.ownerEmail].filter(Boolean).join(' · ') },
               { label: t('fields.members'), value: c.membersCount },
               { label: t('fields.finalPriceEntry'), value: tc(`finalPriceEntry.${d.finalPriceEntry}`) },
               { label: t('fields.vat'), value: d.isVatPayer ? ta('yes') : ta('no') },
@@ -110,7 +110,7 @@ export default async function AdminCompanyPage({ params }: { params: Promise<{ i
                         {m.firstName} {m.lastName}
                       </span>
                     )}
-                    <div className="text-xs text-muted-foreground">{m.phone}</div>
+                    <div className="text-xs text-muted-foreground">{m.phone ?? m.email}</div>
                   </TableCell>
                   <TableCell>{tc(`companyRole.${m.role}`)}</TableCell>
                   <TableCell>{m.trades.length ? m.trades.map((tr) => tr.name).join(', ') : '—'}</TableCell>

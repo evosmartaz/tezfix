@@ -7,6 +7,7 @@ import {
   type HandymanKind,
   type Locale,
   type Me,
+  normalizeAzMobile,
   type PushProvider,
   type UserStatus,
   type VerificationStatus,
@@ -23,6 +24,8 @@ export interface UpdateMeInput {
   lastName?: string;
   locale?: Locale;
   photoFileId?: string | null;
+  /** Contact number; null or "" removes it. */
+  phone?: string | null;
 }
 
 export interface RegisterDeviceInput {
@@ -72,7 +75,8 @@ export class MeService {
     const photo = user.photo && !user.photo.deletedAt ? this.files.refOf(user.photo) : null;
     return {
       id: user.id,
-      phone: user.phone,
+      phone: user.phone ?? null,
+      email: user.email ?? null,
       firstName: user.firstName ?? null,
       lastName: user.lastName ?? null,
       photo,
@@ -108,7 +112,7 @@ export class MeService {
   async update(userId: string, input: UpdateMeInput): Promise<Me> {
     const current = await this.prisma.user.findUnique({ where: { id: userId }, select: { photoFileId: true } });
     if (!current) throw new ApiException('UNAUTHORIZED');
-    const data: { firstName?: string; lastName?: string; locale?: Locale; photoFileId?: string | null } = {};
+    const data: { firstName?: string; lastName?: string; locale?: Locale; photoFileId?: string | null; phone?: string | null } = {};
     if (input.firstName !== undefined) data.firstName = input.firstName.normalize('NFC');
     if (input.lastName !== undefined) data.lastName = input.lastName.normalize('NFC');
     if (input.locale !== undefined) data.locale = input.locale;
@@ -116,13 +120,31 @@ export class MeService {
       if (input.photoFileId !== null) await this.files.assertOwned(userId, [input.photoFileId], ['PROFILE_PHOTO']);
       data.photoFileId = input.photoFileId;
     }
-    await inTx(this.prisma, async (tx) => {
-      await tx.user.update({ where: { id: userId }, data });
-      if (input.photoFileId) {
-        // Choosing a photo again (e.g. one replaced earlier) cancels its pending purge.
-        await tx.file.updateMany({ where: { id: input.photoFileId, deletedAt: null }, data: { purgeAfter: null } });
+    if (input.phone !== undefined) {
+      // Optional, unverified contact number (login is by email). One account per number, so a typo cannot reach a stranger
+      // twice; the old phone login still looks users up by it.
+      if (input.phone === null || !input.phone.trim()) data.phone = null;
+      else {
+        const phone = normalizeAzMobile(input.phone);
+        if (!phone) throw new ApiException('PHONE_INVALID');
+        const owner = await this.prisma.user.findUnique({ where: { phone }, select: { id: true } });
+        if (owner && owner.id !== userId) throw new ApiException('PHONE_TAKEN');
+        data.phone = phone;
       }
-    });
+    }
+    try {
+      await inTx(this.prisma, async (tx) => {
+        await tx.user.update({ where: { id: userId }, data });
+        if (input.photoFileId) {
+          // Choosing a photo again (e.g. one replaced earlier) cancels its pending purge.
+          await tx.file.updateMany({ where: { id: input.photoFileId, deletedAt: null }, data: { purgeAfter: null } });
+        }
+      });
+    } catch (err) {
+      // Another account took the number between the check and the update.
+      if (data.phone && (err as { code?: string }).code === 'P2002') throw new ApiException('PHONE_TAKEN');
+      throw err;
+    }
     // The replaced/removed profile photo is no longer referenced: let the purge delete it.
     if (input.photoFileId !== undefined && current.photoFileId && current.photoFileId !== input.photoFileId) {
       await this.files.markPurge([current.photoFileId], this.clock.now());
@@ -162,8 +184,8 @@ export class MeService {
 
   /**
    * Deletes the account (Google Play requirement): refused while a job or request is open; otherwise anonymizes the
-   * user (phone -> "deleted:<id>", names and photo removed), revokes sessions, deletes devices, takes the handyman
-   * offline and schedules the user's personal files for purge (see FILE_KINDS_KEPT_ON_ACCOUNT_DELETION). The phone number
+   * user (phone -> "deleted:<id>", names and photo removed), revokes sessions, deletes devices and saved addresses, takes
+   * the handyman offline and clears its base/last location, clears a business customer's contact person, and schedules the user's personal files for purge (see FILE_KINDS_KEPT_ON_ACCOUNT_DELETION). The phone number
    * can register again as a new user. The last active manager of a company with active jobs is refused as well.
    */
   async deleteAccount(userId: string): Promise<void> {
@@ -205,10 +227,36 @@ export class MeService {
 
       await tx.user.update({
         where: { id: userId },
-        data: { phone: `deleted:${userId}`, firstName: null, lastName: null, photoFileId: null, status: 'DELETED', deletedAt: now },
+        data: {
+          phone: `deleted:${userId}`,
+          email: null,
+          firstName: null,
+          lastName: null,
+          photoFileId: null,
+          status: 'DELETED',
+          deletedAt: now,
+        },
       });
       await tx.device.deleteMany({ where: { userId } });
-      await tx.handymanProfile.updateMany({ where: { userId }, data: { isOnline: false, onlineSince: null } });
+      // Personal data with no record-keeping purpose goes too (Google Play account deletion): the saved address book
+      // (requests keep their own address snapshot), the handyman's base and last known location, and the business
+      // customer's contact person. Jobs, ledger, invoices (customer snapshot) and payouts (masked method snapshot) stay.
+      await tx.address.deleteMany({ where: { customerAccount: { ownerUserId: userId } } });
+      await tx.customerAccount.updateMany({ where: { ownerUserId: userId }, data: { contactPerson: null } });
+      await tx.handymanProfile.updateMany({
+        where: { userId },
+        data: {
+          isOnline: false,
+          onlineSince: null,
+          baseLat: null,
+          baseLng: null,
+          baseCell7: null,
+          lastLat: null,
+          lastLng: null,
+          lastCell7: null,
+          lastSeenAt: null,
+        },
+      });
       await tx.file.updateMany({
         where: { ownerUserId: userId, deletedAt: null, kind: { notIn: [...FILE_KINDS_KEPT_ON_ACCOUNT_DELETION] } },
         data: { purgeAfter: now },

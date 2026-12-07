@@ -174,6 +174,52 @@ describe('A1 /me: profile, devices, account deletion', () => {
       expect(p.isOnline).toBe(false);
     });
 
+    it('removes saved addresses, the handyman base and last location, and the business contact person (Google Play)', async () => {
+      const customer = await createCustomer(t, { type: 'COMPANY', companyName: 'Kontur MMC' });
+      await t.prisma.customerAccount.update({ where: { id: customer.accountId }, data: { contactPerson: 'Leyla Rzayeva' } });
+      await t.prisma.address.create({
+        data: {
+          customerAccountId: customer.accountId,
+          label: 'Ev',
+          lat: 40.3777,
+          lng: 49.892,
+          cell7: '872d52a7fffffff',
+          cell9: '892d52a7a9bffff',
+          formatted: 'Nizami küç. 1, Bakı',
+          apartment: '12',
+          intercom: '12B',
+        },
+      });
+      const other = await createCustomer(t);
+      await t.prisma.address.create({
+        data: { customerAccountId: other.accountId, lat: 40.4, lng: 49.9, cell7: '872d52a7fffffff', cell9: '892d52a7a9bffff', formatted: 'Başqa ünvan' },
+      });
+      const h = await createSoloHandyman(t, { online: true });
+      await t.prisma.handymanProfile.update({
+        where: { id: h.handymanId },
+        data: { baseLat: 40.38, baseLng: 49.85, baseCell7: '872d52a7fffffff', lastLat: 40.39, lastLng: 49.86, lastCell7: '872d52a7fffffff', lastSeenAt: new Date() },
+      });
+
+      await expect(t.client(customer.token).call(api.me.deleteAccount)).resolves.toEqual({ ok: true });
+      await expect(t.client(h.token).call(api.me.deleteAccount)).resolves.toEqual({ ok: true });
+
+      expect(await t.prisma.address.count({ where: { customerAccountId: customer.accountId } })).toBe(0);
+      expect(await t.prisma.address.count({ where: { customerAccountId: other.accountId } })).toBe(1);
+      const account = await t.prisma.customerAccount.findUniqueOrThrow({ where: { id: customer.accountId } });
+      expect(account.contactPerson).toBeNull();
+      const p = await t.prisma.handymanProfile.findUniqueOrThrow({ where: { id: h.handymanId } });
+      expect(p).toMatchObject({
+        isOnline: false,
+        baseLat: null,
+        baseLng: null,
+        baseCell7: null,
+        lastLat: null,
+        lastLng: null,
+        lastCell7: null,
+        lastSeenAt: null,
+      });
+    });
+
     it('is refused with INVALID_STATE while the user has an active job as customer or as handyman, or an open request', async () => {
       const customer = await createCustomer(t);
       const handyman = await createSoloHandyman(t);

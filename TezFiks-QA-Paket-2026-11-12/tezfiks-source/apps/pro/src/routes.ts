@@ -6,7 +6,7 @@ import type { EntryRoutes } from '@tezfiks/mobile';
  * the solo/company registration, before the refreshed session moves the user to the tabs) stay open.
  */
 export const ENTRY_ROUTES: EntryRoutes = {
-  auth: { segment: '(auth)', href: '/phone' },
+  auth: { segment: '(auth)', href: '/login' },
   profile: { segment: 'profile-setup', href: '/profile-setup' },
   onboarding: { segment: 'onboarding', href: '/onboarding', allow: ['join', 'kyc'] },
   offline: { segment: 'offline', href: '/offline' },

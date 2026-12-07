@@ -121,6 +121,8 @@ export class DemoSeedService {
     if (this.jobs.mode !== 'manual') throw new Error('The demo seed drives timers itself: run it with JOBS_MODE=manual (prisma/seed/demo.ts does).');
     const existing = await this.marker();
     if (existing?.completedAt) {
+      // Seeded before email login existed: give the demo people their login emails.
+      await this.ensureEmails();
       this.out(`Demo data already seeded at ${existing.completedAt}: nothing to do.`);
       return { skipped: true, logins: DEMO_LOGINS, marker: existing };
     }
@@ -169,11 +171,31 @@ export class DemoSeedService {
   private async user(key: SeedPersonKey): Promise<string> {
     const p = SEED_PEOPLE[key];
     const u = await this.prisma.user.findUnique({ where: { phone: p.phone } });
-    if (u) return u.id;
+    if (u) {
+      if (!u.email) await this.setEmail(u.id, p.email);
+      return u.id;
+    }
     const created = await this.prisma.user.create({
-      data: { phone: p.phone, firstName: p.firstName, lastName: p.lastName, locale: 'az', createdAt: this.clock.now() },
+      data: { phone: p.phone, email: p.email, firstName: p.firstName, lastName: p.lastName, locale: 'az', createdAt: this.clock.now() },
     });
     return created.id;
+  }
+
+  /** Demo people seeded before email login get their login email (skipped when the address already has its own account). */
+  async ensureEmails(): Promise<void> {
+    for (const p of Object.values(SEED_PEOPLE)) {
+      const u = await this.prisma.user.findUnique({ where: { phone: p.phone }, select: { id: true, email: true } });
+      if (u && !u.email) await this.setEmail(u.id, p.email);
+    }
+  }
+
+  private async setEmail(userId: string, email: string): Promise<void> {
+    const taken = await this.prisma.user.findUnique({ where: { email }, select: { id: true } });
+    if (taken) {
+      this.out(`  ${email} already belongs to another account: left as it is`);
+      return;
+    }
+    await this.prisma.user.updateMany({ where: { id: userId, email: null }, data: { email } });
   }
 
   private async profile(key: SeedPersonKey) {

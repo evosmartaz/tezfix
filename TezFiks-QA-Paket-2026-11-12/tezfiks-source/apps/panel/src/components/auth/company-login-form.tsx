@@ -2,11 +2,10 @@
 
 import { useEffect, useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
-import { formatPhone, formatPhoneAsYouType, normalizeAzMobile } from '@tezfiks/shared';
+import { normalizeEmail } from '@tezfiks/shared';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FormError, FormField } from '@/components/form-field';
-import { cn } from '@/lib/utils';
 import { companyOtpRequestAction, companyOtpVerifyAction, type OtpChallenge } from '@/lib/actions/auth';
 
 function useCountdown(seconds: number, key: string | null): number {
@@ -25,32 +24,33 @@ function useCountdown(seconds: number, key: string | null): number {
   return left;
 }
 
-/** Company panel login: phone (+994) -> 6-digit code (app PANEL) -> the managed company. */
+/** Company panel login: email -> 6-digit code sent by email (app PANEL) -> the managed company. */
 export function CompanyLoginForm({ next, notice }: { next?: string; notice?: string }) {
   const t = useTranslations('panel.auth');
   const tc = useTranslations('common');
   const [pending, startTransition] = useTransition();
-  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [challenge, setChallenge] = useState<OtpChallenge | null>(null);
-  // `notice` (e.g. "session expired") stays on top; phone problems sit under the phone field (UX-W16).
+  // `notice` (e.g. "session expired") stays on top; email problems sit under the email field (UX-W16).
   const [error, setError] = useState<string | undefined>(notice);
-  const [phoneError, setPhoneError] = useState<string | undefined>();
+  const [emailError, setEmailError] = useState<string | undefined>();
   const resendLeft = useCountdown(challenge?.resendAfterSec ?? 0, challenge?.challengeId ?? null);
 
   function requestCode() {
     setError(undefined);
-    setPhoneError(undefined);
-    if (!normalizeAzMobile(phone)) {
-      setPhoneError(tc('errors.PHONE_INVALID'));
+    setEmailError(undefined);
+    const address = challenge?.email ?? normalizeEmail(email);
+    if (!address) {
+      setEmailError(tc('errors.EMAIL_INVALID'));
       return;
     }
     startTransition(async () => {
-      const result = await companyOtpRequestAction({ phone });
+      const result = await companyOtpRequestAction({ email: address });
       if (!result.ok) {
-        // On the code step a failed resend is shown with the code field; on the phone step under the phone.
+        // On the code step a failed resend is shown with the code field; on the email step under the email.
         if (challenge) setError(result.message);
-        else setPhoneError(result.message);
+        else setEmailError(result.message);
         return;
       }
       setCode('');
@@ -82,35 +82,24 @@ export function CompanyLoginForm({ next, notice }: { next?: string; notice?: str
         }}
       >
         <FormError message={error} />
-        <FormField label={tc('fields.phone')} htmlFor="phone" error={phoneError}>
-          <div
-            className={cn(
-              'flex h-12 items-center gap-2 rounded-xl border bg-surface px-3.5 transition-colors',
-              phoneError
-                ? 'border-danger ring-2 ring-danger/15'
-                : 'border-input focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/10',
-            )}
-          >
-            <span className="text-[15px] font-bold text-foreground" aria-hidden>
-              +994
-            </span>
-            <span className="h-5 w-px bg-border" aria-hidden />
-            <input
-              id="phone"
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel-national"
-              placeholder={t('phonePlaceholder')}
-              value={phone}
-              aria-invalid={phoneError ? true : undefined}
-              aria-describedby={phoneError ? 'phone-error' : undefined}
-              onChange={(e) => {
-                setPhone(formatPhoneAsYouType(e.target.value));
-                if (phoneError) setPhoneError(undefined);
-              }}
-              className="h-full min-w-0 flex-1 bg-transparent text-[15px] text-foreground outline-none placeholder:text-muted-foreground"
-            />
-          </div>
+        <FormField label={tc('fields.email')} htmlFor="email" error={emailError}>
+          <Input
+            id="email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            maxLength={254}
+            placeholder={t('emailPlaceholder')}
+            value={email}
+            aria-invalid={emailError ? true : undefined}
+            aria-describedby={emailError ? 'email-error' : undefined}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (emailError) setEmailError(undefined);
+            }}
+          />
         </FormField>
         <Button type="submit" size="lg" loading={pending} className="w-full">
           {t('sendCode')}
@@ -129,7 +118,9 @@ export function CompanyLoginForm({ next, notice }: { next?: string; notice?: str
       }}
     >
       <p className="text-sm text-muted-foreground">
-        {t('codeSentTo', { phone: formatPhone(challenge.phone, 'international') })}
+        {t('codeSentToEmail', { email: challenge.email })}
+        <br />
+        {t('checkSpam')}
       </p>
       {challenge.devCode ? (
         <div className="rounded-xl border border-border bg-muted px-3 py-2 text-sm font-semibold text-foreground">
@@ -163,10 +154,10 @@ export function CompanyLoginForm({ next, notice }: { next?: string; notice?: str
           onClick={() => {
             setChallenge(null);
             setError(undefined);
-            setPhoneError(undefined);
+            setEmailError(undefined);
           }}
         >
-          {t('changePhone')}
+          {t('changeEmail')}
         </button>
         {resendLeft > 0 ? (
           <span className="text-muted-foreground tabular-nums">{t('resendIn', { seconds: resendLeft })}</span>

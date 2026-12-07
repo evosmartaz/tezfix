@@ -35,7 +35,7 @@ export function HandymenTable({ query, initialPage }: { query: HandymenQuery; in
                 {h.isOnline ? <span className="ml-1.5 inline-block size-2 rounded-full bg-primary" title={ta('online')} /> : null}
               </div>
               <div className="text-xs text-muted-foreground">
-                {h.phone}
+                {h.phone ?? h.email}
                 {h.companyName ? ` · ${h.companyName}` : ` · ${te(`handymanKind.${h.kind}`)}`}
               </div>
             </div>
@@ -111,7 +111,7 @@ export function CompaniesTable({ query, initialPage }: { query: CompaniesQuery; 
         cell: (info) => (
           <div>
             <div>{info.getValue()}</div>
-            <div className="text-xs text-muted-foreground">{info.row.original.ownerPhone}</div>
+            <div className="text-xs text-muted-foreground">{info.row.original.ownerPhone ?? info.row.original.ownerEmail}</div>
           </div>
         ),
       }),
@@ -163,7 +163,7 @@ export function CustomersTable({ query, initialPage }: { query: CustomersQuery; 
         cell: (info) => (
           <div>
             <div className="font-semibold">{info.getValue()}</div>
-            <div className="text-xs text-muted-foreground">{info.row.original.phone}</div>
+            <div className="text-xs text-muted-foreground">{info.row.original.phone ?? info.row.original.email}</div>
           </div>
         ),
       }),

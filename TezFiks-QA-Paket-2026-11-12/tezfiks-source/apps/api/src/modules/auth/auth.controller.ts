@@ -26,6 +26,15 @@ export class AuthController {
     return this.otp.request({ phone: input.body.phone, app: input.body.app, locale: input.body.locale ?? locale }, { ip });
   }
 
+  @Route(api.auth.emailOtpRequest)
+  emailOtpRequest(
+    @Input() input: RouteInput<typeof api.auth.emailOtpRequest>,
+    @ReqLocale() locale: Locale,
+    @ClientIp() ip: string | null,
+  ) {
+    return this.otp.requestEmail({ email: input.body.email, app: input.body.app, locale: input.body.locale ?? locale }, { ip });
+  }
+
   @Route(api.auth.otpVerify)
   otpVerify(
     @Input() input: RouteInput<typeof api.auth.otpVerify>,
