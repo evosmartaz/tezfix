@@ -81,6 +81,28 @@ apksigner verify --print-certs app-release.apk     # the SHA-1/SHA-256 must be t
 aapt2 dump badging app-release.apk | head -1       # package name, versionCode, versionName
 ```
 
+## 2b. Google Play: signed bundle (AAB)
+
+Google Play takes only Android App Bundles for new apps. With **Play App Signing** (mandatory for new apps) Google keeps the
+app signing key and our release key becomes the **upload key**: if it is lost, Play support can reset it (that takes days),
+but keep the backups anyway. The **first upload fixes the upload key**, so never upload a bundle signed with a test key.
+
+```bash
+export TEZFIKS_RELEASE_STORE_FILE=~/.tezfiks-signing/tezfiks-release.jks TEZFIKS_RELEASE_KEY_ALIAS=tezfiks-release
+read -rs TEZFIKS_RELEASE_STORE_PASSWORD && export TEZFIKS_RELEASE_STORE_PASSWORD TEZFIKS_RELEASE_KEY_PASSWORD=$TEZFIKS_RELEASE_STORE_PASSWORD
+export EXPO_PUBLIC_MAPBOX_TOKEN=pk...                      # map tiles
+export TEZFIKS_RELEASE_SHA256=AB:CD:...                    # optional: fail on any other signer
+# Firebase (push): apps/customer/google-services.json and apps/pro/google-services.json (gitignored)
+scripts/android-release-bundle.sh customer --apk           # dist/play/az.tezfiks.app-1.0.0-4.aab (+ .apk, + .txt report)
+scripts/android-release-bundle.sh pro --apk                # dist/play/az.tezfiks.usta-1.0.0-4.aab
+```
+
+The script builds against `https://evosmart.az/tezfix/api` with the privacy/terms links of the legal pages, then refuses to
+finish when the bundle is debug-signed, signed by another key than `TEZFIKS_RELEASE_SHA256`, lacks the production API URL, or
+declares a permission Play would question (background location, overlay, microphone, biometrics, advertising ID, and a
+location foreground service in the customer app). The `.apk` of the same build is for a last check on a real phone.
+Raise `versionCode` in both `app.config.ts` files before every new upload.
+
 ## 3. Maps
 
 Since 0.1.2 the apps draw the map with MapLibre and Mapbox tiles (`EXPO_PUBLIC_MAPBOX_TOKEN`), so the APKs need no

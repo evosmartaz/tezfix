@@ -25,6 +25,8 @@ id_ecdsa*
 *qa-admin-password*
 apps/*/android/
 apps/*/ios/
+# Firebase client config per app (FCM push); downloaded from the Firebase console, kept out of git.
+apps/*/google-services.json
 apps/api/src/generated/
 apps/api/uploads/
 *.tsbuildinfo

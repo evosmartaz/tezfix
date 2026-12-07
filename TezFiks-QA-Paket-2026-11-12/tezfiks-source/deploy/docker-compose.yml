@@ -98,6 +98,12 @@ services:
     environment:
       NODE_ENV: production
       API_INTERNAL_URL: http://api:3000/tezfix/api
+      # Company details on the public legal pages (/tezfix/privacy, /tezfix/terms, /tezfix/delete-account).
+      LEGAL_COMPANY_NAME: ${LEGAL_COMPANY_NAME:-}
+      LEGAL_TAX_ID: ${LEGAL_TAX_ID:-}
+      LEGAL_ADDRESS: ${LEGAL_ADDRESS:-}
+      LEGAL_EMAIL: ${LEGAL_EMAIL:-}
+      LEGAL_PHONE: ${LEGAL_PHONE:-${SUPPORT_PHONE:-}}
     ports:
       - '127.0.0.1:${PANEL_PORT:-3100}:3100'
     depends_on:

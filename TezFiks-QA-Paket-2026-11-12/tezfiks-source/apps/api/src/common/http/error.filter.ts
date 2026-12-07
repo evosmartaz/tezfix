@@ -77,7 +77,8 @@ export class ErrorFilter implements ExceptionFilter {
 
     if (status >= 500) {
       const err = exception as Error;
-      this.log.error(`${req.method} ${req.url} -> ${status}: ${err?.message ?? String(exception)}`, err?.stack);
+      // Path only, like the access log: query strings carry address search text and coordinates (privacy, Data safety).
+      this.log.error(`${req.method} ${req.url.split('?')[0]} -> ${status}: ${err?.message ?? String(exception)}`, err?.stack);
       if (this.env.NODE_ENV === 'production' && !(exception instanceof ApiException)) details = undefined;
       else if (!(exception instanceof ApiException) && !details) details = { message: err?.message };
     }

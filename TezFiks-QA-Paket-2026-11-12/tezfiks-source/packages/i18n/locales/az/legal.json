@@ -1,0 +1,182 @@
+{
+  "meta": {
+    "updated": "Son yenilənmə: 7 dekabr 2026",
+    "language": "Dil",
+    "missing": "[{{field}} göstərilməyib]",
+    "draft": "Bu mətn qaralamadır və hüquqi yoxlamanı gözləyir."
+  },
+  "fields": {
+    "company": "şirkətin adı",
+    "taxId": "VÖEN",
+    "address": "ünvan",
+    "email": "e-poçt",
+    "phone": "telefon"
+  },
+  "nav": {
+    "privacy": "Məxfilik siyasəti",
+    "terms": "İstifadə şərtləri",
+    "deleteAccount": "Hesabın silinməsi"
+  },
+  "privacy": {
+    "title": "Məxfilik siyasəti",
+    "intro": "Bu siyasət TezFiks və TezFiks Usta tətbiqlərindən, həmçinin TezFiks veb panellərindən istifadə etdiyiniz zaman hansı fərdi məlumatları topladığımızı, onlardan nə üçün istifadə etdiyimizi, kimlərlə paylaşdığımızı, nə qədər saxladığımızı və hansı hüquqlarınız olduğunu sadə dillə izah edir. Siyasət Azərbaycan Respublikasının «Fərdi məlumatlar haqqında» Qanunu nəzərə alınmaqla hazırlanıb.",
+    "sections": {
+      "s01": {
+        "title": "Biz kimik",
+        "body": "Xidmətin operatoru və fərdi məlumatlarınızın emalına cavabdeh olan şəxs aşağıdakı şirkətdir:\n\n- Şirkət: {{company}}\n- VÖEN: {{taxId}}\n- Ünvan: {{address}}\n- E-poçt: {{email}}\n- Telefon: {{phone}}\n\nBu siyasət aşağıdakılara şamil olunur:\n\n- TezFiks — usta çağıran müştərilər üçün mobil tətbiq;\n- TezFiks Usta — ustalar, o cümlədən şirkətlərin ustaları və idarəediciləri üçün mobil tətbiq;\n- tezfiks.evosmart.az ünvanındakı veb panellər — TezFiks inzibatçıları və şirkətlər üçün.\n\nMətndə «biz» və «TezFiks» dedikdə yuxarıda göstərilən şirkət, «xidmət» dedikdə isə bu tətbiqlər və panellər birlikdə nəzərdə tutulur."
+      },
+      "s02": {
+        "title": "Hansı məlumatları toplayırıq",
+        "body": "Xidməti göstərmək üçün aşağıdakı məlumatları toplayır və emal edirik:\n\n- Hesab məlumatları: e-poçt ünvanı (daxil olmaq üçün lazımdır, məcburidir), ad və soyad, profil şəkli, seçdiyiniz dil və hesabın rolu (müştəri, usta, şirkət ustası və ya şirkət idarəedicisi). Biznes hesabı yaradan müştərilər üçün həmçinin şirkətin adı, VÖEN və əlaqədar şəxsin adı.\n- Telefon nömrəsi (istəyə bağlı): profildə özünüzün əlavə etdiyiniz əlaqə nömrəsi. Onu yoxlamırıq. Nömrə yalnız sifarişin digər tərəfinə əlaqə üçün, «Digər istifadəçilər nəyi görür» bölməsində təsvir olunan qaydada göstərilir.\n- Ustanın iş profili: ixtisaslar, xidmət radiusu və xəritədə özünüzün seçdiyiniz əsas məkan.\n- Sifariş məlumatları: xidmət kateqoriyası, problemin təsviri, əlavə etdiyiniz şəkillər, ünvan, vaxt, qiymətlər, ödəniş üsulu və statusu, bəxşişlər, qiymətləndirmələr və rəylər, ləğvetmələr, müraciət (mübahisə) qeydləri və onlara əlavə olunan şəkillər, ustanın iş hesabatı şəkilləri.\n- Söhbət: konkret sifariş üzrə müştəri ilə usta arasındakı mesajlar.\n- Məkan məlumatları: ətraflı məlumat aşağıda, «Məkan məlumatları» bölməsindədir.\n- Şəxsiyyətin yoxlanılması üçün şəkillər (yalnız fərdi ustalar): ətraflı məlumat aşağıda, «Ustaların şəxsiyyətinin yoxlanılması» bölməsindədir.\n- Şirkət sənədləri: şirkətlərin yüklədiyi sənədlər.\n- Balans və mühasibat qeydləri: balansın artırılması, bloklanan məbləğlər, haqlar, qazanclar, ustalara ödənişlər və qalıqlar, həmçinin qazancın köçürülməsi üçün ustanın göstərdiyi kart və ya IBAN məlumatları. Bu qeydlər yalnız yeni yazı əlavə oluna bilən, dəyişdirilməyən mühasibat jurnalında saxlanılır.\n- Cihaz və texniki məlumatlar: push bildirişləri üçün token, cihaz identifikatoru, tətbiqin versiyası, əməliyyat sistemi, giriş sessiyaları üçün IP ünvanı və brauzer və ya tətbiq haqqında texniki məlumat (user agent), təhlükəsizlik jurnalları.\n\nKamera və foto qalereyasından yalnız özünüzün çəkdiyiniz və ya seçdiyiniz şəkillər üçün istifadə olunur. Yüklənən şəkillər yenidən kodlaşdırılır və onlardan EXIF metaməlumatları, o cümlədən çəkiliş yerinin GPS koordinatları silinir.\n\n«Şəkil ilə tap» istəyə bağlı funksiyadır. Ondan istifadə etsəniz, uyğun xidmət kateqoriyasını təklif etmək üçün problemin şəkli Anthropic şirkətinin Claude süni intellekt modelinə göndərilir. Şəxsiyyət yoxlaması şəkilləri heç vaxt bu provayderə göndərilmir.\n\nMəlumatların çoxunu birbaşa sizdən alırıq. Bəzi məlumatlar (məsələn, qiymətləndirmələr və söhbət mesajları) sifarişin digər tərəfindən, texniki məlumatlar isə cihazınızdan avtomatik daxil olur."
+      },
+      "s03": {
+        "title": "Məkan məlumatları",
+        "body": "Müştərilər üçün: saxladığınız ünvanları və sifariş yaradarkən göstərdiyiniz və ya cihazınızın müəyyən etdiyi məkanı emal edirik. Bu məlumat yaxınlıqdakı ustaları tapmaq və ustanın ünvana gəlməsi üçün lazımdır.\n\nUstalar üçün: dəqiq canlı məkanınız yalnız iki halda toplanır:\n\n- tətbiqdə «onlayn» olduğunuz müddətdə — yaxınlıqdakı sifarişləri sizə göndərmək üçün;\n- qəbul etdiyiniz sifarişin ünvanına gedərkən — müştəriyə xəritədə yolda olduğunuzu və təxmini gəliş vaxtını göstərmək üçün.\n\nAndroid-də bu, ekranda daim görünən «Siz onlaynsınız» bildirişi olan ön plan xidməti vasitəsilə işləyir. Tətbiqlər arxa planda məkan icazəsi istəmir. Oflayn olduğunuz zaman məkanınız toplanmır.\n\nCanlı məkan həm də ustanın «Ünvana çatdım» qeydini yalnız ünvana yaxın olduqda edə bilməsi üçün yoxlanılır. Şirkət ustalarının məkanı onlayn olduqları müddətdə şirkətin idarəedicisinə dispetçer xəritəsində göstərilir. TezFiks inzibatçıları da xidmətin işini idarə etmək üçün onlayn ustaların məkanını görə bilər.\n\nMəkan icazəsini istənilən vaxt cihazınızın ayarlarında geri götürə bilərsiniz. Bu halda usta onlayn ola bilmir və müştəri ustanın yolda harada olduğunu görmür."
+      },
+      "s04": {
+        "title": "Ustaların şəxsiyyətinin yoxlanılması",
+        "body": "Fərdi (şirkətə aid olmayan) ustalar sifariş qəbul etməzdən əvvəl şəxsiyyət yoxlamasından keçir. Bunun üçün tətbiqdə ayrıca razılıq verildikdən sonra aşağıdakılar yüklənir:\n\n- şəxsiyyət vəsiqəsinin ön və arxa üzünün şəkilləri;\n- selfi və canlılıq yoxlaması şəkilləri (başı çevirmək və gözü qırpmaq);\n- istəyə görə, peşəni təsdiq edən sənəd və ya şəkil.\n\nBu şəkillər yalnız TezFiks inzibatçılarına göstərilir və hər baxış qeydə alınır. Onlar heç vaxt süni intellekt provayderinə və ya digər istifadəçilərə göndərilmir. Şəkillər inzibatçının təsdiq və ya rədd qərarından 30 gün sonra silinir. Yoxlamanın nəticəsi (təsdiqlənib və ya rədd edilib) hesabınızda saxlanılır."
+      },
+      "s05": {
+        "title": "Məlumatlardan nə üçün istifadə edirik",
+        "body": "Məlumatlarınızdan yalnız aşağıdakı məqsədlər üçün istifadə edirik:\n\n- hesab yaratmaq, sizi e-poçt ünvanınız vasitəsilə tanımaq, giriş kodlarını göndərmək və hesabınızı qorumaq;\n- sifarişi yaxınlıqdakı uyğun ustalara və şirkətlərə göndərmək, ustanın ünvana gəlməsini və işin icrasını təmin etmək;\n- müştəri ilə usta arasında söhbəti və əlaqəni mümkün etmək;\n- ödənişləri, haqları, bəxşişləri, ustalara ödənişləri və balansları hesablamaq və onların uçotunu aparmaq;\n- ustaları və şirkətləri yoxlamaq, saxtakarlığın və sui-istifadənin qarşısını almaq;\n- müraciətlərə və mübahisələrə baxmaq, TezFiks Zəmanətini tətbiq etmək;\n- sifariş və hesabla bağlı bildirişlər göndərmək;\n- xidmətin işini, təhlükəsizliyini və keyfiyyətini təmin etmək, xətaları aradan qaldırmaq;\n- qanunvericiliyin, o cümlədən mühasibat uçotu ilə bağlı tələblərin yerinə yetirilməsi.\n\nMəlumatları xidməti göstərmək və İstifadə şərtlərini icra etmək, qanuni öhdəliklərimizi yerinə yetirmək üçün, lazım olduqda isə sizin razılığınız əsasında emal edirik. Şəxsiyyət yoxlaması şəkilləri yalnız tətbiqdə verdiyiniz ayrıca razılıq əsasında emal olunur.\n\nMəlumatlarınızdan reklam üçün istifadə etmirik və onları satmırıq. E-poçt ünvanınıza yalnız giriş kodlarını və hesabınızla bağlı xidməti məktubları göndəririk, reklam məktubları göndərmirik."
+      },
+      "s06": {
+        "title": "Digər istifadəçilər nəyi görür",
+        "body": "Ad və profil şəkli sifarişin digər tərəfinə həmişə göstərilir: müştəri ustanı, usta isə müştərini görür.\n\n- Sifariş təklifini alan ustalar xidməti, təsvirin qısa hissəsini, təxmini ünvanı (mənzil kimi təfərrüatlar olmadan), vaxtı, müştərinin adını və reytinqini görür.\n- Sifarişi qəbul edən usta tam ünvanı görür. Müştəri isə ustanı yolda xəritədə və onun təxmini gəliş vaxtını görür.\n- Söhbət və telefon nömrələri yalnız usta ünvana təxminən 5 dəqiqəlik məsafədə olduqda (canlı təxmini gəliş vaxtına görə) və ya ünvana çatdıqda açılır. Telefon nömrəsi yalnız onu profilə əlavə etmisinizsə göstərilir. Nömrə yoxdursa, tərəflər tətbiqdaxili söhbət vasitəsilə əlaqə saxlayır.\n- Telefon nömrələri sifariş təkliflərində, siyahılarda və push bildirişlərində heç vaxt göstərilmir.\n- E-poçt ünvanınız sifarişin digər tərəfinə göstərilmir. Onu yalnız TezFiks inzibatçıları görür; şirkət ustasısınızsa, şirkətinizin idarəedicisi də görür.\n- Şirkət ustaları yalnız işin məkanını, müştərinin adını və şəklini görür. Qiymət və əlaqə məlumatları şirkətin idarəedicisindədir.\n- İş bitdikdən sonra tərəflər bir-birini qiymətləndirə bilər. Reytinqlər digər istifadəçilərə göstərilə bilər."
+      },
+      "s07": {
+        "title": "Məlumatları kimlərlə paylaşırıq",
+        "body": "Fərdi məlumatlarınızı satmırıq və reklam məqsədilə heç kimlə paylaşmırıq. Məlumatları yalnız xidməti göstərmək üçün bizim adımıza işləyən aşağıdakı xidmət provayderlərinə və yalnız lazım olan həcmdə ötürürük:\n\n- E-poçt göndərmə provayderi — giriş kodlarını çatdırmaq üçün: e-poçt ünvanınız və birdəfəlik kod.\n- Google — ünvan axtarışı, ünvan və koordinatların müəyyən edilməsi, marşrut və yol vaxtının hesablanması üçün: axtarış mətni, ünvanlar və koordinatlar. Həmçinin push bildirişlərinin çatdırılması üçün Firebase Cloud Messaging: bildiriş tokeni və bildirişin mətni.\n- Mapbox — tətbiqlərdə xəritəni göstərmək üçün: xəritə fraqmentləri yüklənərkən cihazınızın IP ünvanı və baxılan xəritə sahəsi.\n- Anthropic — yalnız «Şəkil ilə tap» funksiyası aktiv olduqda və siz ondan istifadə etdikdə: seçdiyiniz şəkil.\n- Hostinq və server provayderləri — məlumatların saxlanması və serverlərin işləməsi üçün.\n- Ödəniş provayderi — tətbiqdaxili kartla ödəniş mövcud olduqda, ödənişin həyata keçirilməsi üçün lazım olan məlumatlar.\n\nBundan əlavə, sifarişin icrası üçün lazım olan məlumatlar «Digər istifadəçilər nəyi görür» bölməsində təsvir olunduğu kimi sifarişin digər tərəfinə göstərilir. Qanunla tələb olunduqda məlumatları səlahiyyətli dövlət orqanlarına təqdim edə bilərik."
+      },
+      "s08": {
+        "title": "Azərbaycandan kənarda emal",
+        "body": "Yuxarıda göstərilən provayderlərin bəziləri (məsələn, Google, Mapbox, Anthropic və e-poçt göndərmə provayderi) məlumatları Azərbaycandan kənarda yerləşən serverlərdə emal edə bilər. Belə hallarda yalnız müvafiq funksiyanın işləməsi üçün lazım olan məlumatları ötürürük. Bu ötürmələr həmin funksiyaların işləməsi üçün zəruridir."
+      },
+      "s09": {
+        "title": "Məlumatları nə qədər saxlayırıq",
+        "body": "- Hesab məlumatları hesabınız aktiv olduğu müddətdə saxlanılır. Hesabı sildikdə e-poçt ünvanınız, telefon nömrəniz, adınız, soyadınız və profil şəkliniz, həmçinin cihazlarınız və giriş sessiyalarınız silinir.\n- Şəxsiyyət yoxlaması şəkilləri təsdiq və ya rədd qərarından 30 gün sonra silinir.\n- Sifariş tarixçəsi, qiymətləndirmələr, keçmiş sifarişlər üzrə söhbətlər və mühasibat qeydləri hesab silindikdən sonra da anonimləşdirilmiş formada saxlanılır. Bu, mühasibat uçotu və digər qanuni öhdəliklər, həmçinin mübahisələrin həlli üçün lazımdır.\n- İş hesabatı şəkilləri, müraciət (mübahisə) şəkilləri və şirkət sənədləri hesab silindikdə silinmir, çünki onlar mübahisələrin həlli və şirkətlərin qeydləri üçün lazımdır.\n- Digər məlumatları yalnız bu siyasətdə göstərilən məqsədlər üçün lazım olan və ya qanunla tələb olunan müddət ərzində saxlayırıq.\n\nHesabın silinməsi haqqında ətraflı məlumat: {{deleteUrl}}"
+      },
+      "s10": {
+        "title": "Məlumatların təhlükəsizliyi",
+        "body": "Məlumatlarınızı qorumaq üçün texniki və təşkilati tədbirlər görürük:\n\n- tətbiqlər, panellər və serverlər arasında bütün əlaqə HTTPS ilə şifrələnir;\n- şəkillər və digər fayllar yalnız təxminən 10 dəqiqə etibarlı olan imzalı keçidlər vasitəsilə açılır;\n- məlumatlara giriş rollara görə məhdudlaşdırılır, inzibatçıların əməliyyatları audit jurnalında qeydə alınır;\n- şəxsiyyət yoxlaması faylları yalnız inzibatçılar üçün əlçatandır və hər baxış qeydə alınır;\n- giriş parolsuz, e-poçt ünvanınıza göndərilən birdəfəlik kodla həyata keçirilir: kod 5 dəqiqə etibarlıdır, kodların və səhv cəhdlərin sayı məhdudlaşdırılır.\n\nHeç bir sistem tam təhlükəsiz deyil. Hesabınıza icazəsiz giriş olduğundan şübhələnirsinizsə, dərhal {{email}} ünvanına yazın."
+      },
+      "s11": {
+        "title": "Hüquqlarınız və seçimləriniz",
+        "body": "Sizin aşağıdakı hüquqlarınız və seçimləriniz var:\n\n- Məlumatlarınızla tanış olmaq və onları düzəltmək: adınızı, şəklinizi, dili, telefon nömrənizi (onu əlavə edə, dəyişə və ya silə bilərsiniz) və saxlanmış ünvanları tətbiqdə «Profil» bölməsində dəyişə bilərsiniz. Digər məlumatlar barədə {{email}} ünvanına yazın.\n- Hesabınızı silmək: tətbiqdə «Profil» → «Hesabı sil» vasitəsilə və ya {{deleteUrl}} səhifəsində təsvir olunan qaydada.\n- İcazələri geri götürmək: məkan, kamera, foto qalereyası və bildiriş icazələrini istənilən vaxt cihazınızın ayarlarında söndürə bilərsiniz. Bu halda bəzi funksiyalar işləməyəcək: məsələn, usta məkan icazəsi olmadan onlayn ola bilmir, bildiriş icazəsi olmadan isə yeni sifarişlər barədə xəbərdarlıq gəlmir.\n- «Şəkil ilə tap» funksiyasından istifadə etməmək: bu funksiya istəyə bağlıdır və ondan istifadə etməsəniz, şəkilləriniz süni intellekt provayderinə göndərilmir.\n- Sual vermək və şikayət etmək: {{email}} ünvanına yazın.\n- Azərbaycan Respublikasının qanunvericiliyinə, o cümlədən «Fərdi məlumatlar haqqında» Qanuna uyğun olaraq səlahiyyətli dövlət orqanına və ya məhkəməyə şikayət etmək.\n\nMüraciətinizə cavab verməzdən əvvəl kimliyinizi təsdiqləməyinizi xahiş edə bilərik."
+      },
+      "s12": {
+        "title": "Uşaqlar",
+        "body": "Xidmət yalnız 18 yaşına çatmış şəxslər üçündür. 18 yaşından kiçik şəxslərdən bilərəkdən məlumat toplamırıq. Belə bir hesab aşkar etsək, onu bağlaya və məlumatları silə bilərik. 18 yaşından kiçik şəxsin xidmətdən istifadə etdiyini düşünürsünüzsə, {{email}} ünvanına yazın."
+      },
+      "s13": {
+        "title": "Siyasətdə dəyişikliklər",
+        "body": "Xidmət dəyişdikcə bu siyasəti yeniləyə bilərik. Yeni versiya bu səhifədə ({{privacyUrl}}) dərc olunur və səhifənin yuxarısındakı yenilənmə tarixi dəyişir. Əhəmiyyətli dəyişikliklər barədə tətbiqdə və ya digər uyğun üsulla xəbər verəcəyik."
+      },
+      "s14": {
+        "title": "Əlaqə",
+        "body": "Məxfilik və fərdi məlumatlarla bağlı suallarınız, müraciətləriniz və şikayətləriniz üçün:\n\n- E-poçt: {{email}}\n- Telefon: {{phone}}\n- Ünvan: {{address}}\n\nƏlaqəli sənədlər:\n\n- İstifadə şərtləri: {{termsUrl}}\n- Hesabın silinməsi: {{deleteUrl}}"
+      }
+    }
+  },
+  "terms": {
+    "title": "İstifadə şərtləri",
+    "intro": "Bu şərtlər TezFiks və TezFiks Usta tətbiqlərindən, həmçinin TezFiks veb panellərindən istifadə qaydalarını müəyyən edir. Xidmətdən istifadə etməzdən əvvəl onları diqqətlə oxuyun.",
+    "sections": {
+      "s01": {
+        "title": "Şərtlərin qəbulu və xidmətin operatoru",
+        "body": "Hesab yaratmaqla, daxil olmaqla və ya xidmətdən başqa şəkildə istifadə etməklə bu şərtləri qəbul etmiş olursunuz. Şərtlərlə razı deyilsinizsə, xidmətdən istifadə etməyin.\n\nXidmətin operatoru:\n\n- Şirkət: {{company}}\n- VÖEN: {{taxId}}\n- Ünvan: {{address}}\n- E-poçt: {{email}}\n- Telefon: {{phone}}\n\nŞərtlərdə «biz» və «TezFiks» dedikdə yuxarıda göstərilən şirkət, «siz» dedikdə xidmətdən istifadə edən şəxs nəzərdə tutulur. Fərdi məlumatlarınızı necə emal etdiyimiz Məxfilik siyasətində təsvir olunub: {{privacyUrl}}"
+      },
+      "s02": {
+        "title": "TezFiks nədir",
+        "body": "TezFiks müştəriləri müstəqil ustalar və şirkətlərlə əlaqələndirən onlayn platformadır. Xidmət ilk növbədə Bakı şəhərində göstərilir.\n\n- TezFiks tətbiqi — usta çağıran müştərilər üçün.\n- TezFiks Usta tətbiqi — ustalar, şirkət ustaları və şirkət idarəediciləri üçün.\n- Veb panellər (tezfiks.evosmart.az) — TezFiks inzibatçıları və şirkətlər üçün.\n\nTezFiks işi özü görmür. İşi sifarişi qəbul edən usta və ya şirkət görür. Ustalar və şirkətlər TezFiks-in işçisi və ya nümayəndəsi deyil, müstəqil fəaliyyət göstərirlər.\n\nTezFiks işin qiymətini müəyyən etmir. Qiyməti işi görən usta və ya şirkət müştəri ilə razılaşdırır."
+      },
+      "s03": {
+        "title": "Hesab və istifadə tələbləri",
+        "body": "- Xidmətdən yalnız 18 yaşına çatmış şəxslər istifadə edə bilər.\n- Daxil olmaq üçün e-poçt ünvanınızı yazırsınız və həmin ünvana göndərilən 6 rəqəmli birdəfəlik kodu təsdiqləyirsiniz. Parol və SMS istifadə olunmur, ona görə də həmin e-poçt qutusuna çıxışınız olmalıdır. Hesabınız e-poçt ünvanınıza bağlıdır.\n- Telefon nömrəsi istəyə bağlıdır. Onu profildə əlavə etsəniz, öz nömrənizi yazın: o, sifarişin digər tərəfinə əlaqə üçün göstərilir.\n- Həqiqi adınızdan və öz şəklinizdən istifadə edin. Başqasının adından və ya başqasının e-poçt ünvanı ilə qeydiyyatdan keçməyin, profilə başqasının telefon nömrəsini yazmayın.\n- E-poçt hesabınızı qoruyun: ona girişi olan şəxs TezFiks hesabınıza da daxil ola bilər. Hesabınızda edilən əməliyyatlara görə siz cavabdehsiniz. Hesabınızdan icazəsiz istifadə olunduğunu düşünürsünüzsə, dərhal {{email}} ünvanına yazın."
+      },
+      "s04": {
+        "title": "Sifarişlər və qiymətlər",
+        "body": "- Müştəri xidməti seçir, problemi təsvir edir, istəsə şəkil əlavə edir, ünvanı və vaxtı göstərir: indi, təcili və ya planlaşdırılmış vaxta. Bir sifarişdə bir və ya bir neçə usta tələb etmək olar.\n- Sifariş yaxınlıqdakı fərdi ustalara və ya şirkətlərin ustalarına təklif kimi göndərilir. Təklifi ilk qəbul edən usta sifarişi götürür (bir neçə usta tələb olunubsa, lazım olan sayda usta).\n- Sifarişi qəbul edən usta ünvana gəlir. Usta yolda olarkən müştəri onun məkanını xəritədə canlı izləyə bilər.\n- İş bitdikdən sonra usta yekun qiyməti (iş haqqı və materiallar) tətbiqə daxil edir, müştəri isə onu təsdiqləyir.\n- Qiymətlə razı deyilsinizsə, təsdiqləmək əvəzinə tətbiqdə etiraz edib səbəbi yaza bilərsiniz. Bu halda məsələyə TezFiks inzibatçısı baxır və qərar verir.\n\nQiymətlər Azərbaycan manatı (AZN) ilə göstərilir. TezFiks işin qiymətini müəyyən etmir: qiyməti işi görən usta və ya şirkət müəyyən edir."
+      },
+      "s05": {
+        "title": "Ləğvetmə və haqlar",
+        "body": "- Usta sifarişi qəbul edənə qədər müştəri onu pulsuz ləğv edə bilər.\n- Usta sifarişi qəbul etdikdən sonrakı ilk 5 dəqiqə ərzində hər iki tərəf sifarişi pulsuz ləğv edə bilər.\n- Müştəri bu 5 dəqiqədən sonra, usta hələ yolda ikən sifarişi ləğv edərsə və ya usta ünvana çatdıqda ustadan imtina edərsə, 15 AZN ödəyir: 10 AZN kompensasiya kimi ustaya, 5 AZN platformaya çatır. Bu halda ustanın 10 AZN platforma haqqı ona qaytarılır.\n- Usta bu 5 dəqiqədən sonra sifarişi ləğv edərsə, 10 AZN platforma haqqı qaytarılmır, profilinə xəbərdarlıq (strike) yazılır və sifariş başqa ustaya göndərilir.\n- Təcili sifariş üçün müştəri hər usta üzrə əlavə 5 AZN ödəyir. Bu məbləğ müştərinin TezFiks balansında bloklanır və usta tapılmazsa və ya müştəri sifarişi pulsuz ləğv edərsə, geri qaytarılır.\n\nÖdənişli ləğvdən əvvəl tətbiq tutulacaq məbləği göstərir. Müştərinin ödəməli olduğu məbləğlər onun TezFiks balansından tutulur. Balans kifayət etmədikdə borc yaranır və yeni sifariş verməzdən əvvəl balans artırılmalıdır."
+      },
+      "s06": {
+        "title": "Ödəniş, bəxşiş və TezFiks Zəmanəti",
+        "body": "Müştəri işin haqqını iki üsulla ödəyə bilər:\n\n- nağd — iş bitdikdən sonra birbaşa ustaya;\n- kartla tətbiqdə — tətbiqdaxili ödəniş mövcud olduğu hallarda, ödəniş provayderi vasitəsilə.\n\nYalnız tətbiqdaxili ödənişlərə aşağıdakılar şamil olunur:\n\n- Bəxşiş: ödənişdən sonra istəsəniz ustaya bəxşiş verə bilərsiniz. Bəxşiş könüllüdür və ustaya çatdırılır.\n- TezFiks Zəmanəti (pulsuz yenidən təmir): görülən işdə problem yaranarsa, zəmanət müddəti ərzində tətbiqdə problemi təsvir edib şəkil əlavə edərək müraciət edə bilərsiniz. TezFiks müraciətə baxır və onu əsaslı hesab etsə, pulsuz olaraq yenidən usta göndərir. Belə təkrar gəlişə görə heç bir haqq və ya cərimə tutulmur.\n\nNağd ödənişdə pul birbaşa ustaya verilir: bu halda tətbiq vasitəsilə bəxşiş verilmir və TezFiks Zəmanəti tətbiq olunmur."
+      },
+      "s07": {
+        "title": "Ustalar üçün qaydalar",
+        "body": "- Fərdi ustalar sifariş qəbul etməzdən əvvəl şəxsiyyət yoxlamasından keçməlidir: şəxsiyyət vəsiqəsinin ön və arxa üzü, selfi və canlılıq yoxlaması şəkilləri (başı çevirmək və gözü qırpmaq), istəyə görə peşəni təsdiq edən sənəd. TezFiks inzibatçısı təsdiqləyənə qədər hesab gözləmə rejimində qalır.\n- Ustanın əvvəlcədən doldurulan balansı olur. Sifariş qəbul etmək üçün balansda ən azı 10 AZN olmalıdır.\n- Hər qəbul edilən sifariş üçün 10 AZN sabit platforma haqqı ödənilir. Qəbul anında bu məbləğ balansınızda bloklanır, 5 dəqiqəlik pulsuz ləğv müddəti bitdikdə isə (iş daha tez tamamlanarsa, tamamlandıqda) balansdan çıxılır.\n- Platforma haqqı sifariş pulsuz ləğv müddətində ləğv olunduqda, müştəri sifarişi ləğv etdikdə və ya ünvanda ustadan imtina etdikdə qaytarılır. Pulsuz ləğv müddəti bitdikdən sonra sifarişi usta özü ləğv edərsə, haqq qaytarılmır.\n- Onlayn olduğunuz müddətdə və qəbul etdiyiniz sifarişin ünvanına gedərkən canlı məkanınız toplanır (ətraflı: Məxfilik siyasəti).\n- «Ünvana çatdım» qeydini yalnız canlı məkanınız ünvana yaxın olduqda edə bilərsiniz. Məkanı saxtalaşdırmaq qadağandır.\n- Yekun qiyməti (iş haqqı və materiallar) dürüst daxil edin.\n- Tətbiqdaxili ödənişlər və bəxşişlər üzrə qazancınız tətbiqdə göstərdiyiniz karta və ya hesaba vaxtaşırı köçürülür.\n- İşi peşəkar səviyyədə və təhlükəsizlik qaydalarına əməl etməklə görməyə, fəaliyyətinizlə bağlı vergi və digər qanuni öhdəlikləri yerinə yetirməyə özünüz cavabdehsiniz."
+      },
+      "s08": {
+        "title": "Şirkətlər və onların ustaları",
+        "body": "- Şirkətlər TezFiks-də veb panel (tezfiks.evosmart.az) və TezFiks Usta tətbiqi vasitəsilə işləyir.\n- Şirkət öz ustalarını dəvət keçidi ilə əlavə edir. Sifarişləri şirkətin idarəedicisi telefondan və ya veb paneldən ustalara təyin edir.\n- Şirkət ustaları yalnız işin məkanını, müştərinin adını və şəklini görür. Qiymət və müştəri ilə əlaqə məsələləri şirkətin idarəedicisi vasitəsilə həll olunur.\n- Şirkət ustalarının sifarişləri üzrə platforma haqqı şirkətin balansından ödənilir.\n- Şirkətin idarəedicisi ustaların onlayn statusunu və onlayn olduqları müddətdə məkanını dispetçer xəritəsində görür. Şirkət bu barədə öz ustalarını məlumatlandırmalıdır.\n- Şirkət yüklədiyi sənədlərin doğruluğuna, ustalarının işinə və davranışına, habelə onların bu şərtlərə əməl etməsinə cavabdehdir."
+      },
+      "s09": {
+        "title": "Davranış qaydaları",
+        "body": "Xidmətdən istifadə edərkən aşağıdakılar qadağandır:\n\n- digər istifadəçiləri təhqir etmək, hədələmək, təqib etmək və ya onlara qarşı ayrı-seçkilik etmək;\n- yalan məlumat vermək, saxta sifariş, saxta qiymətləndirmə və ya rəy yaratmaq;\n- başqasının adından və ya başqasının e-poçt ünvanı ilə hesab açmaq, profilə başqasının telefon nömrəsini yazmaq;\n- məkanı saxtalaşdırmaq və ya tətbiqlərin yoxlamalarından yayınmağa çalışmaq;\n- TezFiks vasitəsilə əldə edilmiş telefon nömrələrindən və digər məlumatlardan sifarişlə əlaqəsi olmayan məqsədlər üçün istifadə etmək;\n- qanunsuz xidmətlər sifariş etmək və ya göstərmək;\n- hüquqları sizə məxsus olmayan və ya başqa şəxsləri onların razılığı olmadan göstərən şəkillər yükləmək;\n- xidmətin işinə müdaxilə etmək: sistemə icazəsiz daxil olmağa cəhd etmək, məlumatları avtomatik toplamaq, tətbiqləri dəyişdirmək və ya serverlərə həddindən artıq yük vermək.\n\nBu qaydaları pozan hesabları məhdudlaşdıra, dayandıra və ya bağlaya bilərik."
+      },
+      "s10": {
+        "title": "Qiymətləndirmələr və mübahisələr",
+        "body": "- İş bitdikdən sonra tərəflər bir-birini qiymətləndirə və rəy yaza bilər. Qiymətləndirmə dürüst olmalı və konkret sifarişə aid olmalıdır. Bu şərtləri pozan rəyləri silə bilərik.\n- Qiymətlə razı deyilsinizsə, qiyməti təsdiqləmək əvəzinə tətbiqdə etiraz edin və səbəbi yazın.\n- Tətbiqdə kartla ödənilmiş işdə problem yaranarsa, TezFiks Zəmanəti çərçivəsində tətbiqdə müraciət açın, problemi təsvir edin və şəkil əlavə edin.\n- Digər hallarda (məsələn, nağd ödənilmiş işlə bağlı) {{email}} və ya {{phone}} vasitəsilə bizə müraciət edə bilərsiniz.\n- TezFiks müraciətə baxarkən sifariş məlumatlarını, söhbəti, şəkilləri və tərəflərin izahatlarını nəzərdən keçirir və qərar verir.\n- TezFiks-in qərarı tərəflərin qanunla müəyyən edilmiş hüquqlarını, o cümlədən məhkəməyə müraciət etmək hüququnu məhdudlaşdırmır."
+      },
+      "s11": {
+        "title": "Məsuliyyət",
+        "body": "- TezFiks xidmətin fasiləsiz və xətasız işləməsi üçün ağlabatan səy göstərir, lakin buna zəmanət vermir. Xidmət internetdən, mobil rabitədən, e-poçt xidmətlərindən, xəritə və digər üçüncü tərəf xidmətlərindən asılıdır və onlardakı fasilələr xidmətə təsir edə bilər.\n- İşi usta və ya şirkət görür. Görülən işin keyfiyyətinə, istifadə olunan materiallara və iş zamanı vurulan zərərə görə qanunvericiliyə uyğun olaraq işi görən usta və ya şirkət cavabdehdir. TezFiks bu şərtlərdə, o cümlədən TezFiks Zəmanətində nəzərdə tutulmuş öhdəlikləri daşıyır.\n- TezFiks öz təqsiri üzündən vurulmuş birbaşa zərərə görə qanunvericiliyə uyğun olaraq məsuliyyət daşıyır. Qanunun icazə verdiyi həddə TezFiks dolayı zərərə, məsələn, əldən çıxmış gəlirə görə məsuliyyət daşımır.\n- Bu şərtlərin heç bir müddəası Azərbaycan Respublikasının qanunvericiliyi ilə sizə verilən və müqavilə ilə məhdudlaşdırıla bilməyən hüquqları, o cümlədən istehlakçı hüquqlarını məhdudlaşdırmır.\n- Bu şərtləri pozmağınız nəticəsində TezFiks-ə və ya digər istifadəçilərə vurulan zərərə görə siz cavabdehsiniz."
+      },
+      "s12": {
+        "title": "Hesabın dayandırılması və bağlanması",
+        "body": "- Hesabınızı istənilən vaxt silə bilərsiniz: tətbiqdə «Profil» → «Hesabı sil» vasitəsilə və ya {{deleteUrl}} səhifəsində təsvir olunan qaydada.\n- Bu şərtlər pozulduqda, saxtakarlıq və ya digər istifadəçilərin təhlükəsizliyi üçün risk aşkar edildikdə, təkrarlanan xəbərdarlıqlar (strike) olduqda və ya qanun tələb etdikdə hesabı məhdudlaşdıra, dayandıra və ya bağlaya bilərik.\n- Mümkün olduqda səbəbi sizə bildiririk. Qərarla razı deyilsinizsə, {{email}} ünvanına yazın.\n- Hesab bağlandıqdan və ya silindikdən sonra da əvvəllər yaranmış borclar və ödənilməmiş haqlar üzrə öhdəliklər qüvvədə qalır."
+      },
+      "s13": {
+        "title": "Şərtlərdə dəyişikliklər",
+        "body": "Xidmət dəyişdikcə bu şərtləri, o cümlədən haqların məbləğini dəyişə bilərik. Yeni versiya bu səhifədə ({{termsUrl}}) dərc olunur və yenilənmə tarixi dəyişir. Əhəmiyyətli dəyişikliklər barədə tətbiqdə və ya digər uyğun üsulla xəbər verəcəyik. Dəyişiklikdən sonra xidmətdən istifadəni davam etdirməyiniz yeni şərtləri qəbul etdiyiniz deməkdir."
+      },
+      "s14": {
+        "title": "Tətbiq olunan hüquq və mübahisələrin həlli",
+        "body": "Bu şərtlər Azərbaycan Respublikasının qanunvericiliyi ilə tənzimlənir. Mübahisələri ilk növbədə danışıqlar yolu ilə həll etməyə çalışırıq: bunun üçün {{email}} ünvanına yazın. Razılığa gəlinməzsə, mübahisə Azərbaycan Respublikasının qanunvericiliyinə uyğun olaraq səlahiyyətli məhkəmədə həll edilir."
+      },
+      "s15": {
+        "title": "Əlaqə",
+        "body": "Şərtlərlə bağlı suallarınız üçün:\n\n- E-poçt: {{email}}\n- Telefon: {{phone}}\n- Ünvan: {{address}}\n\nƏlaqəli sənədlər:\n\n- Məxfilik siyasəti: {{privacyUrl}}\n- Hesabın silinməsi: {{deleteUrl}}"
+      }
+    }
+  },
+  "deleteAccount": {
+    "title": "Hesabın silinməsi",
+    "intro": "Bu səhifədə TezFiks və TezFiks Usta tətbiqlərindəki hesabınızı necə silə biləcəyiniz, hansı məlumatların silindiyi və hansıların saxlanıldığı izah olunur. Hesabı tətbiqdə özünüz dərhal silə və ya tətbiq olmadan e-poçtla silinməsini tələb edə bilərsiniz. Hər iki tətbiqdə eyni e-poçt ünvanı ilə bir hesabdan istifadə olunur: hesabı bir tətbiqdə silsəniz, o, hər iki tətbiq və veb panellər üçün silinir. Hesabın silinməsini geri qaytarmaq mümkün deyil.",
+    "sections": {
+      "s01": {
+        "title": "TezFiks tətbiqində hesabı silmək (müştərilər)",
+        "body": "- TezFiks tətbiqini açın və e-poçt ünvanınızla daxil olun.\n- Aşağı menyuda «Profil» bölməsini açın.\n- Səhifənin ən aşağısında «Hesabı sil» sətrinə toxunun.\n- Açılan pəncərədə göstərilən təsdiq sözünü yazın (tətbiq azərbaycan dilindədirsə, SİL sözünü).\n- «Hesabı birdəfəlik sil» düyməsinə toxunun.\n\nHesab dərhal silinir, bütün cihazlardan çıxış edilir və ekranda «Hesabınız silindi» mesajı göstərilir."
+      },
+      "s02": {
+        "title": "TezFiks Usta tətbiqində hesabı silmək (ustalar və şirkət üzvləri)",
+        "body": "- TezFiks Usta tətbiqini açın və e-poçt ünvanınızla daxil olun.\n- Aşağı menyuda «Profil» bölməsini açın.\n- Səhifənin ən aşağısında «Hesabı sil» düyməsinə toxunun.\n- Açılan pəncərədə «Bəli, hesabı sil» düyməsinə toxunun.\n\nHesab dərhal silinir və bütün cihazlardan çıxış edilir. Onlayn idinizsə, onlayn statusunuz söndürülür və məkanınız artıq toplanmır.\n\nŞirkət idarəedicisi kimi yalnız veb paneldən istifadə edirsinizsə, hesabın silinməsini aşağıda təsvir olunan e-poçt üsulu ilə tələb edə bilərsiniz."
+      },
+      "s03": {
+        "title": "Hesab hansı hallarda dərhal silinmir",
+        "body": "Aşağıdakı hallarda tətbiq hesabı silmir və «Bu əməliyyat indiki mərhələdə mümkün deyil» mesajını göstərir:\n\n- aktiv işiniz var, yəni müştəri və ya usta kimi qəbul edilmiş, lakin hələ başa çatmamış sifarişiniz;\n- açıq sifarişiniz var, yəni usta axtarılan, usta təyin olunmuş və ya icrası davam edən sifarişiniz (planlaşdırılmış sifarişlər də daxil olmaqla);\n- siz şirkətin yeganə aktiv idarəedicisisiniz və şirkətin hazırda davam edən işi var.\n\nNə etmək lazımdır:\n\n- işin başa çatmasını gözləyin və ya açıq sifarişi ləğv edin (ləğvetmə qaydaları İstifadə şərtlərində təsvir olunub: {{termsUrl}});\n- şirkətin idarəedicisisinizsə, şirkətdə başqa aktiv idarəedicinin olmasını təmin edin və ya şirkətin davam edən işlərinin bitməsini gözləyin;\n- sonra hesabı yenidən silməyə cəhd edin.\n\nProblem davam edərsə, {{email}} ünvanına yazın."
+      },
+      "s04": {
+        "title": "Tətbiq olmadan hesabın silinməsini tələb etmək",
+        "body": "Tətbiqə daxil ola bilmirsinizsə (məsələn, tətbiqi silmisinizsə və ya telefonunuz yanınızda deyilsə), hesabın silinməsini e-poçtla tələb edə bilərsiniz:\n\n- Hesabınızın bağlı olduğu e-poçt ünvanından {{email}} ünvanına məktub göndərin. Başqa ünvandan yazırsınızsa, məktubda hesabın bağlı olduğu e-poçt ünvanını göstərin.\n- Mövzu sətrində «Hesabın silinməsi» yazın.\n- Ünvanın sizə məxsus olduğunu təsdiqləmək üçün həmin e-poçt ünvanına kod göndərəcəyik. Bu kodu cavab məktubunda bizə göndərin.\n- Ünvan təsdiqləndikdən sonra hesabınızı 30 gün ərzində siləcək və bunu e-poçtla sizə bildirəcəyik.\n\nHesabınız tətbiqin köhnə versiyasında telefon nömrəsi ilə yaradılıbsa, məktubda həmin nömrəni göstərin: nömrənin sizə məxsus olduğunu yoxlamaq üçün sizinlə əlaqə saxlayacağıq.\n\nAktiv işiniz və ya açıq sifarişiniz varsa, hesab onlar başa çatdıqdan sonra silinir.\n\nBundan əlavə, tətbiqi yenidən quraşdırıb daxil ola və hesabı yuxarıdakı addımlarla özünüz silə bilərsiniz."
+      },
+      "s05": {
+        "title": "Nələr silinir",
+        "body": "Hesab silindikdə:\n\n- e-poçt ünvanınız, telefon nömrəniz, adınız, soyadınız və profil şəkliniz silinir; hesab anonimləşdirilir və silinmiş kimi qeyd olunur. Sonra həmin e-poçt ünvanı ilə yenidən daxil olsanız, köhnə məlumatlar olmadan yeni hesab açılır;\n- bütün cihazlarınız və giriş sessiyalarınız silinir, siz bütün cihazlardan çıxış edirsiniz;\n- yüklədiyiniz fayllar silinir, iş hesabatı şəkilləri, müraciət (mübahisə) şəkilləri və şirkət sənədləri istisna olmaqla (növbəti bölməyə baxın);\n- saxlanmış ünvanlarınız silinir; şirkət müştərisisinizsə, əlaqə şəxsinin adı da silinir;\n- ustasınızsa, onlayn statusunuz söndürülür, iş bazanızın və son məlum məkanınızın koordinatları silinir və məkanınız artıq toplanmır.\n\nŞəxsiyyət yoxlaması şəkilləri istənilən halda təsdiq və ya rədd qərarından 30 gün sonra silinir.\n\nBalansınızda vəsait və ya ödənilməmiş qazanc qalıbsa, hesabı silməzdən əvvəl {{email}} ünvanına yazın."
+      },
+      "s06": {
+        "title": "Nələr saxlanılır və nə üçün",
+        "body": "Aşağıdakı məlumatlar hesab silindikdən sonra da anonimləşdirilmiş formada, yəni adınız, e-poçt ünvanınız, telefon nömrəniz və profil şəkliniz olmadan saxlanılır:\n\n- sifariş tarixçəsi, o cümlədən sifarişin ünvanı;\n- qiymətləndirmələr və rəylər;\n- keçmiş sifarişlər üzrə söhbət tarixçəsi;\n- balans və mühasibat qeydləri;\n- iş hesabatı şəkilləri, müraciət (mübahisə) şəkilləri və şirkət sənədləri.\n\nBu məlumatları aşağıdakı səbəblərə görə saxlayırıq:\n\n- mühasibat uçotu və digər qanuni öhdəliklər;\n- mübahisələrin və şikayətlərin həlli, o cümlədən sifarişin digər tərəfinin hüquqlarının qorunması.\n\nNəzərə alın ki, söhbət mesajlarında özünüzün yazdığı məlumatlar (məsələn, ad və ya ünvan) mesajın mətnində qala bilər. Bu məlumatlar qanunun tələb etdiyi və ya mübahisələrin həlli üçün lazım olan müddət ərzində saxlanılır."
+      },
+      "s07": {
+        "title": "Suallar və əlaqə",
+        "body": "Hesabın silinməsi ilə bağlı suallarınız üçün:\n\n- E-poçt: {{email}}\n- Telefon: {{phone}}\n\nMəlumatlarınızı necə emal etdiyimiz haqqında ətraflı məlumat Məxfilik siyasətindədir: {{privacyUrl}}"
+      }
+    }
+  }
+}

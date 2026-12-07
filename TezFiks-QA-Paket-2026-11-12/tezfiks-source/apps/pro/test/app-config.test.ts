@@ -65,6 +65,26 @@ describe('pro app.config', () => {
     expect(plugin(cfg, 'expo-location')).toMatchObject({ isAndroidForegroundServiceEnabled: true, isAndroidBackgroundLocationEnabled: false });
     expect(cfg.android?.blockedPermissions).toContain('android.permission.ACCESS_BACKGROUND_LOCATION');
     expect(cfg.android?.permissions ?? []).not.toContain('android.permission.ACCESS_BACKGROUND_LOCATION');
+    // Online and en-route tracking run in a location foreground service (src/online/tracking.ts).
+    expect(cfg.android?.blockedPermissions).not.toContain('android.permission.FOREGROUND_SERVICE_LOCATION');
+  });
+
+  it('adds the Firebase config for FCM push only when one is provided', () => {
+    expect(load({ GOOGLE_SERVICES_JSON: undefined }).android?.googleServicesFile).toBeUndefined();
+    expect(load({ GOOGLE_SERVICES_JSON: './secrets/google-services.json' }).android?.googleServicesFile).toBe(
+      './secrets/google-services.json',
+    );
+  });
+
+  it('blocks permissions the app does not use and Play review asks about (overlay, biometrics)', () => {
+    const cfg = load();
+    expect(cfg.android?.blockedPermissions).toEqual(
+      expect.arrayContaining([
+        'android.permission.SYSTEM_ALERT_WINDOW',
+        'android.permission.USE_BIOMETRIC',
+        'android.permission.USE_FINGERPRINT',
+      ]),
+    );
   });
 
   it('configures camera without audio, notifications, router, fonts and build properties', () => {

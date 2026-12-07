@@ -60,11 +60,32 @@ describe('customer app.config', () => {
     expect(() => load({ EXPO_PUBLIC_MAPBOX_TOKEN: 'sk.secret-token' })).toThrow(/public token/);
   });
 
-  it('enables foreground location only (no background location permission)', () => {
+  it('uses location only while the app is open: no background location, no location foreground service', () => {
+    // Changed for Google Play: only TezFiks Usta tracks from a foreground service. A FOREGROUND_SERVICE_LOCATION
+    // permission in the customer app would make Play ask for a foreground-service declaration and demo video.
     const cfg = load();
-    expect(plugin(cfg, 'expo-location')).toMatchObject({ isAndroidForegroundServiceEnabled: true, isAndroidBackgroundLocationEnabled: false });
+    expect(plugin(cfg, 'expo-location')).toMatchObject({ isAndroidForegroundServiceEnabled: false, isAndroidBackgroundLocationEnabled: false });
     expect(cfg.android?.blockedPermissions).toContain('android.permission.ACCESS_BACKGROUND_LOCATION');
+    expect(cfg.android?.blockedPermissions).toContain('android.permission.FOREGROUND_SERVICE_LOCATION');
     expect(cfg.android?.permissions ?? []).not.toContain('android.permission.ACCESS_BACKGROUND_LOCATION');
+  });
+
+  it('adds the Firebase config for FCM push only when one is provided', () => {
+    expect(load({ GOOGLE_SERVICES_JSON: undefined }).android?.googleServicesFile).toBeUndefined();
+    expect(load({ GOOGLE_SERVICES_JSON: './secrets/google-services.json' }).android?.googleServicesFile).toBe(
+      './secrets/google-services.json',
+    );
+  });
+
+  it('blocks permissions the app does not use and Play review asks about (overlay, biometrics)', () => {
+    const cfg = load();
+    expect(cfg.android?.blockedPermissions).toEqual(
+      expect.arrayContaining([
+        'android.permission.SYSTEM_ALERT_WINDOW',
+        'android.permission.USE_BIOMETRIC',
+        'android.permission.USE_FINGERPRINT',
+      ]),
+    );
   });
 
   it('configures camera without audio, notifications, router, fonts and build properties', () => {

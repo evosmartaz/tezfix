@@ -1,0 +1,182 @@
+{
+  "meta": {
+    "updated": "Last updated: 7 December 2026",
+    "language": "Language",
+    "missing": "[{{field}} not set]",
+    "draft": "This text is a draft awaiting legal review."
+  },
+  "fields": {
+    "company": "company name",
+    "taxId": "tax ID (VÖEN)",
+    "address": "address",
+    "email": "e-mail",
+    "phone": "phone"
+  },
+  "nav": {
+    "privacy": "Privacy policy",
+    "terms": "Terms of use",
+    "deleteAccount": "Account deletion"
+  },
+  "privacy": {
+    "title": "Privacy policy",
+    "intro": "This policy explains in plain language what personal data we collect when you use the TezFiks and TezFiks Usta apps and the TezFiks web panels, why we use it, who we share it with, how long we keep it and what rights you have. It was prepared with regard to the Law of the Republic of Azerbaijan on Personal Data.",
+    "sections": {
+      "s01": {
+        "title": "Who we are",
+        "body": "The operator of the service, responsible for processing your personal data, is the following company:\n\n- Company: {{company}}\n- Tax ID (VÖEN): {{taxId}}\n- Address: {{address}}\n- E-mail: {{email}}\n- Phone: {{phone}}\n\nThis policy covers:\n\n- TezFiks — the mobile app for customers who call a handyman;\n- TezFiks Usta — the mobile app for handymen, including company handymen and managers;\n- the web panels at tezfiks.evosmart.az — for TezFiks administrators and for companies.\n\nIn this text, “we” and “TezFiks” mean the company named above, and “the service” means these apps and panels together."
+      },
+      "s02": {
+        "title": "What data we collect",
+        "body": "To provide the service, we collect and process the following data:\n\n- Account data: e-mail address (needed to log in, required), first and last name, profile photo, your chosen language and account role (customer, handyman, company handyman or company manager). For customers who create a business account, also the company name, tax ID (VÖEN) and the contact person's name.\n- Phone number (optional): a contact number you add yourself in your profile. We do not verify it. It is shown only to the other party to an order, for contact, as described in the “What other users can see” section.\n- A handyman's work profile: trades, service radius and the base location you choose yourself on the map.\n- Order data: service category, description of the problem, photos you attach, address, time, prices, payment method and status, tips, ratings and reviews, cancellations, records of cases (disputes) and the photos attached to them, the handyman's work report photos.\n- Chat: messages between the customer and the handyman about a specific order.\n- Location data: see the “Location data” section below.\n- Identity check photos (solo handymen only): see the “Identity check for handymen” section below.\n- Company documents: documents uploaded by companies.\n- Balance and accounting records: top-ups, held amounts, fees, earnings, payouts to handymen and balances, as well as the card or IBAN details a handyman gives for payouts. These records are kept in an accounting ledger to which new entries can only be added; existing entries are never changed.\n- Device and technical data: push notification token, device identifier, app version, operating system, IP address and technical information about the browser or app (user agent) for login sessions, security logs.\n\nThe camera and photo library are used only for photos you take or choose yourself. Uploaded images are re-encoded, and their EXIF metadata, including the GPS coordinates of where a photo was taken, is removed.\n\n“Find by photo” is an optional feature. If you use it, the photo of the problem is sent to Anthropic's Claude AI model to suggest a suitable service category. Identity check photos are never sent to this provider.\n\nWe receive most data directly from you. Some data (for example, ratings and chat messages) comes from the other party to an order, and technical data comes automatically from your device."
+      },
+      "s03": {
+        "title": "Location data",
+        "body": "For customers: we process your saved addresses and the location you give, or your device determines, when you create an order. We need this to find handymen nearby and so that the handyman can reach the address.\n\nFor handymen: your precise live location is collected only in two cases:\n\n- while you are “online” in the app — to send you nearby orders;\n- while you travel to the address of an order you accepted — to show the customer on the map that you are on the way, and your estimated arrival time.\n\nOn Android this runs as a foreground service with a persistent, visible “You are online” notification. The apps do not request background location permission. No location is collected while you are offline.\n\nYour live location is also checked so that a handyman can mark “I have arrived” only when near the address. While company handymen are online, their location is shown to the company manager on the dispatch map. TezFiks administrators can also see the location of online handymen in order to run the service.\n\nYou can withdraw location permission at any time in your device settings. A handyman then cannot go online, and the customer cannot see where the handyman is on the way."
+      },
+      "s04": {
+        "title": "Identity check for handymen",
+        "body": "Solo handymen (who are not part of a company) go through an identity check before they can accept orders. After giving separate consent in the app, they upload:\n\n- photos of the front and back of their ID card;\n- a selfie and liveness photos (turning the head and blinking);\n- optionally, a document or photo proving their trade.\n\nThese photos are shown only to TezFiks administrators, and every view is logged. They are never sent to the AI provider or to other users. The photos are deleted 30 days after the administrator's decision to approve or reject. The result of the check (approved or rejected) is kept in your account."
+      },
+      "s05": {
+        "title": "Why we use your data",
+        "body": "We use your data only for these purposes:\n\n- to create your account, recognise you by your e-mail address, send you login codes and protect your account;\n- to send an order to suitable handymen and companies nearby, and to make sure the handyman arrives and the work gets done;\n- to make chat and contact between the customer and the handyman possible;\n- to calculate and record payments, fees, tips, payouts to handymen and balances;\n- to verify handymen and companies and to prevent fraud and abuse;\n- to handle cases and disputes and to apply the TezFiks Guarantee;\n- to send notifications about orders and your account;\n- to keep the service working, secure and of good quality, and to fix errors;\n- to meet legal requirements, including accounting requirements.\n\nWe process data to provide the service and perform the Terms of use, to meet our legal obligations and, where needed, on the basis of your consent. Identity check photos are processed only on the basis of the separate consent you give in the app.\n\nWe do not use your data for advertising and we do not sell it. We send only login codes and service messages about your account to your e-mail address; we do not send advertising e-mails."
+      },
+      "s06": {
+        "title": "What other users can see",
+        "body": "Your name and profile photo are always visible to the other party to an order: the customer sees the handyman, and the handyman sees the customer.\n\n- Handymen who receive an order offer see the service, a short part of the description, the approximate address (without details such as the flat), the time, and the customer's name and rating.\n- The handyman who accepts the order sees the full address. The customer sees the handyman on the map on the way, and their estimated arrival time.\n- Chat and phone numbers unlock only when the handyman is about 5 minutes away from the address (based on the live estimated arrival time) or has arrived. A phone number is shown only if you have added it to your profile. Without one, the two sides use the in-app chat.\n- Phone numbers never appear in order offers, lists or push notifications.\n- Your e-mail address is not shown to the other party to an order. Only TezFiks administrators see it and, if you are a company handyman, your company manager.\n- Company handymen see only the job location and the customer's name and photo. The price and contact details stay with the company manager.\n- After the work is done, the parties can rate each other. Ratings may be shown to other users."
+      },
+      "s07": {
+        "title": "Who we share data with",
+        "body": "We do not sell your personal data and do not share it with anyone for advertising. We pass data only to the following service providers, who work on our behalf to run the service, and only as much as is needed:\n\n- An e-mail delivery provider — to deliver login codes: your e-mail address and the one-time code.\n- Google — for address search, finding addresses and coordinates, and calculating routes and travel times: search text, addresses and coordinates. Also Firebase Cloud Messaging to deliver push notifications: the notification token and the notification text.\n- Mapbox — to show the map in the apps: when map tiles load, your device's IP address and the map area being viewed.\n- Anthropic — only if the “Find by photo” feature is enabled and you use it: the photo you choose.\n- Hosting and server providers — to store data and run the servers.\n- A payment provider — where in-app card payment is available: the data needed to process the payment.\n\nIn addition, the data needed to carry out an order is shown to the other party to the order, as described in the “What other users can see” section. If the law requires it, we may disclose data to competent state authorities."
+      },
+      "s08": {
+        "title": "Processing outside Azerbaijan",
+        "body": "Some of the providers listed above (for example, Google, Mapbox, Anthropic and the e-mail delivery provider) may process data on servers located outside Azerbaijan. In such cases we pass on only the data needed for the feature concerned to work. These transfers are necessary for those features to work."
+      },
+      "s09": {
+        "title": "How long we keep data",
+        "body": "- Account data is kept while your account is active. When you delete your account, your e-mail address, phone number, first and last name and profile photo, as well as your devices and login sessions, are deleted.\n- Identity check photos are deleted 30 days after the decision to approve or reject.\n- Order history, ratings, chats of past orders and accounting records are kept in anonymised form after the account is deleted. This is needed for accounting and other legal obligations and to resolve disputes.\n- Work report photos, case (dispute) photos and company documents are not deleted when an account is deleted, because they are needed to resolve disputes and for companies' records.\n- We keep other data only for as long as needed for the purposes in this policy or as required by law.\n\nMore about account deletion: {{deleteUrl}}"
+      },
+      "s10": {
+        "title": "Data security",
+        "body": "We take technical and organisational measures to protect your data:\n\n- all traffic between the apps, panels and servers is encrypted with HTTPS;\n- photos and other files open only through signed links that are valid for about 10 minutes;\n- access to data is limited by role, and administrators' actions are recorded in an audit log;\n- identity check files are available only to administrators, and every view is logged;\n- login works without a password, with a one-time code sent to your e-mail address: the code is valid for 5 minutes, and the number of codes and wrong attempts is limited.\n\nNo system is completely secure. If you suspect someone has accessed your account without permission, write to {{email}} straight away."
+      },
+      "s11": {
+        "title": "Your rights and choices",
+        "body": "You have the following rights and choices:\n\n- See and correct your data: you can change your name, photo, language, phone number (you can add, change or remove it) and saved addresses in the app under “Profile”. For other data, write to {{email}}.\n- Delete your account: in the app via “Profile” → “Delete account”, or as described at {{deleteUrl}}.\n- Withdraw permissions: you can turn off location, camera, photo library and notification permissions at any time in your device settings. Some features will then stop working: for example, a handyman cannot go online without location permission, and without notification permission no alerts about new orders arrive.\n- Not use “Find by photo”: this feature is optional, and if you do not use it, your photos are not sent to the AI provider.\n- Ask questions and make complaints: write to {{email}}.\n- Complain to the competent state authority or a court under the laws of the Republic of Azerbaijan, including the Law on Personal Data.\n\nBefore answering your request, we may ask you to confirm your identity."
+      },
+      "s12": {
+        "title": "Children",
+        "body": "The service is only for people aged 18 or over. We do not knowingly collect data from anyone under 18. If we find such an account, we may close it and delete the data. If you believe someone under 18 is using the service, write to {{email}}."
+      },
+      "s13": {
+        "title": "Changes to this policy",
+        "body": "We may update this policy as the service changes. The new version is published on this page ({{privacyUrl}}), and the update date at the top of the page changes. We will tell you about significant changes in the app or in another suitable way."
+      },
+      "s14": {
+        "title": "Contact",
+        "body": "For questions, requests and complaints about privacy and personal data:\n\n- E-mail: {{email}}\n- Phone: {{phone}}\n- Address: {{address}}\n\nRelated documents:\n\n- Terms of use: {{termsUrl}}\n- Account deletion: {{deleteUrl}}"
+      }
+    }
+  },
+  "terms": {
+    "title": "Terms of use",
+    "intro": "These terms set out the rules for using the TezFiks and TezFiks Usta apps and the TezFiks web panels. Please read them carefully before using the service.",
+    "sections": {
+      "s01": {
+        "title": "Acceptance and operator",
+        "body": "By creating an account, logging in or otherwise using the service, you accept these terms. If you do not agree with them, do not use the service.\n\nThe operator of the service:\n\n- Company: {{company}}\n- Tax ID (VÖEN): {{taxId}}\n- Address: {{address}}\n- E-mail: {{email}}\n- Phone: {{phone}}\n\nIn these terms, “we” and “TezFiks” mean the company named above, and “you” means the person using the service. How we process your personal data is described in the Privacy policy: {{privacyUrl}}"
+      },
+      "s02": {
+        "title": "What TezFiks is",
+        "body": "TezFiks is an online platform that connects customers with independent handymen and companies. The service operates first in Baku.\n\n- The TezFiks app — for customers who call a handyman.\n- The TezFiks Usta app — for handymen, company handymen and company managers.\n- The web panels (tezfiks.evosmart.az) — for TezFiks administrators and companies.\n\nTezFiks does not do the work itself. The work is done by the handyman or company that accepts the order. Handymen and companies are not employees or agents of TezFiks; they act independently.\n\nTezFiks does not set the price of the work. The handyman or company doing the work agrees the price with the customer."
+      },
+      "s03": {
+        "title": "Accounts and eligibility",
+        "body": "- Only people aged 18 or over may use the service.\n- To log in, you enter your e-mail address and confirm a 6-digit one-time code sent to that address. No passwords or SMS are used, so you need access to that mailbox. Your account is linked to your e-mail address.\n- A phone number is optional. If you add one in your profile, give your own number: it is shown to the other party to an order for contact.\n- Use your real name and your own photo. Do not register on behalf of someone else or with someone else's e-mail address, and do not enter someone else's phone number in your profile.\n- Keep your e-mail account safe: anyone with access to it can also log in to your TezFiks account. You are responsible for actions taken in your account. If you think your account has been used without your permission, write to {{email}} straight away."
+      },
+      "s04": {
+        "title": "Orders and prices",
+        "body": "- The customer chooses the service, describes the problem, optionally adds photos, and gives the address and time: now, emergency or a scheduled time. One order can ask for one or several handymen.\n- The order is sent as an offer to solo handymen or company handymen nearby. The first handyman to accept the offer gets the order (if several handymen were requested, as many as are needed).\n- The handyman who accepts the order comes to the address. While the handyman is on the way, the customer can follow their location live on the map.\n- When the work is done, the handyman enters the final price (labour and materials) in the app, and the customer confirms it.\n- If you do not agree with the price, instead of confirming it you can dispute it in the app and give a reason. A TezFiks administrator then reviews the matter and decides.\n\nPrices are shown in Azerbaijani manat (AZN). TezFiks does not set the price of the work: the handyman or company doing the work sets it."
+      },
+      "s05": {
+        "title": "Cancellations and fees",
+        "body": "- Until a handyman accepts the order, the customer can cancel it free of charge.\n- Within the first 5 minutes after a handyman accepts the order, either side can cancel it free of charge.\n- If the customer cancels after these 5 minutes while the handyman is still on the way, or declines the handyman when they arrive at the address, the customer pays 15 AZN: 10 AZN goes to the handyman as compensation and 5 AZN to the platform. In this case the handyman's 10 AZN platform fee is refunded.\n- If the handyman cancels after these 5 minutes, the 10 AZN platform fee is not refunded, a warning (strike) is recorded on their profile, and the order is sent to another handyman.\n- For an emergency order, the customer pays an extra 5 AZN per handyman. This amount is held on the customer's TezFiks balance and returned if no handyman is found or if the customer cancels the order free of charge.\n\nBefore a paid cancellation, the app shows the amount that will be charged. Amounts the customer must pay are taken from their TezFiks balance. If the balance is not enough, a debt arises, and the balance must be topped up before a new order."
+      },
+      "s06": {
+        "title": "Payment, tips and the TezFiks Guarantee",
+        "body": "The customer can pay for the work in two ways:\n\n- in cash — directly to the handyman after the work is done;\n- by card in the app — where in-app payment is available, through a payment provider.\n\nThe following apply only to in-app payments:\n\n- Tips: after paying, you can tip the handyman if you wish. Tips are voluntary and are passed on to the handyman.\n- TezFiks Guarantee (free re-fix): if a problem arises with the work, within the guarantee period you can open a case in the app, describing the problem and adding photos. TezFiks reviews the case and, if it finds it justified, sends a handyman again free of charge. No fees or penalties are charged for such a return visit.\n\nWith cash payment the money goes directly to the handyman: in this case no tip is given through the app and the TezFiks Guarantee does not apply."
+      },
+      "s07": {
+        "title": "Rules for handymen",
+        "body": "- Solo handymen must pass an identity check before accepting orders: the front and back of their ID card, a selfie and liveness photos (turning the head and blinking), and optionally a document proving their trade. The account stays pending until a TezFiks administrator approves it.\n- A handyman has a prepaid balance. To accept an order, the balance must hold at least 10 AZN.\n- A flat platform fee of 10 AZN is charged for each accepted order. At the moment of acceptance this amount is held on your balance, and when the 5-minute free-cancellation window ends (or when the work is completed, if that happens sooner) it is deducted from the balance.\n- The platform fee is refunded if the order is cancelled within the free-cancellation window, or if the customer cancels the order or declines the handyman on arrival. If the handyman cancels the order after the free-cancellation window, the fee is not refunded.\n- While you are online and while you travel to the address of an accepted order, your live location is collected (see the Privacy policy).\n- You can mark “I have arrived” only when your live location is near the address. Faking your location is prohibited.\n- Enter the final price (labour and materials) honestly.\n- Your earnings from in-app payments and tips are periodically transferred to the card or account you give in the app.\n- You are responsible for doing the work professionally and following safety rules, and for meeting the tax and other legal obligations of your activity."
+      },
+      "s08": {
+        "title": "Companies and their handymen",
+        "body": "- Companies work on TezFiks through the web panel (tezfiks.evosmart.az) and the TezFiks Usta app.\n- A company adds its handymen with an invite link. The company manager assigns orders to handymen from a phone or the web panel.\n- Company handymen see only the job location and the customer's name and photo. Price and contact with the customer are handled through the company manager.\n- The platform fee for orders of company handymen is paid from the company's balance.\n- The company manager sees the handymen's online status and, while they are online, their location on the dispatch map. The company must inform its handymen about this.\n- The company is responsible for the accuracy of the documents it uploads, for the work and conduct of its handymen, and for their compliance with these terms."
+      },
+      "s09": {
+        "title": "Conduct rules",
+        "body": "When using the service, you must not:\n\n- insult, threaten, harass or discriminate against other users;\n- give false information or create fake orders, fake ratings or reviews;\n- open an account on behalf of someone else or with someone else's e-mail address, or enter someone else's phone number in your profile;\n- fake your location or try to get around the apps' checks;\n- use phone numbers and other data obtained through TezFiks for purposes unrelated to the order;\n- order or provide illegal services;\n- upload photos you have no rights to, or that show other people without their consent;\n- interfere with the service: attempt unauthorised access to the system, collect data automatically, modify the apps or overload the servers.\n\nWe may restrict, suspend or close accounts that break these rules."
+      },
+      "s10": {
+        "title": "Ratings and disputes",
+        "body": "- After the work is done, the parties can rate each other and write a review. Ratings must be honest and relate to the specific order. We may remove reviews that break these terms.\n- If you do not agree with the price, dispute it in the app instead of confirming it, and give a reason.\n- If a problem arises with work paid by card in the app, open a case in the app under the TezFiks Guarantee, describe the problem and add photos.\n- In other cases (for example, about work paid in cash) you can contact us at {{email}} or {{phone}}.\n- When reviewing a case, TezFiks looks at the order data, the chat, the photos and the parties' explanations, and makes a decision.\n- A TezFiks decision does not limit the parties' rights under the law, including the right to go to court."
+      },
+      "s11": {
+        "title": "Liability",
+        "body": "- TezFiks makes reasonable efforts to keep the service running without interruptions or errors, but does not guarantee this. The service depends on the internet, mobile networks, e-mail services, maps and other third-party services, and outages in them can affect the service.\n- The work is done by the handyman or company. Under the law, the handyman or company that did the work is responsible for the quality of the work, the materials used and any damage caused during the work. TezFiks has the obligations set out in these terms, including the TezFiks Guarantee.\n- TezFiks is liable under the law for direct damage caused by its fault. To the extent the law allows, TezFiks is not liable for indirect damage, such as lost profits.\n- Nothing in these terms limits rights you have under the laws of the Republic of Azerbaijan that cannot be limited by contract, including consumer rights.\n- You are responsible for damage caused to TezFiks or other users by your breach of these terms."
+      },
+      "s12": {
+        "title": "Suspension and termination",
+        "body": "- You can delete your account at any time: in the app via “Profile” → “Delete account”, or as described at {{deleteUrl}}.\n- We may restrict, suspend or close an account if these terms are broken, if fraud or a risk to other users' safety is found, if there are repeated warnings (strikes), or if the law requires it.\n- Where possible, we tell you the reason. If you disagree with the decision, write to {{email}}.\n- After an account is closed or deleted, obligations for debts and unpaid fees that arose earlier remain in force."
+      },
+      "s13": {
+        "title": "Changes to these terms",
+        "body": "We may change these terms as the service changes, including the amounts of fees. The new version is published on this page ({{termsUrl}}), and the update date changes. We will tell you about significant changes in the app or in another suitable way. If you keep using the service after a change, you accept the new terms."
+      },
+      "s14": {
+        "title": "Governing law and disputes",
+        "body": "These terms are governed by the laws of the Republic of Azerbaijan. We first try to resolve disputes through negotiation: to start, write to {{email}}. If no agreement is reached, the dispute is resolved by the competent court under the laws of the Republic of Azerbaijan."
+      },
+      "s15": {
+        "title": "Contact",
+        "body": "For questions about these terms:\n\n- E-mail: {{email}}\n- Phone: {{phone}}\n- Address: {{address}}\n\nRelated documents:\n\n- Privacy policy: {{privacyUrl}}\n- Account deletion: {{deleteUrl}}"
+      }
+    }
+  },
+  "deleteAccount": {
+    "title": "Account deletion",
+    "intro": "This page explains how to delete your account in the TezFiks and TezFiks Usta apps, what data is deleted and what is kept. You can delete your account yourself in the app straight away, or request deletion by e-mail without the app. Both apps use one account linked to your e-mail address: if you delete it in one app, it is deleted for both apps and the web panels. Account deletion cannot be undone.",
+    "sections": {
+      "s01": {
+        "title": "Delete your account in the TezFiks app (customers)",
+        "body": "- Open the TezFiks app and log in with your e-mail address.\n- Open “Profile” in the bottom menu.\n- At the very bottom of the page, tap “Delete account”.\n- In the window that opens, type the confirmation word shown (DELETE if the app is in English).\n- Tap “Delete my account permanently”.\n\nThe account is deleted immediately, you are logged out on all devices, and the message “Your account was deleted” appears."
+      },
+      "s02": {
+        "title": "Delete your account in the TezFiks Usta app (handymen and company members)",
+        "body": "- Open the TezFiks Usta app and log in with your e-mail address.\n- Open “Profile” in the bottom menu.\n- At the very bottom of the page, tap the “Delete account” button.\n- In the window that opens, tap “Yes, delete the account”.\n\nThe account is deleted immediately and you are logged out on all devices. If you were online, your online status is turned off and your location is no longer collected.\n\nIf, as a company manager, you use only the web panel, you can request account deletion by e-mail as described below."
+      },
+      "s03": {
+        "title": "When an account cannot be deleted straight away",
+        "body": "In the following cases the app does not delete the account and shows the message “This action is not possible at this stage”:\n\n- you have an active job, that is, an order accepted with you as customer or handyman that is not finished yet;\n- you have an open order, that is, an order for which a handyman is being searched for, a handyman has been assigned or work is in progress (scheduled orders included);\n- you are the only active manager of a company, and the company has a job in progress right now.\n\nWhat to do:\n\n- wait for the job to finish, or cancel the open order (the cancellation rules are in the Terms of use: {{termsUrl}});\n- if you are a company manager, make sure the company has another active manager, or wait for the company's current jobs to finish;\n- then try to delete the account again.\n\nIf the problem continues, write to {{email}}."
+      },
+      "s04": {
+        "title": "Request deletion without the app",
+        "body": "If you cannot log in to the app (for example, you have uninstalled it or do not have your phone with you), you can request account deletion by e-mail:\n\n- Send an e-mail to {{email}} from the e-mail address your account uses. If you write from another address, give the address your account uses in the e-mail.\n- Write “Account deletion” in the subject line.\n- To confirm that the address is yours, we will send a code to that address. Send the code back to us in your reply.\n- After the address is confirmed, we will delete your account within 30 days and confirm this to you by e-mail.\n\nIf your account was created with a phone number in an older version of the app, give that number in the e-mail: we will contact you to check that it is yours.\n\nIf you have an active job or an open order, the account is deleted after they are finished.\n\nYou can also reinstall the app, log in and delete the account yourself using the steps above."
+      },
+      "s05": {
+        "title": "What is deleted",
+        "body": "When the account is deleted:\n\n- your e-mail address, phone number, first and last name and profile photo are deleted; the account is anonymised and marked as deleted. If you later log in with the same e-mail address, a new account without the old data is opened;\n- all your devices and login sessions are removed, and you are logged out on all devices;\n- the files you uploaded are deleted, except work report photos, case (dispute) photos and company documents (see the next section);\n- your saved addresses are deleted; for a business customer, the contact person’s name is deleted too;\n- if you are a handyman, your online status is turned off, the coordinates of your work base and your last known location are deleted, and your location is no longer collected.\n\nIdentity check photos are deleted 30 days after the decision to approve or reject in any case.\n\nIf money or unpaid earnings remain on your balance, write to {{email}} before deleting your account."
+      },
+      "s06": {
+        "title": "What is kept and why",
+        "body": "The following data is kept after the account is deleted in anonymised form, that is, without your name, e-mail address, phone number and profile photo:\n\n- order history, including the address of each order;\n- ratings and reviews;\n- chat history of past orders;\n- balance and accounting records;\n- work report photos, case (dispute) photos and company documents.\n\nWe keep this data for the following reasons:\n\n- accounting and other legal obligations;\n- resolving disputes and complaints, including protecting the rights of the other party to an order.\n\nPlease note that information you wrote yourself in chat messages (for example, a name or an address) may remain in the text of the messages. This data is kept for as long as the law requires or as needed to resolve disputes."
+      },
+      "s07": {
+        "title": "Questions and contact",
+        "body": "For questions about account deletion:\n\n- E-mail: {{email}}\n- Phone: {{phone}}\n\nMore about how we process your data is in the Privacy policy: {{privacyUrl}}"
+      }
+    }
+  }
+}

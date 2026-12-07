@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 /** Android emulator → host machine API (spec §13: EXPO_PUBLIC_API_URL overrides). */
@@ -13,12 +15,23 @@ const MAPBOX_STYLE = process.env.EXPO_PUBLIC_MAPBOX_STYLE?.trim() || null;
 const TERMS_URL = process.env.EXPO_PUBLIC_TERMS_URL?.trim() || null;
 const PRIVACY_URL = process.env.EXPO_PUBLIC_PRIVACY_URL?.trim() || null;
 
-export default ({ config }: ConfigContext): ExpoConfig => ({
+/**
+ * Firebase config for FCM push (the app registers its native FCM token; PUSH_PROVIDER=fcm on the server). Download it from the
+ * Firebase console for az.tezfiks.app and put it next to this file (gitignored) or point GOOGLE_SERVICES_JSON at it.
+ * Without it the build still works, but Android push tokens cannot be issued.
+ */
+function googleServicesFile(projectRoot: string | undefined): string | undefined {
+  const fromEnv = process.env.GOOGLE_SERVICES_JSON?.trim();
+  if (fromEnv) return fromEnv;
+  return existsSync(join(projectRoot ?? __dirname, 'google-services.json')) ? './google-services.json' : undefined;
+}
+
+export default ({ config, projectRoot }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'TezFiks',
   slug: 'tezfiks',
   scheme: 'tezfiks',
-  version: '0.1.2',
+  version: '1.0.0',
   orientation: 'portrait',
   userInterfaceStyle: 'light',
   icon: './assets/icon.png',
@@ -26,11 +39,22 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   platforms: ['android', 'ios'],
   android: {
     package: 'az.tezfiks.app',
-    versionCode: 3,
+    // Google Play: every upload needs a higher versionCode. 4 = 1.0.0, the first Play release.
+    versionCode: 4,
+    googleServicesFile: googleServicesFile(projectRoot),
     adaptiveIcon: { foregroundImage: './assets/adaptive-icon.png', backgroundColor: '#111111' },
     softwareKeyboardLayoutMode: 'resize',
     permissions: ['android.permission.INTERNET', 'android.permission.ACCESS_NETWORK_STATE'],
-    blockedPermissions: ['android.permission.ACCESS_BACKGROUND_LOCATION', 'android.permission.RECORD_AUDIO'],
+    blockedPermissions: [
+      'android.permission.ACCESS_BACKGROUND_LOCATION',
+      'android.permission.RECORD_AUDIO',
+      // Google Play asks for a declaration and a demo video for every foreground service type; the customer app runs none.
+      'android.permission.FOREGROUND_SERVICE_LOCATION',
+      // Unused, and Play review asks about them: overlay (React Native template), biometrics (expo-secure-store; no requireAuthentication).
+      'android.permission.SYSTEM_ALERT_WINDOW',
+      'android.permission.USE_BIOMETRIC',
+      'android.permission.USE_FINGERPRINT',
+    ],
   },
   ios: { bundleIdentifier: 'az.tezfiks.app', supportsTablet: false },
   plugins: [
@@ -38,7 +62,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-location',
       {
-        isAndroidForegroundServiceEnabled: true,
+        // Only TezFiks Usta tracks location from a foreground service (apps/pro/src/online/tracking.ts).
+        isAndroidForegroundServiceEnabled: false,
         isAndroidBackgroundLocationEnabled: false,
         isIosBackgroundLocationEnabled: false,
         locationAlwaysAndWhenInUsePermission: false,

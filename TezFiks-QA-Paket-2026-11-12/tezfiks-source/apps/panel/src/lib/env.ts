@@ -6,6 +6,8 @@ export const SOCKET_PATH = '/tezfix/api/socket.io';
 export const PRO_APP_SCHEME = 'tezfiksusta';
 /** Placeholder until the Play Store listing exists (spec §19). */
 export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=az.tezfiks.usta';
+/** Public origin + basePath of the legal pages, as linked from Google Play and the apps' login screens. */
+export const LEGAL_PUBLIC_BASE_URL = 'https://evosmart.az/tezfix';
 /** Direct APK download of TezFiks Usta (deploy/web/download, served on tezfiks.evosmart.az) until the store listing exists. */
 export const PRO_APP_DOWNLOAD_URL = 'https://tezfiks.evosmart.az/download/tezfiks-usta.apk';
 
