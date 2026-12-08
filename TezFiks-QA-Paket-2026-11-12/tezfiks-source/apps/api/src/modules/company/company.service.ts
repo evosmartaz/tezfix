@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import {
   ACTIVE_ASSIGNMENT_STATUSES,
+  TERMINAL_ASSIGNMENT_STATUSES,
   type CompanyRole,
   type CompanyView,
   type EndpointBody,
@@ -18,6 +19,7 @@ import { RealtimeService } from '../../infra/realtime.service';
 import { newId } from '../../infra/ids';
 import { ApiException } from '../../common/http/api-exception';
 import { iso, num } from '../../common/mapping';
+import { SettingsService } from '../../common/settings/settings.service';
 import { LedgerService } from '../ledger/ledger.service';
 import { WalletAccessService } from '../wallet/wallet-access.service';
 import { PresenceService } from '../realtime/presence.service';
@@ -40,7 +42,20 @@ export interface CompanyDashboard {
   earningsBalance: number;
   feesToday: number;
   revenueToday: number;
+  jobsYesterdaySameTime: number;
+  feeJobsToday: number;
+  feePerJob: number;
+  cancellations: { week: JobCount; prevWeek: JobCount };
 }
+
+interface JobCount {
+  jobs: number;
+  cancelled: number;
+}
+
+const DAY_MS = 24 * 60 * 60_000;
+/** Ends other than completion: cancelled by either side (free or not), declined on arrival, no-show. */
+const NOT_COMPLETED = TERMINAL_ASSIGNMENT_STATUSES.filter((s) => s !== 'COMPLETED');
 
 /** Company administration by its ACTIVE managers: profile/settings, members, invites, live worker map. */
 @Injectable()
@@ -55,6 +70,7 @@ export class CompanyService {
     private readonly files: FilesService,
     private readonly views: ProviderViewsService,
     private readonly live: ProviderLiveService,
+    private readonly settings: SettingsService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -94,9 +110,29 @@ export class CompanyService {
     return this.views.companyView(companyId, 'MANAGER', locale);
   }
 
+  /** Jobs accepted in [from, to) and how many of them ended without completion. */
+  private async jobCount(companyId: string, from: Date, to: Date): Promise<JobCount> {
+    const acceptedAt = { gte: from, lt: to };
+    const [jobs, cancelled] = await Promise.all([
+      this.prisma.assignment.count({ where: { companyId, acceptedAt } }),
+      this.prisma.assignment.count({ where: { companyId, acceptedAt, status: { in: NOT_COMPLETED } } }),
+    ]);
+    return { jobs, cancelled };
+  }
+
   async dashboard(userId: string, companyId: string): Promise<CompanyDashboard> {
     const c = await this.managed(userId, companyId);
-    const { start, end } = bakuDayRange(this.clock.now());
+    const now = this.clock.now();
+    const { start, end } = bakuDayRange(now);
+    const weekStart = new Date(start.getTime() - 6 * DAY_MS);
+    const [week, prevWeek, jobsYesterdaySameTime, settings] = await Promise.all([
+      this.jobCount(companyId, weekStart, end),
+      this.jobCount(companyId, new Date(weekStart.getTime() - 7 * DAY_MS), weekStart),
+      this.prisma.assignment.count({
+        where: { companyId, acceptedAt: { gte: new Date(start.getTime() - DAY_MS), lt: new Date(now.getTime() - DAY_MS) } },
+      }),
+      this.settings.get(),
+    ]);
     const [jobsToday, activeJobs, onlineWorkers, membersCount, wallet, earnings, fees, revenue] = await Promise.all([
       this.prisma.assignment.count({ where: { companyId, acceptedAt: { gte: start, lt: end } } }),
       this.prisma.assignment.count({ where: { companyId, status: { in: [...ACTIVE_ASSIGNMENT_STATUSES] } } }),
@@ -107,6 +143,7 @@ export class CompanyService {
       this.prisma.assignment.aggregate({
         where: { companyId, feeCaptured: true, feeRefunded: false, freeCancelUntil: { gte: start, lt: end } },
         _sum: { feeAmount: true },
+        _count: { _all: true },
       }),
       this.prisma.assignment.aggregate({
         where: { companyId, status: 'COMPLETED', completedAt: { gte: start, lt: end } },
@@ -122,6 +159,10 @@ export class CompanyService {
       earningsBalance: earnings.posted,
       feesToday: num(fees._sum.feeAmount),
       revenueToday: num(revenue._sum.totalAmount),
+      jobsYesterdaySameTime,
+      feeJobsToday: fees._count._all,
+      feePerJob: settings.requestFee,
+      cancellations: { week, prevWeek },
     };
   }
 

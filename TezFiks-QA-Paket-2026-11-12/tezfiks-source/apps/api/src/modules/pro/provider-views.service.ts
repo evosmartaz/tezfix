@@ -212,7 +212,11 @@ export class ProviderViewsService {
   async memberViews(companyId: string, locale: Locale, opts: { userIds?: string[] } = {}): Promise<MemberView[]> {
     const members = await this.prisma.companyMember.findMany({
       where: { companyId, status: 'ACTIVE', ...(opts.userIds ? { userId: { in: opts.userIds } } : {}) },
-      include: { user: { select: { id: true, phone: true, email: true, firstName: true, lastName: true, photoFileId: true } } },
+      include: {
+        user: {
+          select: { id: true, phone: true, email: true, firstName: true, lastName: true, photoFileId: true, status: true, blockedReason: true },
+        },
+      },
       orderBy: [{ role: 'asc' }, { joinedAt: 'asc' }],
     });
     return this.toMemberViews(companyId, members, locale);
@@ -232,6 +236,8 @@ export class ProviderViewsService {
         firstName: string | null;
         lastName: string | null;
         photoFileId: string | null;
+        status?: string;
+        blockedReason?: string | null;
       };
     }>,
     locale: Locale,
@@ -252,6 +258,10 @@ export class ProviderViewsService {
     );
     return members.map((m) => {
       const p = byUser.get(m.userId);
+      // W2 "Bloklanmış": an admin blocked the worker profile or the whole account (the profile's reason wins).
+      const profileBlocked = p?.status === 'BLOCKED';
+      const userBlocked = m.user.status === 'BLOCKED';
+      const blocked = profileBlocked || userBlocked;
       return {
         userId: m.userId,
         handymanId: p?.id ?? null,
@@ -269,6 +279,8 @@ export class ProviderViewsService {
         trades: p ? p.trades.map((t) => allTrades.get(t.categoryId)).filter((r): r is CategoryRef => !!r) : [],
         lastSeenAt: iso(p?.lastSeenAt ?? null),
         joinedAt: m.joinedAt.toISOString(),
+        blocked,
+        blockedReason: blocked ? ((profileBlocked ? p?.blockedReason : null) ?? (userBlocked ? m.user.blockedReason : null) ?? null) : null,
       };
     });
   }

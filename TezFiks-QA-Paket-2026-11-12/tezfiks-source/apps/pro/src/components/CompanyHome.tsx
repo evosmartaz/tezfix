@@ -16,6 +16,7 @@ import {
   colors,
   errorMessage,
   radii,
+  serverNow,
   spacing,
   useApi,
   useAuth,
@@ -25,7 +26,15 @@ import {
 import { VerificationCard } from './VerificationCard';
 import { qk } from '../hooks/queries';
 import { DECLINE_UNDO_MS, useCompanyOffers } from '../hooks/useCompanyOffers';
-import { defaultSelection, isSelectableWorker, kmLabel, reconcileSelection, sortCandidates, toggleWorker } from '../lib/company';
+import {
+  defaultSelection,
+  isSelectableWorker,
+  kmLabel,
+  lastSeenAgo,
+  reconcileSelection,
+  sortCandidates,
+  toggleWorker,
+} from '../lib/company';
 import { setOfferCardVisible } from '../online/alert';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -310,12 +319,16 @@ export function CompanyOfferCard({
 function WorkerRow({ w, selected, onPress }: { w: OfferCandidateWorker; selected: boolean; onPress: () => void }) {
   const { t, locale } = useT();
   const ok = isSelectableWorker(w);
+  // P1 / U-B1: "Elektrik • ★ 4.7 • 1,8 km" (the trade that matches the order, else the worker's first trade).
   const parts = [
+    w.tradeName?.trim() || null,
     w.ratingAvg !== null ? `★ ${w.ratingAvg.toFixed(1)}` : null,
     kmLabel(w.distanceM, locale),
   ].filter(Boolean);
   // UX-P03: an offline worker is labelled "Oflayn" and greyed out.
   const state = w.busy ? t('company.busy') : !w.online ? t('company.members.offline') : !w.hasTrade ? t('company.noTrade') : t('company.free');
+  // "son görünmə 2 saat əvvəl" under an offline worker (server clock, so a wrong phone clock does not skew it).
+  const seen = !w.online ? lastSeenAgo(w.lastSeenAt, serverNow()) : null;
   return (
     <Pressable
       onPress={onPress}
@@ -331,6 +344,11 @@ function WorkerRow({ w, selected, onPress }: { w: OfferCandidateWorker; selected
         <AppText variant="caption" color="textMuted">
           {parts.join(' • ')}
         </AppText>
+        {seen ? (
+          <AppText variant="caption" color="textMuted" testID={`pick-worker-seen-${w.handymanId}`}>
+            {seen.unit === 'justNow' ? t('company.lastSeen.justNow') : t(`company.lastSeen.${seen.unit}`, { count: seen.count })}
+          </AppText>
+        ) : null}
       </View>
       <Badge label={state} tone={ok ? 'success' : 'neutral'} testID={`pick-worker-state-${w.handymanId}`} />
     </Pressable>

@@ -78,6 +78,32 @@ export function sortOrders(items: readonly ProAssignment[], sort: OrderSort): Pr
   return [...items].sort((a, b) => sign * (sortValue(a, sort.key) - sortValue(b, sort.key)) || b.requestNumber - a.requestNumber);
 }
 
+/** Query of api.company.assignments for the same filters (server-side search over every job, not just the loaded ones). */
+export interface OrdersQuery {
+  limit: number;
+  sort: OrderSortKey;
+  order: 'asc' | 'desc';
+  q?: string;
+  status?: Exclude<OrderStatusFilter, 'all'>;
+  from?: string;
+}
+
+export const RECENT_ORDERS_LIMIT = 50;
+
+/** The filters as an API query: trimmed search (max 100 chars), status group, period start (Baku day) and sort. */
+export function ordersQuery(f: OrderFilter, sort: OrderSort, limit = RECENT_ORDERS_LIMIT): OrdersQuery {
+  const q = f.query.replace(/\s+/g, ' ').trim().slice(0, 100);
+  const from = f.period === 'today' ? bakuDayStart(f.nowMs) : f.period === 'week' ? bakuDayStart(f.nowMs) - 6 * DAY_MS : null;
+  return {
+    limit,
+    sort: sort.key,
+    order: sort.dir,
+    ...(q ? { q } : {}),
+    ...(f.status !== 'all' ? { status: f.status } : {}),
+    ...(from !== null ? { from: new Date(from).toISOString() } : {}),
+  };
+}
+
 /** Clicking a header: a new column sorts descending first; the same column flips the direction. */
 export function nextOrderSort(current: OrderSort, key: OrderSortKey): OrderSort {
   if (current.key !== key) return { key, dir: 'desc' };

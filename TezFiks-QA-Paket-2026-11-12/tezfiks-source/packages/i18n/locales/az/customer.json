@@ -519,7 +519,11 @@
       "descriptionTooShort": "İşi qısaca təsvir edin (ən azı 3 simvol)",
       "descriptionTooLong": "Təsvir çox uzundur",
       "tooManyPhotos": "Şəkillərin sayı limiti keçir"
-    }
+    },
+    "footnoteHours_one": "{{count}} saat ərzində təkliflər gələcək — müqayisə edib təsdiqləyirsiniz.",
+    "footnoteHours_other": "{{count}} saat ərzində təkliflər gələcək — müqayisə edib təsdiqləyirsiniz.",
+    "footnoteMinutes_one": "{{count}} dəqiqə ərzində təkliflər gələcək — müqayisə edib təsdiqləyirsiniz.",
+    "footnoteMinutes_other": "{{count}} dəqiqə ərzində təkliflər gələcək — müqayisə edib təsdiqləyirsiniz."
   },
   "invoice": {
     "title": "Hesab-faktura {{number}}",

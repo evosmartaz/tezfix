@@ -82,6 +82,38 @@ describe('manager mode home (board 04)', () => {
     expect(screen.getByTestId(`pick-worker-${UUID(101)}`).props.accessibilityState).toMatchObject({ checked: true });
   });
 
+  it('P1 / U-B1: worker rows show the trade, and an offline worker when they were last seen', async () => {
+    const now = Date.now();
+    const state = {
+      offers: [
+        companyOffer({
+          candidateWorkers: [
+            candidate(1, { firstName: 'Rauf', lastName: 'Hüseynov', ratingAvg: 4.7, distanceM: 1800, tradeName: 'Elektrik', lastSeenAt: new Date(now).toISOString() }),
+            candidate(2, {
+              firstName: 'Tural',
+              lastName: 'Əliyev',
+              ratingAvg: 4.5,
+              distanceM: 3200,
+              online: false,
+              tradeName: 'Santexnika',
+              lastSeenAt: new Date(now - 2 * 3_600_000 - 60_000).toISOString(),
+            }),
+            candidate(3, { firstName: 'Kamran', lastName: 'Səfərov', ratingAvg: 4.8, distanceM: 5100, online: false, lastSeenAt: null }),
+          ],
+        }),
+      ],
+    };
+    installPro({ me: MANAGER_ME, profile: null, managedCompanies: MANAGED, routes: managerRoutes(state) });
+    await renderRouter(APP_DIR, { initialUrl: '/' });
+    await waitFor(() => expect(screen.getByTestId(`company-offer-${UUID(4001)}`)).toBeTruthy());
+    expect(screen.getByText('Elektrik • ★ 4.7 • 1,8 km')).toBeTruthy();
+    expect(screen.getByText('Santexnika • ★ 4.5 • 3,2 km')).toBeTruthy();
+    expect(screen.getByTestId(`pick-worker-seen-${UUID(102)}`).props.children).toBe('son görünmə 2 saat əvvəl');
+    // Online: no "last seen" line; offline without a known time: none either.
+    expect(screen.queryByTestId(`pick-worker-seen-${UUID(101)}`)).toBeNull();
+    expect(screen.queryByTestId(`pick-worker-seen-${UUID(103)}`)).toBeNull();
+  });
+
   it('"Qəbul et və göndər" sends the picked worker with an idempotency key and removes the card', async () => {
     const state = { offers: [companyOffer()] };
     const accepted: unknown[] = [];

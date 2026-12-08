@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { latLngToCell } from 'h3-js';
-import { haversineMeters, type OfferCandidateWorker, type ProviderPreference, type RequestTiming } from '@tezfiks/shared';
+import { haversineMeters, type Locale, type OfferCandidateWorker, type ProviderPreference, type RequestTiming } from '@tezfiks/shared';
 import { PrismaService, type Db } from '../../../infra/prisma.service';
 import { Clock } from '../../../infra/clock';
 import { SettingsService } from '../../../common/settings/settings.service';
@@ -253,7 +253,11 @@ export class EligibilityService {
   }
 
   /** Every ACTIVE worker of a company as shown in the manager's "Ustanı seçin" list (live presence, busy, trade). */
-  async candidateWorkers(companyId: string, req: { lat: number; lng: number; categoryId: string }): Promise<OfferCandidateWorker[]> {
+  async candidateWorkers(
+    companyId: string,
+    req: { lat: number; lng: number; categoryId: string },
+    locale: Locale = 'az',
+  ): Promise<OfferCandidateWorker[]> {
     const s = await this.settings.get();
     const minTs = this.clock.nowMs() - s.onlineStaleSec * 1000;
     const rows = await this.prisma.handymanProfile.findMany({
@@ -269,11 +273,14 @@ export class EligibilityService {
         ratingSum: true,
         ratingCount: true,
         completedCount: true,
+        lastSeenAt: true,
         user: { select: { firstName: true, lastName: true, photoFileId: true } },
-        trades: { where: { categoryId: req.categoryId }, select: { categoryId: true } },
+        trades: { select: { categoryId: true, category: { select: { nameAz: true, nameRu: true, nameEn: true, sortOrder: true } } } },
       },
       orderBy: { createdAt: 'asc' },
     });
+    const tradeName = (c: { nameAz: string; nameRu: string; nameEn: string }) =>
+      locale === 'ru' ? c.nameRu : locale === 'en' ? c.nameEn : c.nameAz;
     if (!rows.length) return [];
     const busy = await this.busyHandymen(rows.map((r) => r.id));
     const photos = new Map(
@@ -283,6 +290,10 @@ export class EligibilityService {
     for (const r of rows) {
       const p = await this.presence.get(r.id);
       const online = !!p && p.online && p.ts >= minTs;
+      const own = r.trades.find((t) => t.categoryId === req.categoryId);
+      // The offer's service when the worker has it, else their first trade (catalogue order) — board 04 P1 row line.
+      const shown = own ?? [...r.trades].sort((a, b) => a.category.sortOrder - b.category.sortOrder)[0];
+      const lastSeenMs = Math.max(p?.ts ?? 0, r.lastSeenAt?.getTime() ?? 0);
       out.push({
         handymanId: r.id,
         userId: r.userId,
@@ -294,7 +305,9 @@ export class EligibilityService {
         distanceM: online && p ? this.distance(req, p) : null,
         busy: busy.has(r.id),
         online,
-        hasTrade: r.trades.length > 0,
+        hasTrade: !!own,
+        lastSeenAt: lastSeenMs > 0 ? new Date(lastSeenMs).toISOString() : null,
+        tradeName: shown ? tradeName(shown.category) : null,
       });
     }
     out.sort((a, b) => Number(a.busy) - Number(b.busy) || (a.distanceM ?? Infinity) - (b.distanceM ?? Infinity));

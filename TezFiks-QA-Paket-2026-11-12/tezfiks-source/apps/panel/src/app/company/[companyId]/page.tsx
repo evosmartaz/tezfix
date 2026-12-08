@@ -9,6 +9,7 @@ import { CompanyLiveRefresh } from '@/features/company/components/live-refresh';
 import { CompanyLoadError } from '@/features/company/components/load-error';
 import { RecentOrdersTable } from '@/features/company/components/recent-orders-table';
 import { Note } from '@/features/company/components/ui';
+import { companyKpis } from '@/features/company/dashboard-kpis';
 import { mergeRecentOrders } from '@/features/company/recent-orders';
 import { optional, section } from '@/features/company/server';
 import { moneyText } from '@/lib/format';
@@ -48,6 +49,7 @@ export default async function CompanyDashboardPage({ params }: { params: Promise
   const status = company?.status ?? ctx.company.companyStatus;
   const base = `/company/${companyId}`;
   const waiting = offers?.items.filter((o) => o.status === 'SENT').length ?? 0;
+  const kpis = companyKpis(dash.ok ? dash.data : null, locale);
   // Server-rendered "now": the date line and the "Bu gün" filter agree between the server and the browser.
   const nowMs = Date.now();
 
@@ -77,17 +79,39 @@ export default async function CompanyDashboardPage({ params }: { params: Promise
         <>
           {dash.data.wallet.lowBalance ? <Note tone="danger">{t('lowBalance')}</Note> : null}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard label={t('jobsToday')} value={dash.data.jobsToday} hint={t('jobsTodayHint')} />
+            {/* W1: "Bu gün sifarişlər 142 — +12% dünənlə müqayisədə" (yesterday up to the same time). */}
+            <StatCard
+              label={t('jobsToday')}
+              value={dash.data.jobsToday}
+              hint={kpis.jobsTrend ? t('jobsTrend', { delta: kpis.jobsTrend }) : t('jobsTodayHint')}
+            />
             {/* UX-W04: "Komanda onlayn 2 / 3 — Sifariş qəbul edə bilənlər". */}
             <StatCard
               label={t('workersOnline')}
               value={`${dash.data.onlineWorkers} / ${dash.data.membersCount}`}
               hint={t('workersHint')}
             />
-            <StatCard label={t('feesToday')} value={moneyText(dash.data.feesToday, locale)} hint={t('feesTodayHint')} />
-            <StatCard label={t('activeJobs')} value={dash.data.activeJobs} hint={t('activeJobsHint')} />
+            <StatCard
+              label={t('feesToday')}
+              value={moneyText(dash.data.feesToday, locale)}
+              hint={
+                kpis.feeJobs
+                  ? t('feesTodayCount', { count: kpis.feeJobs.count, fee: moneyText(kpis.feeJobs.fee, locale) })
+                  : t('feesTodayHint')
+              }
+            />
+            {dash.data.cancellations ? (
+              <StatCard
+                label={t('cancelRate')}
+                value={kpis.cancelRate ?? '—'}
+                tone={kpis.hasCancellations ? 'danger' : 'ink'}
+                hint={kpis.cancelRateDelta ? t('cancelRateDelta', { delta: kpis.cancelRateDelta }) : t('cancelRateHint')}
+              />
+            ) : (
+              <StatCard label={t('activeJobs')} value={dash.data.activeJobs} hint={t('activeJobsHint')} />
+            )}
           </div>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div className={cn('grid grid-cols-1 gap-4', dash.data.cancellations ? 'md:grid-cols-2 xl:grid-cols-4' : 'md:grid-cols-3')}>
             <div className="flex flex-col gap-1.5 rounded-2xl bg-ink p-5 text-white" data-testid="company-balance">
               <div className="text-[13px] leading-4 text-white/60">{t('balance')}</div>
               <div className="text-[32px] leading-[38px] font-bold tracking-tight tabular-nums">
@@ -104,6 +128,9 @@ export default async function CompanyDashboardPage({ params }: { params: Promise
                 {t('topUp')}
               </Link>
             </div>
+            {dash.data.cancellations ? (
+              <StatCard label={t('activeJobs')} value={dash.data.activeJobs} hint={t('activeJobsHint')} />
+            ) : null}
             <StatCard label={t('revenueToday')} value={moneyText(dash.data.revenueToday, locale)} hint={t('revenueHint')} />
             <StatCard label={t('earnings')} value={moneyText(dash.data.earningsBalance, locale)} hint={t('earningsHint')} />
           </div>

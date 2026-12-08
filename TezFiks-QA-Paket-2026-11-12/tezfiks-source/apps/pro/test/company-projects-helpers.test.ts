@@ -5,6 +5,7 @@ import {
   emptyCompanyOffers,
   isSelectableWorker,
   kmLabel,
+  lastSeenAgo,
   openCompanyOffers,
   reassignCandidates,
   reconcileSelection,
@@ -105,6 +106,20 @@ describe('"Ustanı seçin" worker picker rules', () => {
   it('reassign candidates: active, free workers other than the current one', () => {
     const list = [member(1), member(2, { busy: true }), member(3, { status: 'REMOVED' }), member(4, { handymanId: null }), member(5)];
     expect(reassignCandidates(list, ID(101)).map((m) => m.userId)).toEqual([ID(205)]);
+  });
+
+  it('"son görünmə" of an offline worker: minutes, then hours, then days', () => {
+    const now = Date.parse('2026-11-20T08:00:00.000Z');
+    const ago = (ms: number) => new Date(now - ms).toISOString();
+    expect(lastSeenAgo(ago(20_000), now)).toEqual({ unit: 'justNow' });
+    expect(lastSeenAgo(ago(5 * 60_000), now)).toEqual({ unit: 'minutes', count: 5 });
+    expect(lastSeenAgo(ago(59 * 60_000 + 59_000), now)).toEqual({ unit: 'minutes', count: 59 });
+    expect(lastSeenAgo(ago(2 * 3_600_000 + 60_000), now)).toEqual({ unit: 'hours', count: 2 });
+    expect(lastSeenAgo(ago(3 * 86_400_000), now)).toEqual({ unit: 'days', count: 3 });
+    // A time slightly ahead of this clock counts as "just now"; no time, no label.
+    expect(lastSeenAgo(new Date(now + 5_000).toISOString(), now)).toEqual({ unit: 'justNow' });
+    expect(lastSeenAgo(null, now)).toBeNull();
+    expect(lastSeenAgo('not a date', now)).toBeNull();
   });
 
   it('distance labels', () => {

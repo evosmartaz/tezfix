@@ -1,5 +1,5 @@
 import { Controller } from '@nestjs/common';
-import { api } from '@tezfiks/shared';
+import { api, bakuMonthRange } from '@tezfiks/shared';
 import { Route } from '../../common/http/route.decorator';
 import { Input, type RouteInput } from '../../common/http/input.decorator';
 import { ClientIp, CurrentAdmin, CurrentUser } from '../../common/auth/current.decorators';
@@ -50,9 +50,12 @@ export class WalletController {
     @Input() input: RouteInput<typeof api.company.walletTransactions>,
   ) {
     const company = await this.access.managedCompany(user.userId, input.params.companyId);
+    // W5 "Noyabr": one Baku calendar month.
+    const month = input.query.month ? bakuMonthRange(input.query.month) : null;
     return this.ledger.listTransactions(company.walletAccountId, {
       cursor: input.query.cursor,
       limit: input.query.limit,
+      ...(month ? { from: month.start, to: month.end } : {}),
     });
   }
 

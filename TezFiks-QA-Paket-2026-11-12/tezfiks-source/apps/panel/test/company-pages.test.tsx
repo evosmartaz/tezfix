@@ -5,7 +5,7 @@
  * shown to managers, customer phones only after contact unlock, never KYC files), no token in the HTML.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { createTranslator } from 'next-intl';
 import { panelMessages } from '@/i18n/messages';
 import { renderPanel } from './render';
@@ -154,6 +154,40 @@ describe('Dashboard', () => {
     // The bearer token stays on the server.
     const token = calls[0]!.headers.authorization!.slice(7);
     expect(document.body.innerHTML).not.toContain(token);
+  });
+
+  it('W1: trend against yesterday, "N sifariş × fee" and the 7-day cancel rate from the dashboard API', async () => {
+    api({
+      [`GET ${base}/dashboard`]: okJson({
+        ...dashboard,
+        jobsYesterdaySameTime: 5,
+        feeJobsToday: 7,
+        feePerJob: 1000,
+        cancellations: { week: { jobs: 16, cancelled: 2 }, prevWeek: { jobs: 20, cancelled: 3 } },
+      }),
+      [`GET ${base}`]: okJson(companyView()),
+    });
+    renderPanel(await CompanyDashboardPage({ params: params() }));
+    expect(text()).toContain('+40% dünənlə müqayisədə');
+    expect(text()).toContain(`7 sifariş × 10,00${NBSP}₼`);
+    expect(text()).toContain('Ləğv nisbəti');
+    const rate = screen.getByText('12,5%');
+    expect(rate.className).toContain('text-danger');
+    expect(text()).toContain('-2,5% keçən həftəyə nisbətən');
+    // Active jobs moves to the second row and is still shown.
+    expect(text()).toContain('Aktiv sifarişlər');
+    expect(screen.getByText('3')).toBeTruthy();
+  });
+
+  it('W1 in Russian: plural fee hint and the trend line', async () => {
+    session('ru');
+    api({
+      [`GET ${base}/dashboard`]: okJson({ ...dashboard, jobsToday: 3, jobsYesterdaySameTime: 4, feeJobsToday: 5, feePerJob: 1000 }),
+      [`GET ${base}`]: okJson(companyView()),
+    });
+    renderPanel(await CompanyDashboardPage({ params: params() }), 'ru');
+    expect(text()).toContain('-25% по сравнению со вчера');
+    expect(text()).toContain(`5 заказов × 10,00${NBSP}₼`);
   });
 
   it('warns while the company is not approved yet', async () => {
@@ -356,6 +390,31 @@ describe('Ustalar', () => {
     expect(document.body.innerHTML).not.toMatch(/idFront|selfie/i);
   });
 
+  it('W2: a member blocked by TezFiks shows "Bloklanıb" with the reason and has its own filter', async () => {
+    const withBlocked = members.map((m) =>
+      m.userId === PID.turalUser ? { ...m, blocked: true, blockedReason: 'Müştəri şikayətləri' } : m,
+    );
+    api({
+      [`GET ${base}/members`]: okJson({ items: withBlocked }),
+      [`GET ${base}/invites`]: okJson({ items: [] }),
+      [`GET ${base}`]: okJson(companyView()),
+    });
+    renderPanel(await CompanyWorkersPage({ params: params() }));
+    const tural = document.querySelector(`[data-member-id="${PID.turalUser}"]`)!;
+    expect(tural.textContent).toContain('Bloklanıb');
+    expect(tural.textContent).toContain('Səbəb: Müştəri şikayətləri');
+    expect(tural.textContent).not.toContain('Boşdur');
+    const chips = screen.getByRole('group', { name: 'Ustaları vəziyyətə görə süz' });
+    const blockedChip = within(chips).getByRole('button', { name: 'Bloklanıb (1)' });
+    // Tural no longer counts as free.
+    expect(within(chips).getByRole('button', { name: /^Boşdur \(\d+\)$/ }).textContent).toBe(
+      `Boşdur (${withBlocked.filter((m) => m.handymanId && !m.blocked && !m.busy && m.isOnline).length})`,
+    );
+    fireEvent.click(blockedChip);
+    expect(document.querySelectorAll('[data-member-id]')).toHaveLength(1);
+    expect(document.querySelector(`[data-member-id="${PID.turalUser}"]`)).toBeTruthy();
+  });
+
   it('ErrorState sections when the endpoints fail', async () => {
     api({ [`GET ${base}/members`]: () => apiError(500, 'INTERNAL') });
     renderPanel(await CompanyWorkersPage({ params: params() }));
@@ -381,6 +440,35 @@ describe('Balans', () => {
     expect(text()).toContain(`Kartla: 3 iş, 300,00${NBSP}₼`);
     expect(screen.getByTestId('payout-current').textContent).toContain('**** 4242');
     expect(screen.getByRole('button', { name: /Ödənişə keç/ })).toBeTruthy();
+  });
+
+  it('W5: ?month=2026-11 asks the API for that Baku month and keeps it in the month filter', async () => {
+    const { fetchMock } = api({
+      [`GET ${base}/wallet`]: okJson(wallet),
+      [`GET ${base}/wallet/transactions`]: okJson({ items: [], nextCursor: null }),
+      [`GET ${base}/earnings`]: okJson(earnings),
+      [`GET ${base}/payout-method`]: okJson({ method: earnings.payoutMethod }),
+    });
+    renderPanel(await CompanyBalancePage({ params: params(), searchParams: sp({ month: '2026-11' }) }));
+    const url = fetchMock.mock.calls.map(([u]) => new URL(String(u))).find((u) => u.pathname.endsWith('/wallet/transactions'))!;
+    expect(url.searchParams.get('month')).toBe('2026-11');
+    const select = screen.getByTestId('ledger-month') as HTMLSelectElement;
+    expect(select.value).toBe('2026-11');
+    expect(within(select).getByText('Bütün aylar')).toBeTruthy();
+    expect(text()).toContain('Bu ayda əməliyyat yoxdur');
+  });
+
+  it('W5: a malformed month is ignored (all months)', async () => {
+    const { fetchMock } = api({
+      [`GET ${base}/wallet`]: okJson(wallet),
+      [`GET ${base}/wallet/transactions`]: okJson(transactions),
+      [`GET ${base}/earnings`]: okJson(earnings),
+      [`GET ${base}/payout-method`]: okJson({ method: earnings.payoutMethod }),
+    });
+    renderPanel(await CompanyBalancePage({ params: params(), searchParams: sp({ month: '2026-13' }) }));
+    const url = fetchMock.mock.calls.map(([u]) => new URL(String(u))).find((u) => u.pathname.endsWith('/wallet/transactions'))!;
+    expect(url.searchParams.has('month')).toBe(false);
+    expect((screen.getByTestId('ledger-month') as HTMLSelectElement).value).toBe('');
   });
 });
 

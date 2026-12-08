@@ -197,7 +197,8 @@
       "pendingPrompt": "Any questions? Write to support",
       "blockedPrompt": "If you think this is a mistake, write to us",
       "write": "Write to support",
-      "call": "Call"
+      "call": "Call",
+      "hours": "Support {{from}}–{{to}}"
     },
     "draftTitle": "Verify your identity",
     "draftTitleCompany": "Submit your company for review",
@@ -708,6 +709,15 @@
       "reassigned": "The handyman was changed",
       "noReassign": "No free handyman to assign",
       "workerPhone": "Call the handyman"
+    },
+    "lastSeen": {
+      "justNow": "last seen just now",
+      "minutes_one": "last seen {{count}} minute ago",
+      "minutes_other": "last seen {{count}} minutes ago",
+      "hours_one": "last seen {{count}} hour ago",
+      "hours_other": "last seen {{count}} hours ago",
+      "days_one": "last seen {{count}} day ago",
+      "days_other": "last seen {{count}} days ago"
     }
   }
 }

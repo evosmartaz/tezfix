@@ -11,7 +11,7 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { z } from 'zod';
-import { api, ApiError, PageQuery, type ApiClient } from '@tezfiks/shared';
+import { api, ApiError, type ApiClient } from '@tezfiks/shared';
 import { isNavigationError, toActionError, type ActionResult } from '@/lib/errors';
 import { getRequestLocale, requireManager } from '@/lib/session/server';
 import { topupReturnUrl } from './mappers';
@@ -120,7 +120,8 @@ export async function workersLiveAction(companyId: string) {
 
 // ----------------------------------------------------------------------------------------------- orders ---
 
-const AssignmentsQuery = PageQuery.extend({ scope: z.enum(['active', 'history']).optional() });
+/** Scope plus the W1 filters (search, status group, acceptedAt window, sort): the contract's own query schema. */
+const AssignmentsQuery = api.company.assignments.query;
 
 export async function listAssignmentsAction(companyId: string, query: z.input<typeof AssignmentsQuery>) {
   const q = await check(AssignmentsQuery, query ?? {});
@@ -232,8 +233,11 @@ export async function revokeInviteAction(companyId: string, inviteId: string) {
 
 // ---------------------------------------------------------------------------------------------- balance ---
 
-export async function listTransactionsAction(companyId: string, query: z.input<typeof PageQuery>) {
-  const q = await check(PageQuery, query ?? {});
+/** Ledger page; `month` ("2026-11", Baku calendar month) narrows it (App UI.02 W5 month filter). */
+const TransactionsQuery = api.company.walletTransactions.query;
+
+export async function listTransactionsAction(companyId: string, query: z.input<typeof TransactionsQuery>) {
+  const q = await check(TransactionsQuery, query ?? {});
   if (!q.ok) return q.error;
   return run(companyId, (c, cid) => c.call(api.company.walletTransactions, { params: { companyId: cid }, query: q.value }));
 }

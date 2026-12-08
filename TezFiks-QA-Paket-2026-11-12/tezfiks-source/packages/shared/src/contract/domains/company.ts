@@ -77,6 +77,13 @@ export const MemberViewSchema = z.object({
   trades: z.array(CategoryRefSchema),
   lastSeenAt: IsoDateTime.nullable(),
   joinedAt: IsoDateTime,
+  /**
+   * The admin blocked this member's worker profile or account (W2 "Bloklanmış" filter): no offers, no jobs. Absent from
+   * older servers.
+   */
+  blocked: z.boolean().optional(),
+  /** The admin's reason when `blocked` (null when none was given). */
+  blockedReason: z.string().nullable().optional(),
 });
 export type MemberView = z.infer<typeof MemberViewSchema>;
 
@@ -125,7 +132,45 @@ export const CompanyDashboardSchema = z.object({
   feesToday: Money,
   /** Sum of final prices of jobs completed today. */
   revenueToday: Money,
+  /**
+   * Jobs accepted yesterday up to the same time of day (Baku), for the "+12% vs yesterday" trend under jobsToday: a
+   * half-finished today is compared with the same part of yesterday.
+   */
+  jobsYesterdaySameTime: z.int().optional(),
+  /** Jobs whose fee was captured today (feesToday = feeJobsToday × the fee: "142 sifariş × 10 ₼"). */
+  feeJobsToday: z.int().optional(),
+  /** The platform fee per job (settings.requestFee). */
+  feePerJob: Money.optional(),
+  /**
+   * "Ləğv nisbəti": jobs accepted in the last 7 Baku days (today included) and the 7 days before, and how many of them
+   * ended without completion (cancelled by either side, declined on arrival, no-show).
+   */
+  cancellations: z
+    .object({
+      week: z.object({ jobs: z.int(), cancelled: z.int() }),
+      prevWeek: z.object({ jobs: z.int(), cancelled: z.int() }),
+    })
+    .optional(),
 });
+
+/** Assignment list filters (W1 "Son sifarişlər", UX-W13). Each one is optional; together they narrow the list. */
+export const CompanyAssignmentsQuery = PageQuery.extend({
+  scope: z.enum(['active', 'history']).optional(),
+  /** Order number ("2851" or "#2851"), or words matching the customer's or worker's name or the service. */
+  q: z.string().trim().max(100).optional(),
+  /** active = in progress; completed; cancelled = every other end (cancelled, declined on arrival, no-show). */
+  status: z.enum(['active', 'completed', 'cancelled']).optional(),
+  /** Accepted at or after this instant. */
+  from: IsoDateTime.optional(),
+  /** Accepted before this instant. */
+  to: IsoDateTime.optional(),
+  /** Sort key; without it the list is newest first. With it, the cursor is an opaque page offset. */
+  sort: z.enum(['time', 'number', 'fee']).optional(),
+  order: z.enum(['asc', 'desc']).optional(),
+});
+
+/** A Baku calendar month, "2026-11". */
+export const MonthKey = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
 
 export const companyEndpoints = {
   get: endpoint({ method: 'GET', path: '/company/:companyId', auth: 'user', params: CompanyParams, response: CompanyViewSchema }),
@@ -217,7 +262,7 @@ export const companyEndpoints = {
     path: '/company/:companyId/assignments',
     auth: 'user',
     params: CompanyParams,
-    query: PageQuery.extend({ scope: z.enum(['active', 'history']).optional() }),
+    query: CompanyAssignmentsQuery,
     response: paginated(ProAssignmentSchema),
   }),
   assignment: endpoint({
@@ -273,7 +318,8 @@ export const companyEndpoints = {
     path: '/company/:companyId/wallet/transactions',
     auth: 'user',
     params: CompanyParams,
-    query: PageQuery,
+    /** month: only the entries of that Baku calendar month (W5 "Noyabr" filter). */
+    query: PageQuery.extend({ month: MonthKey.optional() }),
     response: paginated(LedgerTxViewSchema),
   }),
   topup: endpoint({

@@ -1061,7 +1061,8 @@
       "free": "Boşdur",
       "busy": "Sifarişdədir",
       "offline": "Oflayn",
-      "noTrade": "İxtisas uyğun deyil"
+      "noTrade": "İxtisas uyğun deyil",
+      "blocked": "Bloklanıb"
     },
     "dashboard": {
       "title": "İdarə paneli",
@@ -1120,8 +1121,15 @@
         },
         "empty": "Seçilmiş filtrlərə uyğun sifariş yoxdur",
         "emptyAll": "Hələ sifariş yoxdur",
-        "unavailable": "Sifarişləri indi yükləmək mümkün olmadı."
-      }
+        "unavailable": "Sifarişləri indi yükləmək mümkün olmadı.",
+        "serverError": "Serverdə axtarış alınmadı — yalnız yüklənmiş sifarişlər göstərilir."
+      },
+      "jobsTrend": "{{delta}} dünənlə müqayisədə",
+      "feesTodayCount_one": "{{count}} sifariş × {{fee}}",
+      "feesTodayCount_other": "{{count}} sifariş × {{fee}}",
+      "cancelRate": "Ləğv nisbəti",
+      "cancelRateDelta": "{{delta}} keçən həftəyə nisbətən",
+      "cancelRateHint": "Son 7 gündə qəbul edilən sifarişlər"
     },
     "dispatch": {
       "title": "Dispetçer",
@@ -1327,7 +1335,8 @@
         "removed": "Usta komandadan çıxarıldı",
         "promoteTitle": "{{name}} idarəedici edilsin?",
         "promoteDescription": "İdarəedici şirkət balansına, ödənişlərə və sifariş qəbuluna giriş əldə edir. Dəyişiklik dərhal qüvvəyə minir.",
-        "promoteConfirm": "Bəli, idarəedici et"
+        "promoteConfirm": "Bəli, idarəedici et",
+        "blockedReason": "Səbəb: {{value}}"
       },
       "invites": {
         "title": "Dəvət linkləri",
@@ -1413,7 +1422,10 @@
           "ref": "Sifariş",
           "amount": "Məbləğ",
           "balanceAfter": "Balans"
-        }
+        },
+        "monthLabel": "Ay",
+        "allMonths": "Bütün aylar",
+        "emptyMonth": "Bu ayda əməliyyat yoxdur"
       },
       "earnings": {
         "title": "Kart qazancı",
