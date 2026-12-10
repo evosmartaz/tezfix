@@ -171,8 +171,10 @@ export default function AssignmentTrackingRoute() {
 
   // UX-C05: the free-cancel countdown is pinned at the top, before anything else (floating over the map while it shows).
   // Board B5: black pill, clock + "Pulsuz ləğv: 4:32 qalıb" and the small "Sonra ləğv etsəniz 15 ₼ tutulur" under it.
+  // With a zero cancel penalty (admin setting) nothing is charged after the window either, so there is no countdown.
+  const cancelPenalty = config.data?.cancelPenalty ?? DEFAULT_SETTINGS.cancelPenalty;
   const freeCancel =
-    a.actions.cancel && freeLeft > 0 ? (
+    a.actions.cancel && freeLeft > 0 && cancelPenalty > 0 ? (
       <View style={[styles.freeBanner, showMap ? styles.freeFloating : null]} testID="tracking-free-cancel">
         <Ionicons name="time-outline" size={22} color={colors.textInverse} />
         <View style={styles.freeText}>
@@ -185,9 +187,7 @@ export default function AssignmentTrackingRoute() {
             onExpire={() => void q.refetch()}
           />
           <AppText variant="caption" color="textInverse" style={styles.freeAfter} testID="tracking-free-after">
-            {t('tracking.freeCancelAfter', {
-              amount: formatMoney(config.data?.cancelPenalty ?? DEFAULT_SETTINGS.cancelPenalty, locale, { compact: true }),
-            })}
+            {t('tracking.freeCancelAfter', { amount: formatMoney(cancelPenalty, locale, { compact: true }) })}
           </AppText>
         </View>
       </View>
@@ -302,11 +302,16 @@ export default function AssignmentTrackingRoute() {
       <ConfirmSheet
         visible={sheet === 'decline'}
         title={t('tracking.declineTitle')}
-        message={t('tracking.declineWarning', {
-          amount: formatMoney(decline.amount, locale),
-          comp: formatMoney(decline.comp, locale),
-          fee: formatMoney(decline.fee, locale),
-        })}
+        // A zero decline penalty (admin setting) charges nothing: a plain confirmation, no amounts and no debt sentence.
+        message={
+          decline.amount > 0
+            ? t('tracking.declineWarning', {
+                amount: formatMoney(decline.amount, locale),
+                comp: formatMoney(decline.comp, locale),
+                fee: formatMoney(decline.fee, locale),
+              })
+            : t('tracking.declineWarningFree')
+        }
         confirmLabel={t('tracking.declineConfirm')}
         cancelLabel={t('tracking.goBack')}
         withReason

@@ -38,6 +38,7 @@ import { qk, usePublicConfig, useRequest } from '../../../data/queries';
 import { addressDetails } from '../../../lib/address';
 import {
   assignmentStatusTone,
+  cancelFreeKey,
   cancellationSummary,
   cancelledByCustomer,
   chargedCancelCount,
@@ -101,8 +102,10 @@ export default function RequestDetailRoute() {
         .join(' · ')
     : '';
   // UX-C03: the charged penalty comes from the public config (one penalty per handyman cancelled late), never a literal.
+  // A zero cancel penalty (admin setting) charged nothing: no "0,00 ₼" penalty line and no "late (charged)" kind.
   const charged = cancelled ? chargedCancelCount(r) : 0;
-  const penalty = charged > 0 && config.data ? charged * config.data.cancelPenalty : null;
+  const penalty = charged > 0 && config.data && config.data.cancelPenalty > 0 ? charged * config.data.cancelPenalty : null;
+  const lateCharged = cancelled?.kind === 'late' && config.data?.cancelPenalty !== 0;
   const freeCancelMin = config.data ? Math.round(config.data.freeCancelSec / 60) : null;
 
   return (
@@ -157,7 +160,7 @@ export default function RequestDetailRoute() {
             <InfoLine label={t('detail.cancelTime')} value={cancelTimeText} testID="detail-cancel-time" />
             <InfoLine
               label={t('detail.cancelKind')}
-              value={t(cancelled.kind === 'late' ? 'detail.kindLate' : 'detail.kindFree')}
+              value={t(lateCharged ? 'detail.kindLate' : 'detail.kindFree')}
               testID="detail-cancel-kind"
             />
             {r.cancelReason ? <InfoLine label={t('detail.cancelReason')} value={r.cancelReason} testID="detail-cancel-reason" /> : null}
@@ -227,7 +230,8 @@ export default function RequestDetailRoute() {
             <AppText variant="body">{t(`common:providerPreference.${r.providerPreference}`)}</AppText>
           </Section>
         ) : null}
-        {r.emergencyFee ? (
+        {/* A zero emergency fee holds nothing: no "Bloklanıb: 0,00 ₼" section. */}
+        {r.emergencyFee && r.emergencyFee.total > 0 ? (
           <Section label={t('detail.emergencyFee')}>
             <AppText variant="body" testID="detail-emergency">
               {t('detail.emergencyFeeLine', {
@@ -292,9 +296,12 @@ export default function RequestDetailRoute() {
 
 function CancelPreview({ r }: { r: RequestDetail }) {
   const { t, locale } = useT();
+  const config = usePublicConfig();
   return (
     <AppText variant="body" style={styles.preview} testID="detail-cancel-preview">
-      {r.cancelPenaltyPreview > 0 ? t('searching.cancelPenalty', { amount: formatMoney(r.cancelPenaltyPreview, locale) }) : t('searching.cancelFree')}
+      {r.cancelPenaltyPreview > 0
+        ? t('searching.cancelPenalty', { amount: formatMoney(r.cancelPenaltyPreview, locale) })
+        : t(cancelFreeKey(r, config.data?.emergencyFeePerSlot))}
     </AppText>
   );
 }

@@ -14,9 +14,10 @@ and a one-time code sent by e-mail; the phone number is optional (an unverified 
 
 TO CONFIRM before publishing the texts below:
 
-- In-app (card) payment, tip and the re-fix guarantee depend on the payment provider. If card payments are not live on the
-  day of release, delete the bullets about in-app payment, tip and guarantee (customer app) and the sentence about topping
-  up the balance in the app (TezFiks Usta), or the listing becomes misleading.
+- Decided 2026-12-10: the first release is a **free launch** (cash only, no platform fee, no cancel penalty, no emergency
+  surcharge), because no payment provider is live. The texts below therefore say nothing about in-app (card) payment,
+  tips, the re-fix guarantee, the 10 AZN fee, balance top-ups, the 15 AZN decline charge, the 5 AZN emergency surcharge
+  or payouts to a card. Put those sentences back (git history has them) in the release that turns card payments on.
 - The example services listed in the customer descriptions come from the category seed
   (`apps/api/prisma/seed/categories.data.ts`). Keep only categories that are active in production on release day.
 - Service area: the texts say "in Baku". Change it if the service also covers Absheron or other cities.
@@ -27,7 +28,7 @@ TO CONFIRM before publishing the texts below:
 
 | Field | Value |
 |---|---|
-| Contact e-mail (required, public) | [ƏLAQƏ E-POÇTU] |
+| Contact e-mail (required, public) | info@evosmart.az |
 | Phone (optional, public) | leave empty, or a support number (TO CONFIRM) |
 | Website (optional, public) | https://evosmart.az/tezfix (TO CONFIRM: the page must be live and about TezFiks) |
 | Privacy policy (App content) | https://evosmart.az/tezfix/privacy |
@@ -66,7 +67,7 @@ TezFiks: usta çağır
 Bakıda usta çağırın: yaxındakı usta qəbul edir, gəlişini xəritədə izləyin.
 ```
 
-#### Full description · `1919 / 4000`
+#### Full description · `1684 / 4000`
 
 ```text
 TezFiks ilə Bakıda ev, ofis və avtomobil üçün usta çağırmaq asandır. Sifariş verin, yaxınlıqdakı usta və ya şirkət komandası qəbul etsin, siz isə onun yolunu xəritədə izləyin.
@@ -87,13 +88,10 @@ MƏXFİLİK VƏ ETİBAR
 ŞƏFFAF QİYMƏT
 • İşin qiymətini platforma deyil, usta müəyyən edir.
 • İş bitəndə usta yekun məbləği (iş haqqı + materiallar) daxil edir, siz təsdiqləyirsiniz.
-• Nağd ödəyin və ya imkan olduqda tətbiqdə ödəyin.
-• Tətbiqdə ödənişdə ustaya bəxşiş verə bilərsiniz və pulsuz təkrar düzəltmə zəmanəti qüvvədədir.
+• Ödəniş nağd, birbaşa ustaya edilir.
 
 LƏĞVETMƏ QAYDALARI
 • Usta sifarişi qəbul etdikdən sonra ilk 5 dəqiqə ərzində hər iki tərəf sifarişi ödənişsiz ləğv edə bilər.
-• Usta ünvana çatdıqdan sonra işdən imtina etsəniz, 15 AZN ödəyirsiniz.
-• Təcili sifarişdə hər usta üçün 5 AZN əlavə olunur.
 
 BİZNES ÜÇÜN
 • Şirkətlər üçün biznes hesabı.
@@ -108,7 +106,7 @@ Azərbaycan, rus və ingilis dili.
 Giriş e-poçt ünvanınıza göndərilən birdəfəlik kodla edilir, parol lazım deyil. Telefon nömrəsi istəyə bağlıdır. Tətbiq 18 yaş və yuxarı istifadəçilər üçündür.
 ```
 
-#### Release notes 1.0.0 · `313 / 500`
+#### Release notes 1.0.0 · `288 / 500`
 
 ```text
 TezFiks-in ilk versiyası:
@@ -116,7 +114,7 @@ TezFiks-in ilk versiyası:
 • Xidməti kateqoriya və ya şəkil ilə tapın
 • Ustanı xəritədə canlı izləyin, gəliş vaxtı avtomatik yenilənir
 • Usta yaxınlaşanda çat və zəng açılır
-• Nağd və ya tətbiqdə ödəniş (mövcud olduqda), reytinq
+• Ustaya nağd ödəniş, reytinq
 • Azərbaycan, rus və ingilis dilləri
 ```
 
@@ -134,7 +132,7 @@ TezFiks: вызов мастера
 Вызов мастера в Баку: ближайший мастер примет заказ, а его путь видно на карте.
 ```
 
-#### Full description · `2032 / 4000`
+#### Full description · `1761 / 4000`
 
 ```text
 TezFiks помогает вызвать мастера в Баку для дома, офиса и автомобиля. Оформите заказ, ближайший мастер или команда компании примет его, а вы следите за маршрутом мастера на карте.
@@ -155,14 +153,10 @@ TezFiks помогает вызвать мастера в Баку для дом
 ПРОЗРАЧНАЯ ЦЕНА
 • Цену работы устанавливает мастер, а не платформа.
 • Когда работа выполнена, мастер вводит итоговую сумму (работа + материалы), а вы её подтверждаете.
-• Оплачивайте наличными или в приложении, где это доступно.
-• При оплате в приложении можно оставить мастеру чаевые, и действует гарантия бесплатного повторного ремонта.
+• Оплата наличными, напрямую мастеру.
 
 ПРАВИЛА ОТМЕНЫ
 • В течение 5 минут после того, как мастер принял заказ, обе стороны могут отменить его бесплатно.
-• Если вы откажетесь от работы, когда мастер уже приехал, вы оплачиваете 15 AZN.
-• За срочный заказ добавляется 5 AZN за каждого мастера.
-
 ДЛЯ БИЗНЕСА
 • Бизнес-аккаунт для компаний.
 • B2B-проекты для крупных работ: опишите задачу и получите ценовые предложения.
@@ -176,7 +170,7 @@ TezFiks помогает вызвать мастера в Баку для дом
 Вход по одноразовому коду, который приходит на вашу электронную почту, без пароля. Номер телефона указывать необязательно. Приложение предназначено для пользователей от 18 лет.
 ```
 
-#### Release notes 1.0.0 · `326 / 500`
+#### Release notes 1.0.0 · `302 / 500`
 
 ```text
 Первая версия TezFiks:
@@ -184,7 +178,7 @@ TezFiks помогает вызвать мастера в Баку для дом
 • Выбор услуги по категории или по фото
 • Мастер на карте в реальном времени, время прибытия обновляется само
 • Чат и звонок, когда мастер рядом
-• Оплата наличными или в приложении (где доступно), оценки
+• Оплата наличными мастеру, оценки
 • Азербайджанский, русский и английский языки
 ```
 
@@ -202,7 +196,7 @@ TezFiks: Call a Handyman
 Call a handyman in Baku: a nearby pro accepts, and you follow them on the map.
 ```
 
-#### Full description · `1889 / 4000`
+#### Full description · `1685 / 4000`
 
 ```text
 TezFiks helps you call a handyman in Baku for your home, office or car. Place a request, a nearby handyman or company team accepts it, and you follow the handyman's trip on the map.
@@ -223,14 +217,10 @@ PRIVACY AND TRUST
 CLEAR PRICING
 • The handyman sets the price of the work, not the platform.
 • When the job is done, the handyman enters the final amount (labour + materials) and you confirm it.
-• Pay in cash, or in the app where available.
-• With in-app payment you can add a tip, and the free re-fix guarantee applies.
+• Payment is in cash, directly to the handyman.
 
 CANCELLATION RULES
 • Both sides can cancel free of charge within 5 minutes after the handyman accepts.
-• If you decline the job after the handyman has arrived, you pay 15 AZN.
-• Emergency requests cost 5 AZN extra per handyman.
-
 FOR BUSINESSES
 • Business accounts for companies.
 • B2B projects for larger jobs: describe the work and receive quotes.
@@ -244,7 +234,7 @@ Azerbaijani, Russian and English.
 Sign in with a one-time code sent to your e-mail address, no password needed. A phone number is optional. For users aged 18 and over.
 ```
 
-#### Release notes 1.0.0 · `327 / 500`
+#### Release notes 1.0.0 · `308 / 500`
 
 ```text
 First release of TezFiks:
@@ -252,7 +242,7 @@ First release of TezFiks:
 • Choose a service by category or by photo
 • Live tracking on the map with a self-updating arrival time
 • Chat and calls once the handyman is close
-• Pay in cash or in the app (where available); ratings
+• Pay the handyman in cash; ratings
 • Azerbaijani, Russian and English
 ```
 
@@ -273,9 +263,13 @@ hides the UI, no prices or numbers that look like promises. Use demo data only (
 
 **Ready-made (1080 × 1920, demo data, Azerbaijani UI, release build 1.0.0):** `screenshots/customer/`
 `01-home.png` (idea 1), `02-tracking.png` (4), `03-chat.png` (5), `04-final-price.png` (6, cash selected),
-`05-active-order.png` (home with the active order), `06-wallet.png`. Ideas 2 and 3 were not captured: on the local test
-server the address had no street name (no Google key there), which would look like an error. Upload them in this order:
-01, 02, 03, 04, 05, 06. If card payments are not live on release day, leave out `06-wallet.png` (it shows "Balansı artır").
+`05-active-order.png` (home with the active order). Ideas 2 and 3 were not captured: on the local test server the
+address had no street name (no Google key there), which would look like an error. Upload them in this order: 01, 02,
+03, 04, 05. The first release is cash-only, so `06-wallet.png` is left out (it shows "Balansı artır"); the file stays
+in the folder for a later release with card payments. **Retake before upload (free launch):** these were captured on a
+demo build with fees and card payments on. `02-tracking.png` shows "Sonra ləğv etsəniz 15 ₼ tutulur" and
+`04-final-price.png` shows the "Kartla — TezFiks vasitəsilə" option with "TezFiks Zəmanəti daxildir"; neither exists
+in the free-launch build. Capture both again on that build, or upload only 01, 03 and 05 (Play needs at least 2).
 
 ### 1.5 Feature graphic (1024 × 500 px)
 
@@ -320,7 +314,7 @@ TezFiks Usta: sifariş al
 Ustalar və şirkətlər üçün: onlayn olun, yaxınlıqdakı sifarişləri qəbul edin.
 ```
 
-#### Full description · `1962 / 4000`
+#### Full description · `1721 / 4000`
 
 ```text
 TezFiks Usta Bakıda fərdi ustalar və şirkət komandaları üçün iş tətbiqidir. Onlayn olun, yaxınlıqdakı sifarişləri alın, işi görün və qazancınızı bir yerdən izləyin.
@@ -338,10 +332,8 @@ SİFARİŞLƏR
 • İş bitəndə yekun qiyməti (iş haqqı + materiallar) özünüz daxil edirsiniz, müştəri təsdiqləyir. Qiyməti platforma müəyyən etmir.
 • Görülən iş üçün fotohesabat əlavə edin.
 
-QAZANC VƏ BALANS
-• Qazancınızı və kartınıza və ya IBAN hesabınıza köçürmələri izləyin.
-• Əvvəlcədən doldurulan balans: hər qəbul edilmiş sifariş üçün balansdan sabit 10 AZN platforma haqqı tutulur.
-• Sifariş qəbul etmək üçün balansda ən azı 10 AZN olmalıdır. Balansı tətbiqdən artırmaq olar.
+QAZANC
+• Günlük işlərinizi və qazancınızı izləyin.
 
 ŞİRKƏTLƏR ÜÇÜN
 • Menecerlər sifarişləri telefondan qəbul edir və işçilərə təyin edir.
@@ -359,7 +351,7 @@ MƏKAN VƏ MƏXFİLİK
 Tətbiq azərbaycan, rus və ingilis dillərindədir və 18 yaş və yuxarı istifadəçilər üçündür.
 ```
 
-#### Release notes 1.0.0 · `394 / 500`
+#### Release notes 1.0.0 · `378 / 500`
 
 ```text
 TezFiks Usta-nın ilk versiyası:
@@ -368,7 +360,7 @@ TezFiks Usta-nın ilk versiyası:
 • Onlayn rejim və geri sayımlı yaxın sifariş təklifləri
 • Ünvana naviqasiya, müştəri üçün canlı məkan
 • Yekun qiymətin daxil edilməsi və fotohesabat
-• Qazanc, köçürmələr və balansın artırılması
+• Günlük qazanc statistikası
 • Şirkət menecerləri üçün işlərin təyin edilməsi
 • Azərbaycan, rus və ingilis dilləri
 ```
@@ -387,7 +379,7 @@ TezFiks Usta: для мастеров
 Для мастеров и компаний: выходите на линию и принимайте заказы поблизости.
 ```
 
-#### Full description · `2079 / 4000`
+#### Full description · `1853 / 4000`
 
 ```text
 TezFiks Usta — рабочее приложение для частных мастеров и команд компаний в Баку. Выходите на линию, получайте заказы поблизости, выполняйте работу и следите за заработком в одном месте.
@@ -405,10 +397,8 @@ TezFiks Usta — рабочее приложение для частных ма�
 • После работы вы сами вводите итоговую цену (работа + материалы), клиент её подтверждает. Платформа цену не назначает.
 • Добавляйте фотоотчёт о выполненной работе.
 
-ЗАРАБОТОК И БАЛАНС
-• Следите за заработком и выплатами на карту или счёт IBAN.
-• Предоплаченный баланс: за каждый принятый заказ с баланса списывается фиксированная комиссия платформы 10 AZN.
-• Чтобы принять заказ, на балансе должно быть не меньше 10 AZN. Пополнить баланс можно в приложении.
+ЗАРАБОТОК
+• Следите за выполненными заказами и заработком за день.
 
 ДЛЯ КОМПАНИЙ
 • Менеджеры принимают заказы с телефона и назначают их сотрудникам.
@@ -426,7 +416,7 @@ TezFiks Usta — рабочее приложение для частных ма�
 Приложение доступно на азербайджанском, русском и английском языках и предназначено для пользователей от 18 лет.
 ```
 
-#### Release notes 1.0.0 · `398 / 500`
+#### Release notes 1.0.0 · `387 / 500`
 
 ```text
 Первая версия TezFiks Usta:
@@ -435,7 +425,7 @@ TezFiks Usta — рабочее приложение для частных ма�
 • Режим «на линии» и заказы поблизости с обратным отсчётом
 • Навигация к адресу и геолокация в реальном времени для клиента
 • Ввод итоговой цены и фотоотчёт
-• Заработок, выплаты и пополнение баланса
+• Статистика заработка за день
 • Назначение работ для менеджеров компаний
 • Азербайджанский, русский и английский языки
 ```
@@ -454,7 +444,7 @@ TezFiks Usta: Handyman Jobs
 For handymen and company teams: go online and accept nearby jobs in Baku.
 ```
 
-#### Full description · `1943 / 4000`
+#### Full description · `1715 / 4000`
 
 ```text
 TezFiks Usta is the work app for solo handymen and company teams in Baku. Go online, get nearby jobs, do the work and keep track of your earnings in one place.
@@ -472,10 +462,8 @@ JOBS
 • When the job is done, you enter the final price (labour + materials) and the customer confirms it. The platform does not set the price.
 • Add a photo report of the work.
 
-EARNINGS AND BALANCE
-• Keep track of your earnings and of payouts to your card or IBAN account.
-• Prepaid balance: a flat 10 AZN platform fee is taken from the balance for each accepted job.
-• You need at least 10 AZN on the balance to accept a job. You can top up the balance in the app.
+EARNINGS
+• Keep track of your jobs and earnings for the day.
 
 FOR COMPANIES
 • Managers accept jobs from their phone and assign them to workers.
@@ -493,7 +481,7 @@ LOCATION AND PRIVACY
 Available in Azerbaijani, Russian and English. For users aged 18 and over.
 ```
 
-#### Release notes 1.0.0 · `381 / 500`
+#### Release notes 1.0.0 · `368 / 500`
 
 ```text
 First release of TezFiks Usta:
@@ -502,7 +490,7 @@ First release of TezFiks Usta:
 • Online mode with nearby job offers and a countdown
 • Directions to the address and live location for the customer
 • Final price entry and photo reports
-• Earnings, payouts and balance top-up
+• Daily earnings overview
 • Job assignment for company managers
 • Azerbaijani, Russian and English
 ```
@@ -523,7 +511,10 @@ show a real customer's name, address or photo.
 
 **Ready-made (1080 × 1920, demo handyman, Azerbaijani UI, release build 1.0.0):** `screenshots/pro/`
 `01-online.png` (idea 1), `02-offer.png` (2), `03-active-job.png` (3), `04-final-price.png` (4), `05-balance.png` (5).
-Idea 6 (company manager) was not captured.
+Idea 6 (company manager) was not captured. **Retake before upload (free launch):** `02-offer.png` shows "Qəbul etdikdə
+balansınızdan 10 ₼ platforma haqqı rezerv edilir" and `05-balance.png` shows "Balansı artır" and a 10 ₼ fee line;
+neither exists in the free-launch build. Capture 02 again on that build and leave 05 out (idea 5 returns with card
+payments), or upload only 01, 03 and 04.
 
 ### 2.5 Feature graphic (1024 × 500 px)
 

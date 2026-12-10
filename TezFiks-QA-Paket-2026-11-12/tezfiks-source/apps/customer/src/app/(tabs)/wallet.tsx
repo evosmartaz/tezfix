@@ -4,14 +4,18 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { formatDateTime, formatMoney, formatRequestNumber, type LedgerTxView } from '@tezfiks/shared';
 import { AppText, Banner, Button, Card, EmptyState, ErrorState, Header, LoadingState, Screen, colors, spacing, useT } from '@tezfiks/mobile';
 import { TopUpSheet } from '../../components/TopUpSheet';
-import { useWallet, useWalletTransactions } from '../../data/queries';
+import { useCashOnly, useWallet, useWalletTransactions } from '../../data/queries';
 import { mergePages } from '../../lib/orders';
 import { topUpParam } from '../../lib/payments';
 
-/** Pul kisəsi: balance (posted, held, available), debt banner, "Balansı artır" via the test checkout, transaction history. */
+/**
+ * Pul kisəsi: balance (posted, held, available), debt banner, "Balansı artır" via the test checkout, transaction history.
+ * A cash-only server (no card payments) gets no top-up: no button, no sheet, and no note about paying by card.
+ */
 export default function CustomerWallet() {
   const { t, locale } = useT();
   const params = useLocalSearchParams<{ topup?: string }>();
+  const cashOnly = useCashOnly();
   const wallet = useWallet();
   const txs = useWalletTransactions();
   const [sheet, setSheet] = useState<{ open: boolean; amount: number | null }>({ open: false, amount: null });
@@ -20,7 +24,7 @@ export default function CustomerWallet() {
   useEffect(() => {
     const p = topUpParam(params.topup);
     if (p.open) {
-      setSheet(p);
+      if (!cashOnly) setSheet(p);
       router.setParams({ topup: undefined });
     }
   }, [params.topup]);
@@ -53,19 +57,23 @@ export default function CustomerWallet() {
                 {t('wallet.held', { amount: formatMoney(w.held, locale) })}
               </AppText>
             ) : null}
-            <Button
-              title={t('wallet.topUp')}
-              onPress={() => setSheet({ open: true, amount: w.isDebt ? -w.posted : null })}
-              style={styles.topUp}
-              testID="wallet-topup"
-            />
+            {cashOnly ? null : (
+              <Button
+                title={t('wallet.topUp')}
+                onPress={() => setSheet({ open: true, amount: w.isDebt ? -w.posted : null })}
+                style={styles.topUp}
+                testID="wallet-topup"
+              />
+            )}
           </Card>
           {w.isDebt ? (
             <Banner tone="danger" title={t('home.debtTitle')} message={t('home.debtMessage', { amount: formatMoney(-w.posted, locale) })} testID="wallet-debt" />
           ) : null}
-          <AppText variant="caption" color="textMuted" style={styles.block}>
-            {t('wallet.feeNote')}
-          </AppText>
+          {cashOnly ? null : (
+            <AppText variant="caption" color="textMuted" style={styles.block} testID="wallet-fee-note">
+              {t('wallet.feeNote')}
+            </AppText>
+          )}
         </>
       )}
       <AppText variant="h3" style={styles.section}>
@@ -109,7 +117,8 @@ export default function CustomerWallet() {
         contentContainerStyle={styles.list}
         testID="wallet-list"
       />
-      <TopUpSheet visible={sheet.open} initialAmount={sheet.amount} onClose={() => setSheet({ open: false, amount: null })} />
+      {/* Also covers a /wallet?topup=… link opened before the config arrived: the sheet goes away with the button. */}
+      {cashOnly ? null : <TopUpSheet visible={sheet.open} initialAmount={sheet.amount} onClose={() => setSheet({ open: false, amount: null })} />}
     </Screen>
   );
 }

@@ -180,7 +180,13 @@ Before real users:
   payment method the Mapbox account is usage-limited (tiles stop at the limit). Address search and traffic-aware ETAs
   still use `GOOGLE_MAPS_SERVER_KEY`.
 - **Payments:** in-app payments are test-mode only (a TezFiks checkout page, no real money). A real payment provider and the
-  legal setup for holding customer money are still to do.
+  legal setup for holding customer money are still to do. Until then the first public release is a **free launch**
+  (decided 2026-12-10): cash only, and in the admin settings `requestFee`, `emergencyFeePerSlot`, `cancelPenalty`,
+  `penaltyCompensation`, `b2bFeePerWorkerDay` and `lowBalanceThreshold` are set to 0, because outside demo mode nobody can
+  fund a balance and a customer in debt cannot order (`apps/api/test/b3/zero-fee.spec.ts`). The apps read
+  `cardPayments` and the fees from `/config/public` and hide card payment, top-ups and fee texts. One text is switched
+  off in the code instead: the TezFiks Usta welcome screen no longer shows the "flat 10 ₼ platform fee per job" promise
+  (`apps/pro/src/app/(auth)/login.tsx`); show it again in the release that turns the fee on.
 - **Push notifications:** `PUSH_PROVIDER=log`; offers still arrive over the socket while the app is open. Real pushes need a
   Firebase project (`PUSH_PROVIDER=fcm` + `FCM_SERVICE_ACCOUNT` on the server; `apps/customer/google-services.json` and
   `apps/pro/google-services.json`, gitignored, which `app.config.ts` picks up at build time).

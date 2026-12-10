@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { api, formatMoney, formatRequestNumber, type Category, type RequestDetail, type Vertical } from '@tezfiks/shared';
 import { AppText, Banner, Button, Card, Screen, Segmented, colors, radii, spacing, useApi, useAuth, useT } from '@tezfiks/mobile';
 import { CategoryTile } from '../../components/CategoryTile';
-import { qk, useCategories, useCustomerAccount, useRequest, useRequestList } from '../../data/queries';
+import { qk, useCashOnly, useCategories, useCustomerAccount, useRequest, useRequestList } from '../../data/queries';
 import { useCurrentLocation } from '../../hooks/useCurrentLocation';
 import { NotificationBell } from '../../components/NotificationBell';
 import { categoryFormHref, featuredServices, servicesOf } from '../../lib/categories';
@@ -22,6 +22,7 @@ export default function CustomerHome() {
   const [vertical, setVertical] = useState<Vertical>('HOME');
   const categories = useCategories();
   const account = useCustomerAccount();
+  const cashOnly = useCashOnly();
   const active = useRequestList('active');
   const location = useCurrentLocation();
   const coords = location.coords;
@@ -113,7 +114,10 @@ export default function CustomerHome() {
           {wallet?.isDebt ? (
             <View testID="home-debt">
               <Banner tone="danger" title={t('home.debtTitle')} message={t('home.debtMessage', { amount: formatMoney(-wallet.posted, locale) })} />
-              <Button variant="danger" size="sm" title={t('common:actions.topUp')} onPress={() => router.push(walletTopUpHref(-wallet.posted))} fullWidth={false} testID="home-debt-topup" />
+              {/* No top-up on a cash-only server (no card payments): the banner stays, the dead-end button does not. */}
+              {cashOnly ? null : (
+                <Button variant="danger" size="sm" title={t('common:actions.topUp')} onPress={() => router.push(walletTopUpHref(-wallet.posted))} fullWidth={false} testID="home-debt-topup" />
+              )}
               <View style={styles.gap} />
             </View>
           ) : null}

@@ -20,7 +20,7 @@ import {
   useT,
   useToast,
 } from '@tezfiks/mobile';
-import { qk, useAssignment, useRequest } from '../../../data/queries';
+import { isCashOnly, qk, useAssignment, usePublicConfig, useRequest } from '../../../data/queries';
 import { useCheckout } from '../../../hooks/useCheckout';
 import { useKeyRegistry } from '../../../hooks/useAssignmentLive';
 import { PAYMENT_RETURN_URL, type CheckoutOutcome } from '../../../lib/payments';
@@ -29,6 +29,7 @@ import { requestErrorInfo } from '../../../lib/requestErrors';
 /**
  * Board 02 C1 "Ödəniş": the agreed price (labour + materials), Nağd — qapıda ödəmə or Kartla ödəmə (test checkout in an auth
  * session) with the TezFiks Zəmanəti explainer, and the way to dispute the price. Card success leads to the tip page.
+ * Cash-only servers (GET /config/public `cardPayments: false`) get the cash option alone: no card option, no guarantee card.
  */
 export default function PayRoute() {
   const { t, locale } = useT();
@@ -40,7 +41,11 @@ export default function PayRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useAssignment(id);
   const req = useRequest(q.data?.requestId);
-  const [method, setMethod] = useState<PaymentMethod>('CARD');
+  const config = usePublicConfig();
+  const cashOnly = isCashOnly(config.data);
+  const [selected, setMethod] = useState<PaymentMethod>('CARD');
+  // Derived, not stored: a config that arrives after the first render switches the default card choice to cash.
+  const method: PaymentMethod = cashOnly ? 'CASH' : selected;
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ tone: 'danger' | 'warning'; text: string } | null>(null);
 
@@ -93,6 +98,13 @@ export default function PayRoute() {
     setBusy(true);
     setNotice(null);
     try {
+      // The config can still be loading (the app opened straight on this screen), so a card attempt waits for it. On a
+      // cash-only server nothing is sent: the screen switches to the cash option and the customer confirms it
+      // themselves (a cash confirmation states that the handyman was paid, so it is never sent on their behalf).
+      if (method === 'CARD' && !config.data && isCashOnly((await config.refetch({ cancelRefetch: false })).data)) {
+        setNotice({ tone: 'warning', text: t('common:errors.PAYMENTS_UNAVAILABLE') });
+        return;
+      }
       if (method === 'CARD') {
         const pending = await openPending();
         if (pending) {
@@ -187,7 +199,7 @@ export default function PayRoute() {
         {t('pay.methodTitle')}
       </AppText>
       {option('CASH', 'cash-outline', t('pay.cash'), t('pay.cashHint'))}
-      {option('CARD', 'card-outline', t('pay.card'), t('pay.cardHint'))}
+      {cashOnly ? null : option('CARD', 'card-outline', t('pay.card'), t('pay.cardHint'))}
 
       {method === 'CARD' ? (
         // Board C1: black card, "TezFiks Zəmanəti" and the explanation in white.

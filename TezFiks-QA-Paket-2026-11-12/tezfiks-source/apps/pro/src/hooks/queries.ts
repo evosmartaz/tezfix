@@ -45,9 +45,18 @@ export function useProProfile() {
 }
 
 /** GET /config/public: request fee, low balance threshold, demo flag. */
-export function usePublicConfig() {
+export function usePublicConfig(opts: { enabled?: boolean } = {}) {
   const client = useApi();
-  return useQuery({ queryKey: qk.config, queryFn: () => client.call(api.health.config), staleTime: 10 * 60_000 });
+  return useQuery({ queryKey: qk.config, queryFn: () => client.call(api.health.config), staleTime: 10 * 60_000, enabled: opts.enabled ?? true });
+}
+
+/**
+ * Cash-only mode: GET /config/public answers `cardPayments: false` (no payment provider, so a balance top-up fails with
+ * PAYMENTS_UNAVAILABLE). Only an explicit `false` counts: older servers do not send the field, and until the config
+ * has loaded the app behaves as before.
+ */
+export function useCashOnly(enabled = true): boolean {
+  return usePublicConfig({ enabled }).data?.cardPayments === false;
 }
 
 /** Active categories (groups + services) for the trade pickers. */

@@ -23,6 +23,7 @@
     "feature1": "Handymen with verified documents",
     "feature2": "Average wait 1–3 minutes",
     "feature3": "Cash or card — card payments carry the TezFiks Guarantee",
+    "feature3Cash": "Pay in cash — straight to the handyman when the job is done",
     "termsWithLinks": "By continuing you accept the {{terms}} and the {{privacy}}",
     "termsLink": "terms of use",
     "privacyLink": "privacy policy",
@@ -107,6 +108,7 @@
     "slotsMore": "More handymen",
     "preference": "Who should come?",
     "priceNote": "The handyman agrees the price on site. Payment: cash to the handyman or card through TezFiks (guaranteed).",
+    "priceNoteCash": "The handyman agrees the price on site. Payment: cash to the handyman when the job is done.",
     "submit": "Call a handyman",
     "errors": {
       "categoryRequired": "Choose a service",
@@ -317,6 +319,7 @@
     "decline": "Decline the handyman",
     "declineTitle": "Decline on arrival",
     "declineWarning": "The handyman is already here. If you decline, {{amount}} is charged: {{comp}} goes to the handyman for the trip, {{fee}} to the platform. If your balance is short, it becomes a debt to settle before your next order.",
+    "declineWarningFree": "The handyman is already here. Are you sure you want to decline?",
     "declineConfirm": "Decline",
     "declined": "Decline recorded",
     "viewRequest": "View order"

@@ -23,6 +23,7 @@
     "feature1": "Sənədləri yoxlanılmış ustalar",
     "feature2": "Orta gözləmə 1–3 dəqiqə",
     "feature3": "Nağd və ya kartla — kartda TezFiks Zəmanəti",
+    "feature3Cash": "Nağd ödəniş — iş bitəndə birbaşa ustaya",
     "termsWithLinks": "Davam etməklə {{terms}} və {{privacy}} ilə razılaşırsınız",
     "termsLink": "İstifadə şərtləri",
     "privacyLink": "Məxfilik siyasəti",
@@ -106,6 +107,7 @@
     "slotsMore": "Usta sayını artır",
     "preference": "Kim gəlsin?",
     "priceNote": "Qiyməti usta yerində razılaşdırır. Ödəniş: nağd ustaya və ya kartla TezFiks vasitəsilə (zəmanətli).",
+    "priceNoteCash": "Qiyməti usta yerində razılaşdırır. Ödəniş: iş bitəndə nağd, birbaşa ustaya.",
     "submit": "Usta çağır",
     "errors": {
       "categoryRequired": "Xidməti seçin",
@@ -315,6 +317,7 @@
     "decline": "Ustadan imtina et",
     "declineTitle": "Ünvanda imtina",
     "declineWarning": "Usta artıq ünvandadır. İmtina etsəniz {{amount}} tutulacaq: {{comp}} ustaya yol kompensasiyası, {{fee}} platformaya. Balans çatmasa borc yaranacaq və yeni sifarişdən əvvəl ödənilməlidir.",
+    "declineWarningFree": "Usta artıq ünvandadır. İmtina etmək istədiyinizə əminsiniz?",
     "declineConfirm": "İmtina et",
     "declined": "İmtina qeydə alındı",
     "viewRequest": "Sifarişə bax"

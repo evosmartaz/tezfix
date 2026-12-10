@@ -27,9 +27,9 @@ import {
   useToast,
 } from '@tezfiks/mobile';
 import { SearchHexMap } from '../../../components/SearchHexMap';
-import { qk, useRequest } from '../../../data/queries';
+import { qk, usePublicConfig, useRequest } from '../../../data/queries';
 import { groupByRing, mergeCells, requestCell } from '../../../lib/hexagons';
-import { RING_REACH_KM, isPartlyFilledSearch, liveAssignmentId, reachKmForRing, staysOnSearchScreen } from '../../../lib/orders';
+import { RING_REACH_KM, cancelFreeKey, isPartlyFilledSearch, liveAssignmentId, reachKmForRing, staysOnSearchScreen } from '../../../lib/orders';
 import { requestErrorInfo } from '../../../lib/requestErrors';
 
 /** Poll as a safety net while searching (socket events are hints; REST is the truth). */
@@ -50,6 +50,7 @@ export default function SearchingRoute() {
   const queryClient = useQueryClient();
   const { id } = useLocalSearchParams<{ id: string }>();
   const req = useRequest(id, { pollMs: SEARCH_POLL_MS });
+  const config = usePublicConfig();
   const [cells, setCells] = useState<string[]>([]);
   const [endsAt, setEndsAt] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
@@ -196,8 +197,9 @@ export default function SearchingRoute() {
             <Countdown deadline={endsAt} color="text" variant="bodyStrong" testID="searching-countdown" />
           </View>
         ) : null}
-        {r.emergencyFee ? (
-          <AppText variant="caption" color="textMuted" style={styles.line}>
+        {/* A zero emergency fee holds nothing: no "0,00 ₼ is held" line. */}
+        {r.emergencyFee && r.emergencyFee.total > 0 ? (
+          <AppText variant="caption" color="textMuted" style={styles.line} testID="searching-emergency-held">
             {t('searching.emergencyHeld', { amount: formatMoney(r.emergencyFee.total, locale) })}
           </AppText>
         ) : null}
@@ -206,7 +208,7 @@ export default function SearchingRoute() {
         <AppText variant="body" style={styles.line}>
           {r.cancelPenaltyPreview > 0
             ? t('searching.cancelPenalty', { amount: formatMoney(r.cancelPenaltyPreview, locale) })
-            : t('searching.cancelFree')}
+            : t(cancelFreeKey(r, config.data?.emergencyFeePerSlot))}
         </AppText>
         <Button variant="danger" title={t('searching.cancelConfirm')} onPress={() => void cancel()} loading={cancelling} testID="searching-cancel-confirm" />
         <View style={styles.gap} />

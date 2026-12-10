@@ -24,7 +24,7 @@ import {
   useT,
 } from '@tezfiks/mobile';
 import { VerificationCard } from './VerificationCard';
-import { qk } from '../hooks/queries';
+import { qk, usePublicConfig } from '../hooks/queries';
 import { DECLINE_UNDO_MS, useCompanyOffers } from '../hooks/useCompanyOffers';
 import {
   defaultSelection,
@@ -55,6 +55,7 @@ export function CompanyHome({ companyId }: { companyId: string }) {
   const me = useAuth((s) => s.me);
   const company = useQuery({ queryKey: qk.company(companyId), queryFn: () => client.call(api.company.get, { params: { companyId } }) });
   const approved = company.data?.status === 'APPROVED';
+  const config = usePublicConfig();
   const dashboard = useQuery({
     queryKey: qk.companyDashboard(companyId),
     enabled: approved,
@@ -129,7 +130,10 @@ export function CompanyHome({ companyId }: { companyId: string }) {
                 <View style={styles.stats}>
                   <Stat value={String(dashboard.data.jobsToday)} label={t('company.stats.jobsToday')} testID="company-stat-jobs" />
                   <Stat value={formatMoney(dashboard.data.revenueToday, locale, { compact: true })} label={t('company.stats.revenueToday')} testID="company-stat-revenue" />
-                  <Stat value={formatMoney(Math.abs(dashboard.data.feesToday), locale, { compact: true })} label={t('company.stats.feesToday')} testID="company-stat-fees" />
+                  {/* With a zero platform fee (admin setting) there is nothing to count: no "0 ₼" fees tile. */}
+                  {config.data?.requestFee === 0 && dashboard.data.feesToday === 0 ? null : (
+                    <Stat value={formatMoney(Math.abs(dashboard.data.feesToday), locale, { compact: true })} label={t('company.stats.feesToday')} testID="company-stat-fees" />
+                  )}
                 </View>
               ) : null}
             </Card>
@@ -278,12 +282,15 @@ export function CompanyOfferCard({
             {t('company.slots', { open: offer.slotsOpen, total: offer.slotsRequested })}
           </AppText>
         ) : null}
-        <View style={styles.feeBox}>
-          <Ionicons name="warning-outline" size={18} color={colors.text} />
-          <AppText variant="small" style={styles.feeText} testID={`company-offer-fee-${offer.id}`}>
-            {max > 1 ? t('company.feeNotePerWorker', { fee }) : t('company.feeNote', { fee })}
-          </AppText>
-        </View>
+        {/* A zero platform fee reserves nothing from the company balance: no note. */}
+        {offer.fee > 0 ? (
+          <View style={styles.feeBox}>
+            <Ionicons name="warning-outline" size={18} color={colors.text} />
+            <AppText variant="small" style={styles.feeText} testID={`company-offer-fee-${offer.id}`}>
+              {max > 1 ? t('company.feeNotePerWorker', { fee }) : t('company.feeNote', { fee })}
+            </AppText>
+          </View>
+        ) : null}
       </View>
       <AppText variant="h3" style={styles.section}>
         {max > 1 ? t('company.pickWorkers', { selected: selected.length, max }) : t('company.pickWorker')}

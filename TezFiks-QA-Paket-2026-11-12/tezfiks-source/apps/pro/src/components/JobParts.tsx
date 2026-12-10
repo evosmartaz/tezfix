@@ -230,7 +230,8 @@ export function DescriptionBlock({ job }: { job: ProAssignment }) {
 export function MoneyBlock({ job, visibility }: { job: ProAssignment; visibility: JobVisibility }) {
   const { t, locale } = useT();
   const price = visibility.price ? job.price : null;
-  const fee = visibility.fee ? job.fee : null;
+  // A zero fee (admin setting, guarantee re-fix) is not a fee to report: no "Platforma haqqı: 0 ₼" row.
+  const fee = visibility.fee && job.fee && job.fee.amount > 0 ? job.fee : null;
   if (!price && !fee) return null;
   const feeState = fee ? (fee.refunded ? 'refunded' : fee.captured ? 'captured' : 'held') : null;
   return (
@@ -285,7 +286,8 @@ export function MoneyBlock({ job, visibility }: { job: ProAssignment; visibility
 
 /**
  * Provider cancel (spec 4.1): shows the free window countdown; after it the fee stays and a strike is added. The
- * confirmation sheet keeps one idempotency key per opening, so a double tap cannot cancel twice.
+ * confirmation sheet keeps one idempotency key per opening, so a double tap cannot cancel twice. A job without a
+ * platform fee (fee amount 0: zero fee setting or a guarantee re-fix) gets the texts without the fee part.
  */
 export function CancelSection({
   job,
@@ -303,6 +305,7 @@ export function CancelSection({
   const key = useRef<string>(newIdempotencyKey());
   const info = cancelInfo(job, serverNowMs);
   if (!info.allowed) return null;
+  const noFee = job.fee?.amount === 0;
   return (
     <View style={styles.block} testID="job-cancel-section">
       {/* Board U-B3: the red text button first, the free-window line under it. */}
@@ -316,11 +319,11 @@ export function CancelSection({
         testID="job-cancel"
       />
       <AppText variant="small" color={info.free ? 'textMuted' : 'danger'} align="center" testID="job-cancel-info">
-        {info.free ? t('job.cancel.free', { time: formatCountdown(info.freeSecondsLeft) }) : t('job.cancel.paid')}
+        {info.free ? t('job.cancel.free', { time: formatCountdown(info.freeSecondsLeft) }) : t(noFee ? 'job.cancel.paidNoFee' : 'job.cancel.paid')}
       </AppText>
       <BottomSheet visible={open} onClose={() => setOpen(false)} title={t('job.cancel.title')} testID="job-cancel-sheet">
         <AppText variant="body" testID="job-cancel-body">
-          {info.free ? t('job.cancel.bodyFree') : t('job.cancel.bodyPaid')}
+          {info.free ? t(noFee ? 'job.cancel.bodyFreeNoFee' : 'job.cancel.bodyFree') : t(noFee ? 'job.cancel.bodyPaidNoFee' : 'job.cancel.bodyPaid')}
         </AppText>
         <View style={styles.line}>
           <TextField label={t('job.cancel.reason')} value={reason} onChangeText={setReason} maxLength={300} testID="job-cancel-reason" />

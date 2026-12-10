@@ -15,14 +15,23 @@ import { Screen } from '../../ui/Screen';
 import { AppText } from '../../ui/Text';
 import { TextField } from '../../ui/TextField';
 
+/** The three promises on the login screen (`auth.feature1..3` of the app's namespace). */
+export type EmailFeatureKey = 'feature1' | 'feature2' | 'feature3';
+
 export interface EmailScreenProps {
   /** Called after the code was requested; navigate to the OTP screen. */
   onCodeSent: () => void;
   /** Brand name next to the logo; defaults to the app name from the app namespace. */
   brand?: string;
+  /**
+   * Per-promise override, for texts that depend on the server's public config (cash-only launch, zero platform fee):
+   * another key of the app's `auth` namespace (e.g. `feature3Cash`) replaces the text, `null` leaves the promise out.
+   * A promise that is not named keeps its default text.
+   */
+  features?: Partial<Record<EmailFeatureKey, string | null>>;
 }
 
-const FEATURES: { key: 'feature1' | 'feature2' | 'feature3'; icon: ComponentProps<typeof Ionicons>['name'] }[] = [
+const FEATURES: { key: EmailFeatureKey; icon: ComponentProps<typeof Ionicons>['name'] }[] = [
   { key: 'feature1', icon: 'shield-checkmark-outline' },
   { key: 'feature2', icon: 'time-outline' },
   { key: 'feature3', icon: 'wallet-outline' },
@@ -32,7 +41,7 @@ const FEATURES: { key: 'feature1' | 'feature2' | 'feature3'; icon: ComponentProp
  * Login (board A1 layout, App UI.02): logo, Display headline, three promises on a grey card, then the "E-poçt" field,
  * "Davam et" and the terms with underlined links (UX-C14). The 6-digit code is emailed (POST /auth/email/request).
  */
-export function EmailScreen({ onCodeSent, brand }: EmailScreenProps) {
+export function EmailScreen({ onCodeSent, brand, features }: EmailScreenProps) {
   const { t, locale } = useT();
   const runtime = useRuntime();
   const { termsUrl, privacyUrl } = getExtra();
@@ -79,16 +88,20 @@ export function EmailScreen({ onCodeSent, brand }: EmailScreenProps) {
           {t('auth.lead')}
         </AppText>
         <View style={styles.features}>
-          {FEATURES.map((f) => (
-            <View key={f.key} style={styles.feature}>
-              <View style={styles.featureIcon}>
-                <Ionicons name={f.icon} size={18} color={colors.text} />
+          {FEATURES.map((f) => {
+            const override = features?.[f.key];
+            if (override === null) return null;
+            return (
+              <View key={f.key} style={styles.feature} testID={`email-${f.key}`}>
+                <View style={styles.featureIcon}>
+                  <Ionicons name={f.icon} size={18} color={colors.text} />
+                </View>
+                <AppText variant="bodyStrong" style={styles.featureText}>
+                  {t(`auth.${override ?? f.key}`)}
+                </AppText>
               </View>
-              <AppText variant="bodyStrong" style={styles.featureText}>
-                {t(`auth.${f.key}`)}
-              </AppText>
-            </View>
-          ))}
+            );
+          })}
         </View>
       </View>
       <View style={styles.form}>

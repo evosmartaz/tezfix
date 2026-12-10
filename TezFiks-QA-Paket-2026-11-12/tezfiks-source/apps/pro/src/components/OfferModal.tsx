@@ -139,12 +139,15 @@ function OfferSheet({ offer, waiting, accepting, error, onAccept, onDecline, onT
                 </AppText>
               </View>
             </View>
-            <View style={[styles.box, styles.feeBox]} testID="offer-fee">
-              <Ionicons name="warning-outline" size={20} color={colors.text} />
-              <AppText variant="small" style={[styles.boxText, styles.feeText]}>
-                {t('offer.feeWarning', { fee: formatMoney(offer.fee, locale, { compact: true, plain: true }) })}
-              </AppText>
-            </View>
+            {/* A zero platform fee (admin setting, guarantee re-fix) reserves nothing: no warning. */}
+            {offer.fee > 0 ? (
+              <View style={[styles.box, styles.feeBox]} testID="offer-fee">
+                <Ionicons name="warning-outline" size={20} color={colors.text} />
+                <AppText variant="small" style={[styles.boxText, styles.feeText]}>
+                  {t('offer.feeWarning', { fee: formatMoney(offer.fee, locale, { compact: true, plain: true }) })}
+                </AppText>
+              </View>
+            ) : null}
           </ScrollView>
           <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.lg }]}>
             {error ? (

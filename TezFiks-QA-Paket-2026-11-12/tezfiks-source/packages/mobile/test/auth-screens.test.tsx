@@ -1,5 +1,5 @@
 import React, { type ReactNode } from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { Linking, StyleSheet } from 'react-native';
 import Constants from 'expo-constants';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -121,6 +121,38 @@ describe('EmailScreen', () => {
     otpFlowStore.getState().setChallenge(challenge());
     await render(wrap(<EmailScreen onCodeSent={jest.fn()} />));
     expect(screen.getByTestId('email-input').props.value).toBe('nizami@gmail.com');
+  });
+
+  // Free launch (cash only, zero platform fee): the apps adapt the promises to the server's public config.
+  describe('promises', () => {
+    const CARD_PROMISE = 'Nağd və ya kartla — kartda TezFiks Zəmanəti';
+
+    it('shows the three promises of the app by default', async () => {
+      const { wrap } = setup(() => ({ status: 200, body: challenge() }));
+      await render(wrap(<EmailScreen onCodeSent={jest.fn()} />));
+      expect(within(screen.getByTestId('email-feature1')).getByText('Sənədləri yoxlanılmış ustalar')).toBeTruthy();
+      expect(within(screen.getByTestId('email-feature2')).getByText('Orta gözləmə 1–3 dəqiqə')).toBeTruthy();
+      expect(within(screen.getByTestId('email-feature3')).getByText(CARD_PROMISE)).toBeTruthy();
+    });
+
+    it('`features` replaces the text of a promise with another key of the auth namespace', async () => {
+      const { wrap } = setup(() => ({ status: 200, body: challenge() }));
+      await render(wrap(<EmailScreen onCodeSent={jest.fn()} features={{ feature3: 'feature3Cash' }} />));
+      expect(within(screen.getByTestId('email-feature3')).getByText('Nağd ödəniş — iş bitəndə birbaşa ustaya')).toBeTruthy();
+      expect(screen.queryByText(CARD_PROMISE)).toBeNull();
+      // Promises that are not named keep their text.
+      expect(screen.getByText('Sənədləri yoxlanılmış ustalar')).toBeTruthy();
+      expect(screen.getByText('Orta gözləmə 1–3 dəqiqə')).toBeTruthy();
+    });
+
+    it('`features` with null leaves a promise out; naming the default key keeps it', async () => {
+      const { wrap } = setup(() => ({ status: 200, body: challenge() }));
+      await render(wrap(<EmailScreen onCodeSent={jest.fn()} features={{ feature1: null, feature3: 'feature3' }} />));
+      expect(screen.queryByTestId('email-feature1')).toBeNull();
+      expect(screen.queryByText('Sənədləri yoxlanılmış ustalar')).toBeNull();
+      expect(screen.getByTestId('email-feature2')).toBeTruthy();
+      expect(within(screen.getByTestId('email-feature3')).getByText(CARD_PROMISE)).toBeTruthy();
+    });
   });
 
   describe('terms (UX-C14)', () => {

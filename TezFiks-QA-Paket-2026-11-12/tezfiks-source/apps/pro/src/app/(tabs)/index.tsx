@@ -33,7 +33,7 @@ import { JobStatusBadge } from '../../components/JobParts';
 import { ModeSwitcher } from '../../components/ModeSwitcher';
 import { OfferModal } from '../../components/OfferModal';
 import { VerificationCard } from '../../components/VerificationCard';
-import { qk, useJobPages, useProProfile, usePublicConfig } from '../../hooks/queries';
+import { qk, useCashOnly, useJobPages, useProProfile, usePublicConfig } from '../../hooks/queries';
 import { useOfferQueue } from '../../hooks/useOfferQueue';
 import { useOnlineSession, type OnlineSession } from '../../hooks/useOnlineSession';
 import { useProMode } from '../../hooks/useProMode';
@@ -65,6 +65,9 @@ export default function ProHome() {
   const available = pro?.wallet?.available;
   useEffect(() => resume(), [available, resume]);
   const companyMode = !!profile.data && mode.kind === 'company';
+  // Cash-only server (no card payments): a top-up cannot work, so the offer error does not offer one. Asked only for
+  // an approved profile: this screen also mounts before the sign-in redirect, where nothing needs the config.
+  const cashOnly = useCashOnly(approved);
 
   return (
     <Screen padded={false} scroll edges={['top']} testID="home-screen" onRefresh={() => void profile.refetch()} refreshing={profile.isRefetching}>
@@ -94,7 +97,7 @@ export default function ProHome() {
         error={offers.error}
         onAccept={(o) => void offers.accept(o)}
         onDecline={(o) => void offers.decline(o)}
-        onTopUp={offers.topUp}
+        onTopUp={cashOnly ? undefined : offers.topUp}
       />
     </Screen>
   );
@@ -297,6 +300,8 @@ function TodayStats({ profile }: { profile: ProProfile }) {
   const client = useApi();
   const stats = useQuery({ queryKey: qk.statsToday, queryFn: () => client.call(api.pro.statsToday), refetchInterval: 60_000 });
   const tiles = todayTiles(profile);
+  // With a zero platform fee (admin setting) there is nothing to count: no "0 ₼" fees tile.
+  const noFees = usePublicConfig().data?.requestFee === 0 && stats.data?.fees === 0;
   return (
     <View testID="home-today">
       <AppText variant="h3">{t('home.today')}</AppText>
@@ -304,7 +309,7 @@ function TodayStats({ profile }: { profile: ProProfile }) {
         <View style={styles.stats}>
           <Stat value={String(stats.data.jobs)} label={t('home.statJobs')} testID="stat-jobs" />
           {tiles.earnings ? <Stat value={formatMoney(stats.data.earnings, locale, { compact: true })} label={t('home.statEarnings')} testID="stat-earnings" /> : null}
-          {tiles.fees ? <Stat value={formatMoney(Math.abs(stats.data.fees), locale, { compact: true })} label={t('home.statFees')} testID="stat-fees" /> : null}
+          {tiles.fees && !noFees ? <Stat value={formatMoney(Math.abs(stats.data.fees), locale, { compact: true })} label={t('home.statFees')} testID="stat-fees" /> : null}
         </View>
       ) : stats.isError ? (
         <AppText variant="small" color="textMuted">
@@ -336,6 +341,7 @@ function Stat({ value, label, testID }: { value: string; label: string; testID?:
  */
 function BalanceCard({ posted, low, requestFee }: { posted: number; low: boolean; requestFee: number }) {
   const { t, locale } = useT();
+  const cashOnly = useCashOnly();
   return (
     <Card style={styles.block} testID="home-balance">
       <View style={styles.balanceRow}>
@@ -358,7 +364,10 @@ function BalanceCard({ posted, low, requestFee }: { posted: number; low: boolean
           {t('home.lowBalance', { fee: formatMoney(requestFee, locale, { compact: true }) })}
         </AppText>
       ) : null}
-      <Button variant="secondary" title={t('home.topUp')} onPress={() => router.push('/balance' as never)} style={styles.topup} testID="home-topup" />
+      {/* Cash-only server (no card payments): no top-up to offer. */}
+      {cashOnly ? null : (
+        <Button variant="secondary" title={t('home.topUp')} onPress={() => router.push('/balance' as never)} style={styles.topup} testID="home-topup" />
+      )}
     </Card>
   );
 }
