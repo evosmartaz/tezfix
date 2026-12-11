@@ -17,7 +17,7 @@ export interface AddressDraft {
   note: string;
   /**
    * UX-C02: true when reverse geocoding found no street for the pin (or failed). The coordinates never become the address:
-   * the customer types the street on the "Ünvanı təsdiqləyin" step. Undefined while the pin is not geocoded yet.
+   * the customer confirms the picked point on the "Ünvanı təsdiqləyin" step. Undefined while the pin is not geocoded yet.
    */
   streetNotFound?: boolean;
 }
@@ -61,7 +61,7 @@ export function emptyAddressDraft(): AddressDraft {
  * The pin moved and was reverse geocoded: take the coordinates, the formatted text and the geocoded district/street/building.
  * Fields only the customer knows (block, entrance, floor, apartment, intercom, note) are kept. When the geocoder found no
  * street (its fallback text is just the coordinates or a district), there is no address text yet: the draft is marked
- * `streetNotFound` and the customer confirms the street (UX-C02).
+ * `streetNotFound` and the customer confirms the picked point (UX-C02).
  */
 export function applyGeoAddress(draft: AddressDraft, geo: GeoAddress): AddressDraft {
   const street = geo.street?.trim() ?? '';
@@ -111,7 +111,7 @@ export function applyPin(draft: AddressDraft, lat: number, lng: number): Address
   return { ...draft, lat, lng, placeId: null, formatted: '', district: '', street: '', building: '', streetNotFound: undefined };
 }
 
-/** A pinned address without any street text: it needs the "Ünvanı təsdiqləyin" step before it can be used (UX-C02). */
+/** A pinned address without any address text: it needs the "Ünvanı təsdiqləyin" step before it can be used (UX-C02). */
 export function needsStreetConfirmation(d: AddressDraft): boolean {
   return hasPin(d) && !d.formatted.trim() && !d.street.trim();
 }
@@ -121,11 +121,14 @@ export function markStreetNotFound(d: AddressDraft): AddressDraft {
   return needsStreetConfirmation(d) ? { ...d, streetNotFound: true } : d;
 }
 
-/** The street the customer typed on the confirm step becomes the address text ("Atatürk pr. 45, Nərimanov"). */
-export function confirmStreetAddress(d: AddressDraft, streetText: string): AddressDraft {
-  const street = streetText.trim().slice(0, ADDRESS_MAX.street);
-  const next: AddressDraft = { ...d, street, building: '', streetNotFound: false };
-  return { ...next, formatted: composeFormatted(next).slice(0, ADDRESS_MAX.formatted) };
+/**
+ * No street was found and the customer confirmed the picked point on the confirm step: the pin is the address. Its text
+ * is the caller's translated "point picked on the map" label, with the district when the geocoder knew it
+ * ("Xəritədə seçilmiş nöqtə, Nərimanov"); the coordinates never become the address text (UX-C02).
+ */
+export function confirmPinAddress(d: AddressDraft, label: string): AddressDraft {
+  const formatted = [label.trim(), d.district.trim()].filter(Boolean).join(', ').slice(0, ADDRESS_MAX.formatted);
+  return { ...d, formatted, street: '', building: '', streetNotFound: false };
 }
 
 /** What an address card shows: nothing picked, waiting for the geocoder, the confirm prompt, or the address text. */

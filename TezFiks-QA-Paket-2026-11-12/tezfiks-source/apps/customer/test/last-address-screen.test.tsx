@@ -43,14 +43,16 @@ describe('create request remembers the last confirmed address (BUG-008 follow-up
     await waitFor(() => expect(screen.getByTestId('request-address-text').props.children).toBe('Ünvanı təsdiqləyin'));
     await fireEvent.press(screen.getByTestId('request-address'));
     await waitFor(() => expect(screen.getByTestId('address-street-step')).toBeTruthy());
-    await fireEvent.changeText(screen.getByTestId('address-street-input'), 'Atatürk pr. 45');
-    await fireEvent.changeText(screen.getByTestId('address-street-apartment'), '12');
-    await fireEvent.changeText(screen.getByTestId('address-street-floor'), '4');
+    // 2026-12-11 (founder's request and QA 1.0.0 DT-01): the picker has no street, apartment or floor fields any more,
+    // so nothing is typed; the confirmed point itself is the address.
     await fireEvent.press(screen.getByTestId('address-street-confirm'));
-    await waitFor(() => expect(screen.getByTestId('request-address-text').props.children).toBe('Atatürk pr. 45, Nərimanov'));
+    await waitFor(() => expect(screen.getByTestId('request-address-text').props.children).toBe('Xəritədə seçilmiş nöqtə, Nərimanov'));
     await waitFor(() => expect(secureStore().get(LAST_ADDRESS_KEY)).toBeTruthy());
     const kept = secureStore().get(LAST_ADDRESS_KEY) as string;
-    expect(JSON.parse(kept)).toMatchObject({ userId: 'u1', draft: { formatted: 'Atatürk pr. 45, Nərimanov', street: 'Atatürk pr. 45', floor: '4', apartment: '12' } });
+    expect(JSON.parse(kept)).toMatchObject({
+      userId: 'u1',
+      draft: { formatted: 'Xəritədə seçilmiş nöqtə, Nərimanov', district: 'Nərimanov', street: '', floor: '', apartment: '' },
+    });
     // UX-C02: the coordinates never become the stored address.
     expect(kept).not.toContain('40.40930');
 
@@ -62,12 +64,11 @@ describe('create request remembers the last confirmed address (BUG-008 follow-up
       extra: [on('GET', '/geo/reverse', () => ok(NO_STREET)), on('POST', '/requests', () => ok(detail())), on('GET', '/requests/:id', () => ok(detail()))],
     });
     await openForm();
-    await waitFor(() => expect(screen.getByTestId('request-address-text').props.children).toBe('Atatürk pr. 45, Nərimanov'));
+    await waitFor(() => expect(screen.getByTestId('request-address-text').props.children).toBe('Xəritədə seçilmiş nöqtə, Nərimanov'));
     await waitFor(() => expect(screen.getAllByText('Santexnik').length).toBeGreaterThan(0));
     await flush(10);
     expect(screen.queryByTestId('request-address-confirm')).toBeNull();
     expect(screen.queryByText('Küçə ünvanı tapılmadı')).toBeNull();
-    expect(screen.getByText('mərtəbə 4, mənzil 12')).toBeTruthy();
     // The customer is still there: the remembered address wins, the device position is not geocoded again.
     expect(api.find('GET', '/geo/reverse')).toHaveLength(0);
 
@@ -75,7 +76,7 @@ describe('create request remembers the last confirmed address (BUG-008 follow-up
     await fireEvent.press(screen.getByTestId('request-submit'));
     await waitFor(() => expect(api.find('POST', '/requests')).toHaveLength(1));
     expect(api.find('POST', '/requests')[0].body).toMatchObject({
-      address: { lat: 40.4093, lng: 49.8671, formatted: 'Atatürk pr. 45, Nərimanov', district: 'Nərimanov', street: 'Atatürk pr. 45', floor: '4', apartment: '12' },
+      address: { lat: 40.4093, lng: 49.8671, formatted: 'Xəritədə seçilmiş nöqtə, Nərimanov', district: 'Nərimanov' },
     });
   });
 
@@ -89,7 +90,8 @@ describe('create request remembers the last confirmed address (BUG-008 follow-up
     expect(api.find('GET', '/geo/reverse')).toHaveLength(0);
     await fireEvent.press(screen.getByTestId('request-address'));
     await waitFor(() => expect(screen.getByTestId('address-picker')).toBeTruthy());
-    expect(screen.getByTestId('address-apartment').props.value).toBe('7');
+    // DT-01 (2026-12-11): the picker has no flat field to look at any more; its address card shows where it starts.
+    expect(screen.getByTestId('address-current-text').props.children).toBe('Füzuli küç. 12, Nəsimi');
   });
 
   it('far from the remembered address the device position wins, without the remembered flat details', async () => {

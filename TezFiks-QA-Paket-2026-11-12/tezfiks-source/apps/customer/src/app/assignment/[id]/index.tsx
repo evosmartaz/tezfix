@@ -252,7 +252,8 @@ export default function AssignmentTrackingRoute() {
   const providerBlock = (
     <>
       {providerCard}
-      {contactBlock}
+      {/* A cancelled job has nobody to call or write to: no dead "Zəng · 5 dəq qalanda" / "Mesaj yaz" (QA TZ-028). */}
+      {phase === 'cancelled' ? null : contactBlock}
     </>
   );
 

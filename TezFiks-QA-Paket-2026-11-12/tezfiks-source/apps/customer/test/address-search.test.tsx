@@ -155,7 +155,12 @@ describe('address search in the address picker (ride-hailing style)', () => {
     await fireEvent.press(screen.getByTestId(`address-search-saved-${SAVED.id}`));
     expect(screen.queryByTestId('address-search')).toBeNull();
     expect(screen.getByTestId('address-current-text').props.children).toBe('Füzuli küç. 5, Bakı');
-    expect(screen.getByTestId('address-apartment').props.value).toBe('7');
+    // QA 1.0.0 DT-01 (2026-12-11): the picker has no flat field any more, so the saved flat details are checked where
+    // they are still shown, under the address on the order form.
+    expect(screen.queryByTestId('address-apartment')).toBeNull();
+    await fireEvent.press(screen.getByTestId('address-confirm'));
+    await waitFor(() => expect(screen.getByTestId('request-address-text').props.children).toBe('Füzuli küç. 5, Bakı'));
+    expect(screen.getByText('giriş 2, mənzil 7')).toBeTruthy();
   });
 
   it('a failed search offers a retry, a failed place keeps the search open, and Android back closes only the search', async () => {

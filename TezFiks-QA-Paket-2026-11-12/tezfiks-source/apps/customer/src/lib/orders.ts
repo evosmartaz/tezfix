@@ -171,13 +171,13 @@ export function chargedCancelCount(r: CancelledRequest): number {
 }
 
 /**
- * i18n key of the "cancelling is free" line of a request that is still searching. The usual line adds that a held
- * emergency fee goes back to the balance; when the emergency fee is switched off (public config `emergencyFeePerSlot`
- * is 0) and this request holds none, the plain line is used. An unknown config (not loaded) keeps the usual line.
+ * i18n key of the "cancelling is free" line of a request that is still searching. Only a request that really holds an
+ * emergency fee is told that the held fee goes back to the balance; an ordinary ("İndi" / "Planla") order holds nothing
+ * and gets the plain line (QA TZ-021: the refund sentence was shown for orders without any held fee).
  */
-export function cancelFreeKey(r: Pick<RequestDetail, 'emergencyFee'>, emergencyFeePerSlot: number | undefined): 'searching.cancelFree' | 'tracking.cancelFree' {
+export function cancelFreeKey(r: Pick<RequestDetail, 'emergencyFee'>): 'searching.cancelFree' | 'tracking.cancelFree' {
   const held = r.emergencyFee ? r.emergencyFee.total : 0;
-  return emergencyFeePerSlot === 0 && held <= 0 ? 'tracking.cancelFree' : 'searching.cancelFree';
+  return held > 0 ? 'searching.cancelFree' : 'tracking.cancelFree';
 }
 
 /**

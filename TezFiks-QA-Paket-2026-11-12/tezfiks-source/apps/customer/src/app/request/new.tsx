@@ -53,6 +53,7 @@ import {
   buildCreateRequestBody,
   canChooseProvider,
   firstError,
+  scheduleErrorKey,
   validateRequestForm,
   type RequestFormErrors,
   type RequestFormValues,
@@ -377,7 +378,8 @@ export default function CreateRequestRoute() {
       </View>
       <TextField
         accessibilityLabel={t('common:fields.description')}
-        placeholder={t('request.descriptionPlaceholder')}
+        // The example fits the service: a car order does not suggest a dripping kitchen tap (QA TZ-026).
+        placeholder={t(category?.vertical === 'AUTO' ? 'request.descriptionPlaceholderAuto' : 'request.descriptionPlaceholder')}
         value={description}
         onChangeText={(v) => {
           setDescription(v);
@@ -411,7 +413,9 @@ export default function CreateRequestRoute() {
           maximumDate={bounds.max}
           onChange={(d) => {
             setScheduledAt(d);
-            setErrors((e) => ({ ...e, scheduledAt: undefined }));
+            // The Android time dialog has no lower bound, so a time that already passed can be picked: it is said under
+            // the picker at once, not only after "Usta çağır" (QA TZ-018).
+            setErrors((e) => ({ ...e, scheduledAt: scheduleErrorKey(d, new Date(), config) }));
           }}
           error={err('scheduledAt')}
         />

@@ -15,8 +15,17 @@ import { ENV, type Env } from '../../config/env';
 import { Clock } from '../../infra/clock';
 import { ApiException } from '../../common/http/api-exception';
 import { nearestBakuDistrict } from './baku-districts';
+import {
+  MAPBOX_LANGUAGE,
+  MAPBOX_REVERSE_LIMIT,
+  mapboxPlaceText,
+  mapboxStreet,
+  pinStreet,
+  type MapboxFeature,
+  type MapboxSuggestion,
+} from './mapbox';
 
-/** Injectable fetch used for every Google call (tests provide a mock). */
+/** Injectable fetch used for every Google and Mapbox call (tests provide a mock). */
 export const GEO_FETCH = Symbol('GEO_FETCH');
 export type GeoFetch = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -34,13 +43,14 @@ export const AUTOCOMPLETE_FIELD_MASK =
 
 export const MAPBOX_SUGGEST_URL = 'https://api.mapbox.com/search/searchbox/v1/suggest';
 export const MAPBOX_RETRIEVE_URL = 'https://api.mapbox.com/search/searchbox/v1/retrieve/';
+export const MAPBOX_REVERSE_URL = 'https://api.mapbox.com/search/searchbox/v1/reverse';
 /** Place ids of Mapbox results carry this prefix, so place() knows which provider resolves them. */
 export const MAPBOX_PLACE_PREFIX = 'mapbox:';
 export const MAPBOX_SUGGEST_LIMIT = 8;
-/** Search Box has no Azerbaijani: without a language it answers with the local (Azerbaijani) names. */
-const MAPBOX_LANGUAGE: Record<Locale, string | null> = { az: null, ru: 'ru', en: 'en' };
 /** Suggestions that resolve to one point (not categories, brands, countries or regions). */
 const MAPBOX_SUGGESTION_TYPES = new Set(['poi', 'address', 'street', 'neighborhood', 'locality', 'place']);
+/** Suggestions that are an address themselves; nearby ones are listed before businesses and areas. */
+const MAPBOX_ADDRESS_TYPES = new Set(['address', 'street']);
 
 export type GeoSource = 'google' | 'fallback';
 /** Who answered an address search or a place lookup. */
@@ -55,31 +65,6 @@ export interface AutocompleteItem {
 export interface AutocompleteResult {
   items: AutocompleteItem[];
   source: PlaceSource;
-}
-
-interface MapboxSuggestion {
-  mapbox_id?: string;
-  name?: string;
-  feature_type?: string;
-  place_formatted?: string;
-  full_address?: string;
-  /** Metres from `origin` (sent as the bias point). */
-  distance?: number;
-}
-
-interface MapboxFeature {
-  geometry?: { coordinates?: unknown };
-  properties?: {
-    mapbox_id?: string;
-    name?: string;
-    feature_type?: string;
-    place_formatted?: string;
-    full_address?: string;
-    context?: {
-      street?: { name?: string };
-      address?: { address_number?: string; street_name?: string };
-    };
-  };
 }
 
 export interface RouteResult {
@@ -131,27 +116,16 @@ function pickComponents(components: Array<{ name: string; types: string[] }>): A
   return { district: find(DISTRICT_TYPES), street: find(['route']), building: find(['street_number', 'premise']) };
 }
 
-/** Mapbox sends some street names in lower case ("azadliq ave" -> "Azadliq Ave"); names with capitals stay as they are. */
-function capitalizeLowercase(value: string | null | undefined, locale: Locale): string | null {
-  const v = value?.trim();
-  if (!v) return null;
-  if (v !== v.toLocaleLowerCase(locale)) return v;
-  return v
-    .split(/\s+/)
-    .map((w) => w.charAt(0).toLocaleUpperCase(locale) + w.slice(1))
-    .join(' ');
-}
-
 /** "28 Mall, Baku, AZ1014, Azerbaijan": the place name, then where it is. */
-function mapboxFormatted(name: string | null, placeFormatted: string | undefined, fullAddress: string | undefined): string | null {
-  const where = placeFormatted?.trim();
+function mapboxFormatted(name: string | null, where: string | null, fullAddress: string | null): string | null {
   if (name && where) return where.toLowerCase().startsWith(name.toLowerCase()) ? where : `${name}, ${where}`;
-  return name || fullAddress?.trim() || null;
+  return name || fullAddress || null;
 }
 
 /**
  * Geocoding, Places autocomplete/details and Routes via Google with deterministic fallbacks; without a Google key the
- * address search (autocomplete + place) uses Mapbox Search Box when MAPBOX_SEARCH_TOKEN is set. H3 helpers.
+ * address search (autocomplete + place) and the reverse geocoding of a pin use Mapbox Search Box when
+ * MAPBOX_SEARCH_TOKEN is set (routes stay on the fallback). H3 helpers.
  */
 @Injectable()
 export class GeoService {
@@ -175,7 +149,10 @@ export class GeoService {
     return latLngToCell(lat, lng, 9);
   }
 
-  /** Reverse geocodes a pin in the caller language; coordinates + nearest Baku district when Google is unavailable. */
+  /**
+   * Reverse geocodes a pin in the caller language: Google Geocoding, or without a Google key Mapbox (if configured).
+   * Coordinates + nearest Baku district when neither knows a street.
+   */
   async reverse(lat: number, lng: number, locale: Locale): Promise<GeoAddress> {
     const key = this.env.GOOGLE_MAPS_SERVER_KEY;
     if (key) {
@@ -207,6 +184,9 @@ export class GeoService {
       } catch (e) {
         this.log.warn(`geocode failed: ${(e as Error).message}`);
       }
+    } else {
+      const viaMapbox = await this.mapboxReverse(lat, lng, locale);
+      if (viaMapbox) return viaMapbox;
     }
     return this.fallbackAddress(lat, lng, locale);
   }
@@ -386,7 +366,9 @@ export class GeoService {
   /**
    * Mapbox Search Box suggestions in Azerbaijan near the bias point (default: Baku centre). Mapbox weighs the bias
    * lightly ("Nizami" puts a village 100 km away first), so suggestions further than the bias radius go after the
-   * nearby ones, each group in Mapbox's order.
+   * nearby ones. Among the nearby ones addresses and streets go before businesses and areas; each group keeps
+   * Mapbox's order. (In Azerbaijan Search Box knows businesses only, checked 2026-12: there the order is Mapbox's own.)
+   * Place texts are in the caller language (see mapboxPlaceText for Azerbaijani).
    */
   private async mapboxAutocomplete(q: string, sessionToken: string, bias: LatLng | null | undefined, locale: Locale): Promise<AutocompleteResult> {
     const token = this.env.MAPBOX_SEARCH_TOKEN;
@@ -406,15 +388,19 @@ export class GeoService {
     if (language) qs.set('language', language);
     try {
       const body = await this.getJson(`${MAPBOX_SUGGEST_URL}?${qs.toString()}`, { method: 'GET' });
+      const addresses: AutocompleteItem[] = [];
       const near: AutocompleteItem[] = [];
       const far: AutocompleteItem[] = [];
       for (const s of (body?.suggestions ?? []) as MapboxSuggestion[]) {
         const primary = s.name?.trim();
-        if (!s.mapbox_id || !primary || !MAPBOX_SUGGESTION_TYPES.has(s.feature_type ?? '')) continue;
-        const item = { placeId: `${MAPBOX_PLACE_PREFIX}${s.mapbox_id}`, primary, secondary: s.place_formatted?.trim() || s.full_address?.trim() || null };
-        (typeof s.distance === 'number' && s.distance > AUTOCOMPLETE_BIAS_RADIUS_M ? far : near).push(item);
+        const type = s.feature_type ?? '';
+        if (!s.mapbox_id || !primary || !MAPBOX_SUGGESTION_TYPES.has(type)) continue;
+        const secondary = mapboxPlaceText(s.place_formatted, locale) ?? mapboxPlaceText(s.full_address, locale);
+        const item = { placeId: `${MAPBOX_PLACE_PREFIX}${s.mapbox_id}`, primary, secondary };
+        if (typeof s.distance === 'number' && s.distance > AUTOCOMPLETE_BIAS_RADIUS_M) far.push(item);
+        else (MAPBOX_ADDRESS_TYPES.has(type) ? addresses : near).push(item);
       }
-      return { items: [...near, ...far], source: 'mapbox' };
+      return { items: [...addresses, ...near, ...far], source: 'mapbox' };
     } catch (e) {
       // The URL holds the token: log the error only.
       this.log.warn(`mapbox suggest failed: ${(e as Error).message}`);
@@ -444,17 +430,51 @@ export class GeoService {
     const [lng, lat] = coords as [number, number];
     const p = feature.properties ?? {};
     const name = p.name?.trim() || null;
-    const street = p.feature_type === 'street' ? name : capitalizeLowercase(p.context?.street?.name ?? p.context?.address?.street_name, locale);
     return {
       lat,
       lng,
-      formatted: mapboxFormatted(name, p.place_formatted, p.full_address) ?? coordinatesText(lat, lng),
+      formatted: mapboxFormatted(name, mapboxPlaceText(p.place_formatted, locale), mapboxPlaceText(p.full_address, locale)) ?? coordinatesText(lat, lng),
       placeId: `${MAPBOX_PLACE_PREFIX}${p.mapbox_id ?? mapboxId}`,
       district: this.fallbackDistrict(lat, lng, locale),
-      street,
+      street: mapboxStreet(p, locale),
       building: p.context?.address?.address_number?.trim() || null,
       source: 'mapbox',
     };
+  }
+
+  /**
+   * Reverse geocoding without Google: Search Box reverse answers with the places around the pin, and pinStreet reads
+   * the street and the house number from them. The text is "street number, district" (outside Baku: the city). No
+   * place id: the address is not one Mapbox place. Null when there is no token, Mapbox fails or no street is known.
+   */
+  private async mapboxReverse(lat: number, lng: number, locale: Locale): Promise<GeoAddress | null> {
+    const token = this.env.MAPBOX_SEARCH_TOKEN;
+    if (!token) return null;
+    const qs = new URLSearchParams({ longitude: String(lng), latitude: String(lat), limit: String(MAPBOX_REVERSE_LIMIT), access_token: token });
+    const language = MAPBOX_LANGUAGE[locale];
+    if (language) qs.set('language', language);
+    try {
+      const body = await this.getJson(`${MAPBOX_REVERSE_URL}?${qs.toString()}`, { method: 'GET' });
+      const found = pinStreet(Array.isArray(body?.features) ? (body.features as MapboxFeature[]) : [], { lat, lng }, locale);
+      if (!found) return null;
+      const district = this.fallbackDistrict(lat, lng, locale);
+      const area = district ?? mapboxPlaceText(found.city, locale);
+      const line = found.building ? `${found.street} ${found.building}` : found.street;
+      return {
+        lat,
+        lng,
+        formatted: area ? `${line}, ${area}` : line,
+        placeId: null,
+        district,
+        street: found.street,
+        building: found.building,
+        source: 'mapbox',
+      };
+    } catch (e) {
+      // The URL holds the token: log the error only.
+      this.log.warn(`mapbox reverse failed: ${(e as Error).message}`);
+      return null;
+    }
   }
 
   private fallbackDistrict(lat: number, lng: number, locale: Locale): string | null {

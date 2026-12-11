@@ -58,7 +58,9 @@ export default function CustomerWallet() {
               </AppText>
             ) : null}
             {cashOnly ? null : (
+              // Dark-grey "accent" like the pro wallet: the black primary button cannot be seen on the black card (QA TZ-025).
               <Button
+                variant="accent"
                 title={t('wallet.topUp')}
                 onPress={() => setSheet({ open: true, amount: w.isDebt ? -w.posted : null })}
                 style={styles.topUp}

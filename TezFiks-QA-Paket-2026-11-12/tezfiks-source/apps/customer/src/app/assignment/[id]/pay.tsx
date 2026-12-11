@@ -23,7 +23,7 @@ import {
 import { isCashOnly, qk, useAssignment, usePublicConfig, useRequest } from '../../../data/queries';
 import { useCheckout } from '../../../hooks/useCheckout';
 import { useKeyRegistry } from '../../../hooks/useAssignmentLive';
-import { PAYMENT_RETURN_URL, type CheckoutOutcome } from '../../../lib/payments';
+import { PAYMENT_RETURN_URL, autoCashDelay, type CheckoutOutcome } from '../../../lib/payments';
 import { requestErrorInfo } from '../../../lib/requestErrors';
 
 /**
@@ -43,6 +43,7 @@ export default function PayRoute() {
   const req = useRequest(q.data?.requestId);
   const config = usePublicConfig();
   const cashOnly = isCashOnly(config.data);
+  const autoCash = autoCashDelay(config.data?.autoCompleteAfterMin);
   const [selected, setMethod] = useState<PaymentMethod>('CARD');
   // Derived, not stored: a config that arrives after the first render switches the default card choice to cash.
   const method: PaymentMethod = cashOnly ? 'CASH' : selected;
@@ -194,6 +195,15 @@ export default function PayRoute() {
         <View style={styles.divider} />
         <Line label={t('pay.agreed')} value={formatMoney(total, locale)} strong testID="pay-total" />
       </Card>
+
+      {/* QA TZ-014: an unanswered price is closed by the server as paid in cash; the customer is told before it happens. */}
+      {autoCash ? (
+        <Banner
+          tone="info"
+          message={t('pay.autoCash', { time: t(autoCash.unit === 'hours' ? 'pay.autoCashHours' : 'pay.autoCashMinutes', { n: autoCash.n }) })}
+          testID="pay-auto-cash"
+        />
+      ) : null}
 
       <AppText variant="bodyStrong" style={styles.label}>
         {t('pay.methodTitle')}

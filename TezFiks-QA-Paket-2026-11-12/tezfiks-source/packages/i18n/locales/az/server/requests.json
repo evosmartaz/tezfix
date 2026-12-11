@@ -9,5 +9,8 @@
   },
   "offer": {
     "areaFallback": "Bakı"
+  },
+  "errors": {
+    "scheduleInPast": "Keçmiş vaxt seçilə bilməz"
   }
 }

@@ -1,5 +1,5 @@
 import React, { type ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radii, shadows, spacing } from '../theme/tokens';
 import { AppText } from './Text';
@@ -16,13 +16,27 @@ export interface BottomSheetProps {
 }
 
 /**
+ * Android "back" inside a modal with a text field: while the keyboard is open the press only closes the keyboard, so
+ * what was typed stays; the next press closes the modal (QA TZ-007: one press closed the sheet and lost the text).
+ */
+export function closeKeyboardFirst(close?: () => void): () => void {
+  return () => {
+    if (Keyboard.isVisible?.()) {
+      Keyboard.dismiss();
+      return;
+    }
+    close?.();
+  };
+}
+
+/**
  * Bottom sheet style modal (board 03 incoming offer, pickers, confirmations). The modal covers the root toast host, so
  * the sheet draws the toasts itself while it is open (an action that fails inside the sheet shows its error above it).
  */
 export function BottomSheet({ visible, onClose, title, children, dismissable = true, testID = 'bottom-sheet' }: BottomSheetProps) {
   const insets = useSafeAreaInsets();
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={dismissable ? onClose : undefined} statusBarTranslucent>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={dismissable ? closeKeyboardFirst(onClose) : undefined} statusBarTranslucent>
       {/* Edge-to-edge Android (Expo SDK 58) no longer resizes the window for the keyboard, so a sheet with a text field
           (phone, address, top-up amount) lifts itself above it, like Screen does. */}
       <KeyboardAvoidingView style={styles.flex} behavior="padding">

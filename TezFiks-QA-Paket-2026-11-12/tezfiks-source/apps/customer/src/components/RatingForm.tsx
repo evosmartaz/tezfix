@@ -64,6 +64,12 @@ export function RatingForm({ title, subtitle, heading, submitting, error, onSubm
             size={36}
             testID={`${testID}-stars`}
           />
+          {/* The missing stars are said under the stars; the optional comment field is not the one in error (QA TZ-017). */}
+          {problem ? (
+            <AppText variant="caption" color="danger" style={styles.problem} accessibilityLiveRegion="polite" testID={`${testID}-stars-error`}>
+              {problem}
+            </AppText>
+          ) : null}
         </View>
         <TextField
           placeholder={t('rate.commentPlaceholder')}
@@ -72,10 +78,15 @@ export function RatingForm({ title, subtitle, heading, submitting, error, onSubm
           onChangeText={setComment}
           multiline
           maxLength={RATING_COMMENT_MAX}
-          error={problem ?? error ?? null}
           testID={`${testID}-comment`}
         />
       </Card>
+      {/* A failed send (network, server) is about the whole form, not about the comment. */}
+      {error ? (
+        <AppText variant="small" color="danger" style={styles.sendError} accessibilityLiveRegion="polite" testID={`${testID}-error`}>
+          {error}
+        </AppText>
+      ) : null}
       {children}
       <Button title={t('rate.submit')} onPress={submit} loading={submitting} testID={`${testID}-submit`} />
     </View>
@@ -89,4 +100,6 @@ const styles = StyleSheet.create({
   card: { marginBottom: spacing.md },
   heading: { marginBottom: spacing.md },
   stars: { alignItems: 'center', marginBottom: spacing.md },
+  problem: { marginTop: spacing.xs },
+  sendError: { marginBottom: spacing.md },
 });

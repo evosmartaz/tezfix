@@ -67,6 +67,9 @@ describe('welcome screen (free launch)', () => {
     expect(screen.queryByText('Hər sifariş üçün sabit 10 ₼ platforma haqqı')).toBeNull();
     expect(within(screen.getByTestId('email-feature2')).getByText('Qiyməti müştəri ilə yerində razılaşdırırsınız')).toBeTruthy();
     expect(within(screen.getByTestId('email-feature3')).getByText('Fərdi usta və ya usta şirkəti kimi işləyin')).toBeTruthy();
+    // QA TZ-006: the icons fit the handyman's promises (not the customer app's clock and wallet).
+    expect(within(screen.getByTestId('email-feature2')).getByText('icon:pricetag-outline')).toBeTruthy();
+    expect(within(screen.getByTestId('email-feature3')).getByText('icon:people-outline')).toBeTruthy();
     expect(calls).toHaveLength(0);
   });
 });
@@ -317,6 +320,16 @@ describe('a job without a platform fee (fee amount 0)', () => {
     await waitFor(() => expect(screen.getByTestId('job-money')).toBeTruthy());
     expect(screen.getByTestId('job-price-total').props.children).toMatch(/^45,00\s₼$/);
     expect(screen.queryByTestId('job-fee')).toBeNull();
+  });
+
+  it('a cancelled job without a fee states no fee and no returned reserve (TZ-022 must not add a line here)', async () => {
+    installPro({ assignments: [freeJob({ status: 'CANCELLED_FREE', cancelledAt: minutesFromNow(-1), cancelledBy: 'CUSTOMER' })] });
+    await renderRouter(APP_DIR, { initialUrl: `/job/${JOB}` });
+    await waitFor(() => expect(screen.getByTestId('job-state-cancelled')).toBeTruthy());
+    expect(screen.queryByTestId('job-fee')).toBeNull();
+    expect(screen.queryByTestId('job-money')).toBeNull();
+    expect(screen.queryByText(/Platforma haqqı/)).toBeNull();
+    expect(screen.queryByText(/rezerv/i)).toBeNull();
   });
 });
 

@@ -59,6 +59,7 @@ export class HealthController {
       supportPhone: this.env.SUPPORT_PHONE ?? null,
       supportHours: supportHours(this.env.SUPPORT_HOURS),
       quoteWindowHours: s.quoteWindowHours,
+      autoCompleteAfterMin: s.autoCompleteAfterMin,
       aiEnabled: !!this.env.ANTHROPIC_API_KEY,
       cardPayments: this.payments.cardPaymentsEnabled,
       mapsEnabled: !!this.env.GOOGLE_MAPS_SERVER_KEY,

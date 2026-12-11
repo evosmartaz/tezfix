@@ -1,5 +1,5 @@
 import { createMemoryStorage } from '@tezfiks/mobile';
-import { applyGeoAddress, applyPin, confirmStreetAddress, emptyAddressDraft, type AddressDraft } from '../src/lib/address';
+import { applyGeoAddress, applyPin, confirmPinAddress, emptyAddressDraft, type AddressDraft } from '../src/lib/address';
 import {
   LAST_ADDRESS_KEY,
   REMEMBERED_ADDRESS_RADIUS_M,
@@ -13,10 +13,15 @@ import {
 /** The API fallback when no street is found: coordinates as the text, a district, no street. */
 const NO_STREET = { lat: 40.4093, lng: 49.8671, formatted: '40.40930, 49.86710', placeId: null, district: 'Nərimanov', street: null, building: null, source: 'fallback' as const };
 
-/** A pin with no street that the customer confirmed on "Ünvanı təsdiqləyin" (flat and floor typed there too). */
+/**
+ * A pin the geocoder found a street for, with the flat and floor the customer typed. (Until 2026-12-11 the street was
+ * typed on "Ünvanı təsdiqləyin"; that step has no fields any more, so the same draft now comes from the geocoder.)
+ */
 function confirmed(): AddressDraft {
-  const pinned = applyGeoAddress({ ...emptyAddressDraft(), floor: '4', apartment: '12' }, NO_STREET);
-  return confirmStreetAddress(pinned, 'Atatürk pr. 45');
+  return applyGeoAddress(
+    { ...emptyAddressDraft(), floor: '4', apartment: '12' },
+    { ...NO_STREET, formatted: 'Atatürk pr. 45, Nərimanov', street: 'Atatürk pr. 45' },
+  );
 }
 
 describe('remembered address (last confirmed, kept across restarts)', () => {
@@ -48,6 +53,14 @@ describe('remembered address (last confirmed, kept across restarts)', () => {
     const withCoords = rememberableAddress({ ...confirmed(), formatted: '40.40930, 49.86710' });
     expect(withCoords?.formatted).toBe('');
     expect(withCoords?.street).toBe('Atatürk pr. 45');
+  });
+
+  it('a pin confirmed without a street is remembered under its label, never its coordinates', () => {
+    const pinned = applyGeoAddress({ ...emptyAddressDraft(), floor: '4' }, NO_STREET);
+    const out = rememberableAddress(confirmPinAddress(pinned, 'Xəritədə seçilmiş nöqtə'));
+    expect(out).toMatchObject({ lat: 40.4093, lng: 49.8671, formatted: 'Xəritədə seçilmiş nöqtə, Nərimanov', district: 'Nərimanov', street: '', floor: '4' });
+    expect(out).not.toHaveProperty('streetNotFound');
+    expect(JSON.stringify(out)).not.toContain('40.40930');
   });
 
   it('is stored per signed-in user and read back after a restart; other users and signed-out sessions get nothing', async () => {

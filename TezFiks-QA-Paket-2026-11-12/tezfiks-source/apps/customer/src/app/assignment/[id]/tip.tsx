@@ -52,6 +52,8 @@ export default function TipRoute() {
   }
 
   const amount = amountFromPicker(value);
+  // Only an amount that can really be sent counts in the summary: "0,5" or a mistyped number is not a tip (QA TZ-020).
+  const tipAmount = amount !== null && !validatePaymentAmount(amount) ? amount : null;
 
   const send = async () => {
     const problem = validatePaymentAmount(amount);
@@ -122,7 +124,11 @@ export default function TipRoute() {
             <AmountPicker
               presets={TIP_PRESETS}
               value={value}
-              onChange={setValue}
+              onChange={(v) => {
+                setValue(v);
+                // The message was about the previous amount (QA TZ-019).
+                setError(null);
+              }}
               label={t('tip.custom')}
               otherLabel={t('tip.other')}
               error={error}
@@ -130,10 +136,20 @@ export default function TipRoute() {
             />
             {/* UX-C18: what was paid for the work, the tip and the sum. */}
             <View style={styles.divider} />
-            {a.price ? <Line label={t('tip.workFee')} value={formatMoney(a.price.total, locale)} testID="tip-work" /> : null}
-            <Line label={t('tip.tipLine')} value={amount ? formatMoney(amount, locale) : '—'} testID="tip-line" />
+            {/* "İş haqqı" is the labour alone; materials get their own line (QA TZ-016). */}
+            {a.price ? <Line label={t('tip.workFee')} value={formatMoney(a.price.labor, locale)} testID="tip-work" /> : null}
+            {a.price && a.price.materials > 0 ? (
+              <Line label={t('tip.materials')} value={formatMoney(a.price.materials, locale)} testID="tip-materials" />
+            ) : null}
+            <Line label={t('tip.tipLine')} value={tipAmount ? formatMoney(tipAmount, locale) : '—'} testID="tip-line" />
+            {/* "Cəmi ödənildi" is what was paid; with a tip chosen but not sent yet the sum is "with the tip" (QA TZ-020). */}
             {a.price ? (
-              <Line label={t('tip.total')} value={formatMoney(a.price.total + (amount ?? 0), locale)} strong testID="tip-total" />
+              <Line
+                label={t(tipAmount ? 'tip.totalWithTip' : 'tip.total')}
+                value={formatMoney(a.price.total + (tipAmount ?? 0), locale)}
+                strong
+                testID="tip-total"
+              />
             ) : null}
           </Card>
           <Button

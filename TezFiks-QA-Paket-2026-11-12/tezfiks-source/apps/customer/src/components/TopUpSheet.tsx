@@ -72,7 +72,18 @@ export function TopUpSheet({ visible, initialAmount, onClose }: TopUpSheetProps)
 
   return (
     <BottomSheet visible={visible} onClose={onClose} title={t('wallet.topUpTitle')} testID="topup-sheet">
-      <AmountPicker presets={TOPUP_PRESETS} value={value} onChange={setValue} label={t('wallet.amountLabel')} error={error} testID="topup-amount" />
+      <AmountPicker
+        presets={TOPUP_PRESETS}
+        value={value}
+        onChange={(v) => {
+          setValue(v);
+          // The message was about the previous amount (QA TZ-019).
+          setError(null);
+        }}
+        label={t('wallet.amountLabel')}
+        error={error}
+        testID="topup-amount"
+      />
       <Banner tone="info" message={t('pay.testCard')} testID="topup-test-card" />
       <Button
         title={amount ? t('pay.payAmount', { amount: formatMoney(amount, locale) }) : t('wallet.topUpTitle')}

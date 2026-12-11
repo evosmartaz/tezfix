@@ -56,6 +56,11 @@ export const healthEndpoints = {
       supportHours: z.object({ from: z.string(), to: z.string() }).nullable().optional(),
       /** How long a B2B project collects quotes (settings.quoteWindowHours; board D "24 saat ərzində təkliflər gələcək"). */
       quoteWindowHours: z.number().optional(),
+      /**
+       * Minutes a proposed price waits for the customer's answer before the job is closed as paid in cash
+       * (settings.autoCompleteAfterMin, spec 4.5). The customer's payment screen says so (QA TZ-014).
+       */
+      autoCompleteAfterMin: z.int().optional(),
       aiEnabled: z.boolean(),
       /** False when card payments, top-ups and tips are unavailable (PAYMENTS_UNAVAILABLE): apps offer cash only. */
       cardPayments: z.boolean().optional(),

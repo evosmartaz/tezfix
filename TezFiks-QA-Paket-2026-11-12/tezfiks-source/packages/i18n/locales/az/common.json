@@ -5,7 +5,8 @@
   },
   "login": {
     "codeViaEmail": "Təsdiq kodunu e-poçtunuza göndərəcəyik",
-    "emailPlaceholder": "ad@gmail.com"
+    "emailPlaceholder": "ad@gmail.com",
+    "unavailable": "Giriş xidməti hazırda əlçatan deyil. Bir az sonra yenidən cəhd edin."
   },
   "languages": {
     "az": "Azərbaycanca",
@@ -58,7 +59,8 @@
     "offline": "İnternet bağlantısı yoxdur",
     "reconnecting": "Bağlantı bərpa olunur...",
     "saved": "Yadda saxlanıldı",
-    "mapUnavailable": "Xəritə əlçatan deyil"
+    "mapUnavailable": "Xəritə əlçatan deyil",
+    "map": "Xəritə"
   },
   "units": {
     "minutes_one": "{{count}} dəq",
@@ -279,6 +281,7 @@
     "EMERGENCY_NOT_ALLOWED": "Bu xidmət üçün təcili sifariş mümkün deyil",
     "SCHEDULE_TOO_SOON": "Seçilmiş vaxt çox yaxındır",
     "SCHEDULE_TOO_FAR": "Seçilmiş vaxt çox uzaqdır",
+    "SCHEDULE_IN_PAST": "Keçmiş vaxt seçilə bilməz",
     "GUARANTEE_NOT_AVAILABLE": "Zəmanət yalnız kartla ödənilmiş işlərə şamil olunur",
     "ALREADY_RATED": "Artıq qiymətləndirmisiniz",
     "FILE_TOO_LARGE": "Fayl çox böyükdür",

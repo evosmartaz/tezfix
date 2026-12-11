@@ -19,7 +19,7 @@ import {
   spacing,
   useT,
 } from '@tezfiks/mobile';
-import { addressDetails, addressLine, cancelInfo, navigationTargets, statusTone, type JobVisibility } from '../lib/jobs';
+import { addressDetails, addressLine, cancelInfo, jobFeeState, navigationTargets, statusTone, type JobVisibility } from '../lib/jobs';
 
 /** Whose job the viewer looks at: their own ("Yoldayam", 1st person, UX-P14) or a company worker's (manager views). */
 export type StatusPerspective = 'self' | 'manager';
@@ -230,10 +230,11 @@ export function DescriptionBlock({ job }: { job: ProAssignment }) {
 export function MoneyBlock({ job, visibility }: { job: ProAssignment; visibility: JobVisibility }) {
   const { t, locale } = useT();
   const price = visibility.price ? job.price : null;
-  // A zero fee (admin setting, guarantee re-fix) is not a fee to report: no "Platforma haqqı: 0 ₼" row.
-  const fee = visibility.fee && job.fee && job.fee.amount > 0 ? job.fee : null;
+  // A zero fee (admin setting, guarantee re-fix) is not a fee to report: no "Platforma haqqı: 0 ₼" row. The state
+  // depends on the job as well as on the fee flags: the reserve of a cancelled job was returned (TZ-022).
+  const feeState = visibility.fee ? jobFeeState(job) : null;
+  const fee = feeState && job.fee ? job.fee : null;
   if (!price && !fee) return null;
-  const feeState = fee ? (fee.refunded ? 'refunded' : fee.captured ? 'captured' : 'held') : null;
   return (
     <Card style={styles.block} testID="job-money">
       {price ? (

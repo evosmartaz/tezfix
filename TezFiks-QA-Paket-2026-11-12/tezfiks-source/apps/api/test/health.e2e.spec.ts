@@ -45,6 +45,14 @@ describe('health and public config', () => {
     expect(await t.client().call(api.health.config)).toMatchObject({ cancelPenalty: 2000, penaltyCompensation: 1400 });
   });
 
+  it('QA TZ-014: exposes how long a proposed price waits before the job closes as cash, and follows admin changes', async () => {
+    const cfg = await t.client().call(api.health.config);
+    expect(cfg.autoCompleteAfterMin).toBe((await t.settings.get()).autoCompleteAfterMin);
+    expect(cfg.autoCompleteAfterMin).toBeGreaterThan(0);
+    await t.settings.update({ autoCompleteAfterMin: 90 }, null);
+    expect((await t.client().call(api.health.config)).autoCompleteAfterMin).toBe(90);
+  });
+
   it('renders unknown routes as a localized NOT_FOUND error body', async () => {
     const res = await fetch(`${t.baseUrl}/does-not-exist`, { headers: { 'Accept-Language': 'ru' } });
     expect(res.status).toBe(404);

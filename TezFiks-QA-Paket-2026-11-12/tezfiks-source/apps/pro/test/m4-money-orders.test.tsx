@@ -341,6 +341,35 @@ describe('earnings and payout card', () => {
     expect(world.calls.find((c) => c.method === 'PUT')!.body).toEqual({ type: 'CARD', number: '4242424242424242', holderName: 'Elvin Məmmədov' });
     await waitFor(() => expect(screen.getByTestId('earnings-method-value').props.children).toBe('•••• 4242 • Elvin Məmmədov'));
   });
+
+  it('TZ-023: the IBAN tab refuses an IBAN with a wrong check digit and saves the right one', async () => {
+    const world = installPro({
+      routes: [
+        on('GET', '/pro/earnings', () => ok(earnings())),
+        on('GET', '/pro/payout-method', () => ok({ method: null })),
+        on('PUT', '/pro/payout-method', (c) => {
+          const b = c.body as { holderName: string; number: string };
+          return ok({ type: 'IBAN', maskedNumber: `•••• ${b.number.slice(-4)}`, holderName: b.holderName, updatedAt: new Date().toISOString() });
+        }),
+      ],
+    });
+    const r = await renderRouter(APP_DIR, { initialUrl: '/payout-method' });
+    await waitFor(() => expect(screen.getByTestId('payout-screen')).toBeTruthy());
+    await fireEvent.press(screen.getByTestId('payout-type-IBAN'));
+    // the right shape (AZ + 2 digits + 4 letters + 20 characters), but the last digit is 5 instead of 4
+    await fireEvent.changeText(screen.getByTestId('payout-number'), 'AZ21NABZ00000000137010001945');
+    await fireEvent.changeText(screen.getByTestId('payout-holder'), 'Elvin Məmmədov');
+    await fireEvent.press(screen.getByTestId('payout-save'));
+    await waitFor(() => expect(screen.getByText('IBAN düzgün deyil (AZ + 26 simvol)')).toBeTruthy());
+    expect(world.calls.some((c) => c.method === 'PUT')).toBe(false);
+    expect(r.getPathname()).toBe('/payout-method');
+
+    await fireEvent.changeText(screen.getByTestId('payout-number'), 'AZ21NABZ00000000137010001944');
+    expect(screen.getByTestId('payout-number').props.value).toBe('AZ21 NABZ 0000 0000 1370 1000 1944');
+    await fireEvent.press(screen.getByTestId('payout-save'));
+    await waitFor(() => expect(r.getPathname()).toBe('/earnings'));
+    expect(world.calls.find((c) => c.method === 'PUT')!.body).toEqual({ type: 'IBAN', number: 'AZ21NABZ00000000137010001944', holderName: 'Elvin Məmmədov' });
+  });
 });
 
 describe('notifications and profile', () => {

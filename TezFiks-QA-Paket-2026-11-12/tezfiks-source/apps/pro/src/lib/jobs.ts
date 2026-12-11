@@ -190,6 +190,30 @@ export function cancelInfo(
   return { allowed, free: allowed && left > 0, freeSecondsLeft: allowed ? left : 0 };
 }
 
+/** What the job screen says about the platform fee: "rezerv edilib", "tutulub", "qaytarılıb", "rezerv qaytarılıb". */
+export type JobFeeState = 'held' | 'captured' | 'refunded' | 'released';
+
+/** Cancellations whose rule gives the provider's fee back (spec 4.1, `cancellationOutcome` in @tezfiks/shared). */
+const FEE_RETURNED_STATUSES: readonly AssignmentStatus[] = ['CANCELLED_FREE', 'CANCELLED_BY_CUSTOMER', 'DECLINED_ON_ARRIVAL'];
+
+/**
+ * State of a job's platform fee for the "Platforma haqqı: 10 ₼ · …" line, or null when there is nothing to report.
+ * - no fee object or a zero fee (admin setting, guarantee re-fix): null, the line is not shown;
+ * - `refunded` and `captured` are what the server reports;
+ * - otherwise the fee is only a reserve on the balance, and a reserve exists only while the job is running. The server
+ *   releases the hold of a cancelled job without changing the flags (still captured=false, refunded=false), so such a
+ *   job is `released` ("rezerv qaytarılıb"), never `held` (TZ-022). Any other ended job keeps its fee, which the server
+ *   reports as captured; if it does not, the app cannot tell what happened and reports nothing.
+ */
+export function jobFeeState(a: Pick<ProAssignment, 'status' | 'fee'>): JobFeeState | null {
+  const fee = a.fee;
+  if (!fee || fee.amount <= 0) return null;
+  if (fee.refunded) return 'refunded';
+  if (fee.captured) return 'captured';
+  if (!isTerminalAssignment(a.status)) return 'held';
+  return FEE_RETURNED_STATUSES.includes(a.status) ? 'released' : null;
+}
+
 export interface NavigationTargets {
   /** Google Maps turn-by-turn (google.navigation:q=lat,lng). */
   google: string;

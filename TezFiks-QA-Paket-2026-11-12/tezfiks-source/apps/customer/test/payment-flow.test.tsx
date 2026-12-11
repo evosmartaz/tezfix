@@ -219,8 +219,12 @@ describe('tip and rating', () => {
     expect(screen.getByText('Ustaya bəxşiş ver')).toBeTruthy();
     expect(screen.getByTestId('tip-amount-preset-500').props.accessibilityState.selected).toBe(false);
     // UX-C18 (board C2): "Cəmi ödənildi" with the job fee / tip breakdown.
+    // QA TZ-016 (spec change): "İş haqqı" is the labour (35 ₼) and the materials (10 ₼) have their own line; before,
+    // the 45 ₼ total stood next to "İş haqqı".
     expect(within(screen.getByTestId('tip-work')).getByText('İş haqqı')).toBeTruthy();
-    expect(within(screen.getByTestId('tip-work')).getByText(nb('45,00 ₼'))).toBeTruthy();
+    expect(within(screen.getByTestId('tip-work')).getByText(nb('35,00 ₼'))).toBeTruthy();
+    expect(within(screen.getByTestId('tip-materials')).getByText('Material')).toBeTruthy();
+    expect(within(screen.getByTestId('tip-materials')).getByText(nb('10,00 ₼'))).toBeTruthy();
     expect(within(screen.getByTestId('tip-line')).getByText('—')).toBeTruthy();
     expect(within(screen.getByTestId('tip-total')).getByText('Cəmi ödənildi')).toBeTruthy();
     expect(within(screen.getByTestId('tip-total')).getByText(nb('45,00 ₼'))).toBeTruthy();
@@ -232,8 +236,16 @@ describe('tip and rating', () => {
     await fireEvent.press(screen.getByTestId('tip-send'));
     expect(screen.getByText('Minimum məbləğ 1 ₼-dir')).toBeTruthy();
     expect(api.find('POST', `/assignments/${IDS.assignment}/tip`)).toHaveLength(0);
+    // QA TZ-020: an amount that cannot be sent is not counted as a tip, and nothing unpaid is called "paid".
+    expect(within(screen.getByTestId('tip-line')).getByText('—')).toBeTruthy();
+    expect(within(screen.getByTestId('tip-total')).getByText('Cəmi ödənildi')).toBeTruthy();
+    expect(within(screen.getByTestId('tip-total')).getByText(nb('45,00 ₼'))).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId('tip-amount-custom'), '7');
+    // QA TZ-019: the message about the previous amount is gone as soon as the amount changes.
+    expect(screen.queryByText('Minimum məbləğ 1 ₼-dir')).toBeNull();
     expect(within(screen.getByTestId('tip-total')).getByText(nb('52,00 ₼'))).toBeTruthy();
+    expect(within(screen.getByTestId('tip-total')).getByText('Bəxşişlə birlikdə cəmi')).toBeTruthy();
+    expect(within(screen.getByTestId('tip-total')).queryByText('Cəmi ödənildi')).toBeNull();
     await fireEvent.press(screen.getByTestId('tip-send'));
     await waitFor(() => expect(r.getPathname()).toBe(`${BASE}/rate`));
     expect(api.find('POST', `/assignments/${IDS.assignment}/tip`)[0].body).toEqual({ amount: 700, returnUrl: 'tezfiks://payment' });
@@ -262,9 +274,20 @@ describe('tip and rating', () => {
     expect(screen.getByText('İş tamamlandı!')).toBeTruthy();
     // Copy change (board 02 C2): "Elvin M. · Santexnik · Sifariş #2847" (middle dots).
     await waitFor(() => expect(screen.getByTestId('rate-form-subtitle').props.children).toBe('Elvin M. · Santexnik · Sifariş #1042'));
+    // QA TZ-016: labour and materials are separate lines of what was paid.
+    const paid = within(screen.getByTestId('rate-paid'));
+    expect(paid.getByText('İş haqqı')).toBeTruthy();
+    expect(paid.getByText(nb('35,00 ₼'))).toBeTruthy();
+    expect(paid.getByText('Material')).toBeTruthy();
+    expect(paid.getByText(nb('10,00 ₼'))).toBeTruthy();
+    expect(paid.getByText(nb('45,00 ₼'))).toBeTruthy();
     await fireEvent.press(screen.getByTestId('rate-form-submit'));
     expect(screen.getByText('Ulduz sayını seçin')).toBeTruthy();
+    // QA TZ-017: the message stands under the stars, once; the optional comment field is not marked as wrong.
+    expect(screen.getByTestId('rate-form-stars-error').props.children).toBe('Ulduz sayını seçin');
+    expect(screen.getAllByText('Ulduz sayını seçin')).toHaveLength(1);
     await fireEvent.press(screen.getByTestId('rate-form-stars-5'));
+    expect(screen.queryByText('Ulduz sayını seçin')).toBeNull();
     await fireEvent.changeText(screen.getByTestId('rate-form-comment'), 'Çox səliqəli işlədi, təşəkkürlər!');
     await fireEvent.press(screen.getByTestId('rate-form-submit'));
     await waitFor(() => expect(r.getPathname()).toBe(BASE));

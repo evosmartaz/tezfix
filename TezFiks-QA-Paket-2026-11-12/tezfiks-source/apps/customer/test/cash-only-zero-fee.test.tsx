@@ -384,16 +384,13 @@ describe('cancelFreeKey', () => {
   const held = { emergencyFee: { perSlot: 500, total: 500, captured: 0 } };
   const zero = { emergencyFee: { perSlot: 0, total: 0, captured: 0 } };
 
-  it('keeps the usual line unless the emergency fee is switched off and nothing is held', () => {
-    expect(cancelFreeKey({ emergencyFee: null }, 500)).toBe('searching.cancelFree');
-    expect(cancelFreeKey(held, 500)).toBe('searching.cancelFree');
-    // Config not loaded yet: as before.
-    expect(cancelFreeKey({ emergencyFee: null }, undefined)).toBe('searching.cancelFree');
-    expect(cancelFreeKey(zero, undefined)).toBe('searching.cancelFree');
-    // A request created before the fee was switched off still holds its fee.
-    expect(cancelFreeKey(held, 0)).toBe('searching.cancelFree');
-    expect(cancelFreeKey({ emergencyFee: null }, 0)).toBe('tracking.cancelFree');
-    expect(cancelFreeKey(zero, 0)).toBe('tracking.cancelFree');
+  // QA TZ-021 (spec change): the refund sentence follows what THIS request holds, whatever the fee setting is. Before,
+  // an ordinary order without any held fee was also told "the held emergency fee goes back to your balance" whenever
+  // the emergency fee was switched on (or the config was not loaded yet); those three expectations are corrected here.
+  it('promises the refund of a held emergency fee only to a request that holds one', () => {
+    expect(cancelFreeKey(held)).toBe('searching.cancelFree');
+    expect(cancelFreeKey({ emergencyFee: null })).toBe('tracking.cancelFree');
+    expect(cancelFreeKey(zero)).toBe('tracking.cancelFree');
   });
 });
 

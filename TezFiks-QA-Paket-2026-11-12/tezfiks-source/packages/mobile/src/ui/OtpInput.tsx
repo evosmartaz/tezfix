@@ -40,6 +40,9 @@ export const OtpInput = forwardRef<OtpInputHandle, OtpInputProps>(function OtpIn
   }));
 
   const handleChange = (text: string) => {
+    // While disabled (the code is being checked) typing is ignored, but the input stays editable: on Android a
+    // non-editable input drops the focus and the keyboard, so a wrong code left the boxes unfocused (QA TZ-031).
+    if (disabled) return;
     const code = sanitizeOtp(text, length);
     if (code === value) return;
     onChange(code);
@@ -78,7 +81,7 @@ export const OtpInput = forwardRef<OtpInputHandle, OtpInputProps>(function OtpIn
         textContentType="oneTimeCode"
         autoComplete="sms-otp"
         autoFocus={autoFocus}
-        editable={!disabled}
+        accessibilityState={{ disabled: !!disabled }}
         caretHidden
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}

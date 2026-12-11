@@ -31,3 +31,5 @@ Object.assign(process.env, {
 });
 delete process.env.ANTHROPIC_API_KEY;
 delete process.env.GOOGLE_MAPS_SERVER_KEY;
+// A token from the shell would send every reverse geocoding of the suite to the real Mapbox (specs that need one set it).
+delete process.env.MAPBOX_SEARCH_TOKEN;

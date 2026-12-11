@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, formatTime, type ChatMessage } from '@tezfiks/shared';
+import { api, formatTime, shortName, type ChatMessage } from '@tezfiks/shared';
 import {
   AppText,
   Banner,
@@ -25,6 +25,7 @@ import {
   useToast,
 } from '@tezfiks/mobile';
 import { qk } from '../../../hooks/queries';
+import { useJob } from '../../../hooks/useJob';
 import { mergeMessages } from '../../../lib/chat';
 
 /** Chat with the customer (open from contact unlock until 2 h after the job ended; CHAT_LOCKED otherwise). */
@@ -42,6 +43,9 @@ export default function JobChat() {
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [locked, setLocked] = useState(false);
+  // The job the chat belongs to, for the customer's name in the header. It is normally in the cache already (the chat
+  // opens from the job screen); with a companyId it is read through the company endpoint, like the job screen does.
+  const customer = useJob(id || undefined, companyId).job?.customer;
   const list = useQuery({
     queryKey: qk.chat(id),
     enabled: !!id,
@@ -74,6 +78,9 @@ export default function JobChat() {
   };
 
   const chatLocked = locked || errorCodeOf(list.error) === 'CHAT_LOCKED';
+  // TZ-030: the header says whom the handyman writes to ("Nizami T.", with "Mesajlar" under it). The name is a
+  // decoration: while the job is not loaded, or cannot be read, the title is the plain "Mesajlar" and the chat works.
+  const customerName = customer ? shortName(customer.firstName, customer.lastInitial) : '';
   return (
     <Screen
       testID="chat-screen"
@@ -88,7 +95,11 @@ export default function JobChat() {
         )
       }
     >
-      <Header title={t('chat.title')} onBack={() => (router.canGoBack() ? router.back() : router.replace(jobHref as never))} />
+      <Header
+        title={customerName || t('chat.title')}
+        subtitle={customerName ? t('chat.title') : undefined}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace(jobHref as never))}
+      />
       {chatLocked ? <Banner tone="info" message={t('chat.locked')} testID="chat-locked" /> : null}
       {list.isLoading ? <LoadingState /> : null}
       {list.isError && !chatLocked ? <ErrorState error={list.error} message={errorMessage(t, list.error)} onRetry={() => void list.refetch()} /> : null}

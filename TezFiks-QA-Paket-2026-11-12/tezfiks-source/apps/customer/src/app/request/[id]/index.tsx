@@ -178,7 +178,13 @@ export default function RequestDetailRoute() {
               </>
             ) : null}
           </Card>
-          {freeCancelMin !== null ? (
+          {r.assignments.length === 0 ? (
+            // Cancelled while still searching: no handyman had accepted, so the "5 minutes after acceptance" rule and
+            // "the handyman will not come" say nothing true here (QA TZ-021).
+            <AppText variant="small" color="textMuted" align="center" style={styles.cancelFoot} testID="detail-cancel-note">
+              {t('detail.cancelNoteSearching')}
+            </AppText>
+          ) : freeCancelMin !== null ? (
             <AppText variant="small" color="textMuted" align="center" style={styles.cancelFoot} testID="detail-cancel-note">
               {t('detail.cancelNote', { min: freeCancelMin })}
             </AppText>
@@ -296,12 +302,11 @@ export default function RequestDetailRoute() {
 
 function CancelPreview({ r }: { r: RequestDetail }) {
   const { t, locale } = useT();
-  const config = usePublicConfig();
   return (
     <AppText variant="body" style={styles.preview} testID="detail-cancel-preview">
       {r.cancelPenaltyPreview > 0
         ? t('searching.cancelPenalty', { amount: formatMoney(r.cancelPenaltyPreview, locale) })
-        : t(cancelFreeKey(r, config.data?.emergencyFeePerSlot))}
+        : t(cancelFreeKey(r))}
     </AppText>
   );
 }

@@ -34,6 +34,23 @@ export type RequestFormField = 'category' | 'description' | 'photos' | 'address'
 /** i18n keys (customer namespace) per invalid field. */
 export type RequestFormErrors = Partial<Record<RequestFormField, string>>;
 
+const SCHEDULE_ERROR_KEYS = {
+  SCHEDULE_REQUIRED: 'request.errors.scheduleRequired',
+  SCHEDULE_IN_PAST: 'request.errors.scheduleInPast',
+  SCHEDULE_TOO_SOON: 'request.errors.scheduleTooSoon',
+  SCHEDULE_TOO_FAR: 'request.errors.scheduleTooFar',
+} as const;
+
+/** What is wrong with a "Planla" time as an i18n key (customer namespace), or undefined when the time is fine. */
+export function scheduleErrorKey(
+  at: Date | null,
+  now: Date,
+  cfg: Pick<TimingConfig, 'scheduledMinLeadMin' | 'scheduledMaxLeadDays'>,
+): string | undefined {
+  const s = validateScheduledAt(at, now, cfg);
+  return s ? SCHEDULE_ERROR_KEYS[s] : undefined;
+}
+
 /** Only company customers may choose a provider type (spec: INDIVIDUAL customers are forced to ANY). */
 export function canChooseProvider(customerType: CustomerType | null): boolean {
   return customerType === 'COMPANY';
@@ -60,10 +77,8 @@ export function validateRequestForm(v: RequestFormValues, ctx: RequestFormContex
   if (addr) e.address = addr;
 
   if (v.timing === 'SCHEDULED') {
-    const s = validateScheduledAt(v.scheduledAt, ctx.now, ctx.config);
-    if (s === 'SCHEDULE_REQUIRED') e.scheduledAt = 'request.errors.scheduleRequired';
-    else if (s === 'SCHEDULE_TOO_SOON') e.scheduledAt = 'request.errors.scheduleTooSoon';
-    else if (s === 'SCHEDULE_TOO_FAR') e.scheduledAt = 'request.errors.scheduleTooFar';
+    const key = scheduleErrorKey(v.scheduledAt, ctx.now, ctx.config);
+    if (key) e.scheduledAt = key;
   }
 
   if (!Number.isInteger(v.slots) || v.slots < 1 || v.slots > ctx.config.maxSlots) e.slots = 'request.errors.slotsRange';

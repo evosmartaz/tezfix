@@ -1,5 +1,5 @@
 import { draftFromPrice, keypadDisplay, priceTotals, validatePrice, PRICE_PART_MAX } from '../src/lib/price';
-import { formatCardNumber, formatIban, luhnValid, sanitizeCardNumber, sanitizeIban, validatePayoutForm } from '../src/lib/payout';
+import { formatCardNumber, formatIban, ibanChecksumValid, luhnValid, sanitizeCardNumber, sanitizeIban, validatePayoutForm } from '../src/lib/payout';
 import { checkoutOutcome, parseTopupAmount, PAYMENT_POLL_MAX_MS, PAYMENT_RETURN_URL, shouldPollPayment } from '../src/lib/topup';
 import { applyKeypadKey } from '@tezfiks/mobile';
 
@@ -58,6 +58,38 @@ describe('payout card form', () => {
       holderName: 'FixPro MMC',
     });
     expect(validatePayoutForm({ type: 'IBAN', number: 'AZ21 0000', holderName: 'Ab' }).errors).toEqual({ number: 'invalidIban', holderName: 'holderRequired' });
+  });
+
+  // TZ-023: the format alone let a mistyped IBAN through; the check digits (ISO 13616, mod 97) catch it.
+  it('IBAN check digits (ISO 13616 mod 97)', () => {
+    expect(ibanChecksumValid('AZ21NABZ00000000137010001944')).toBe(true);
+    expect(ibanChecksumValid('AZ96AZEJ00000000001234567890')).toBe(true);
+    expect(ibanChecksumValid('AZ77VTBA00000000001234567890')).toBe(true);
+    expect(ibanChecksumValid('AZ21NABZ00000000137010001945')).toBe(false); // last digit 4 → 5
+    expect(ibanChecksumValid('AZ12NABZ00000000137010001944')).toBe(false); // check digits swapped
+    expect(ibanChecksumValid('AZ21NABZ00000000137010001494')).toBe(false); // two neighbouring digits swapped
+    expect(ibanChecksumValid('AZ21NABZ0000000013701000194A')).toBe(false); // a letter in place of the last digit
+    expect(ibanChecksumValid('')).toBe(false);
+    expect(ibanChecksumValid('AZ21')).toBe(false);
+    expect(ibanChecksumValid('az21nabz00000000137010001944')).toBe(false); // sanitizeIban upper-cases first
+    expect(ibanChecksumValid('AZ21 NABZ 0000 0000 1370 1000 1944')).toBe(false);
+  });
+
+  it('TZ-023: a well-formed IBAN with a wrong check digit is refused with the "invalid IBAN" error', () => {
+    expect(validatePayoutForm({ type: 'IBAN', number: 'AZ21 NABZ 0000 0000 1370 1000 1945', holderName: 'FixPro MMC' })).toEqual({
+      errors: { number: 'invalidIban' },
+      body: null,
+    });
+    // every single-digit change of the last character is caught
+    for (const d of '012356789') {
+      expect(validatePayoutForm({ type: 'IBAN', number: `AZ21NABZ0000000013701000194${d}`, holderName: 'FixPro MMC' }).errors).toEqual({ number: 'invalidIban' });
+    }
+    // typed in lower case with spaces, the valid number still passes
+    expect(validatePayoutForm({ type: 'IBAN', number: 'az21 nabz 0000 0000 1370 1000 1944', holderName: 'FixPro MMC' }).body).toEqual({
+      type: 'IBAN',
+      number: 'AZ21NABZ00000000137010001944',
+      holderName: 'FixPro MMC',
+    });
   });
 });
 

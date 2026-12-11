@@ -9,7 +9,7 @@ export const GeoAddressSchema = z.object({
   district: z.string().nullable(),
   street: z.string().nullable(),
   building: z.string().nullable(),
-  /** mapbox: a place from the Mapbox address search (used when the server has no Google key). */
+  /** mapbox: a place from the Mapbox address search, or a pin reverse geocoded through Mapbox (used when the server has no Google key). */
   source: z.enum(['google', 'fallback', 'mapbox']),
 });
 export type GeoAddress = z.infer<typeof GeoAddressSchema>;
@@ -21,7 +21,7 @@ export const geoEndpoints = {
     auth: 'user',
     query: z.object({ lat: z.coerce.number().min(-90).max(90), lng: z.coerce.number().min(-180).max(180) }),
     response: GeoAddressSchema,
-    summary: 'Reverse geocodes a map pin in the caller language (Google Geocoding; coordinates as text when unavailable)',
+    summary: 'Reverse geocodes a map pin in the caller language (Google Geocoding, else Mapbox; coordinates as text when no street is known)',
   }),
   autocomplete: endpoint({
     method: 'GET',

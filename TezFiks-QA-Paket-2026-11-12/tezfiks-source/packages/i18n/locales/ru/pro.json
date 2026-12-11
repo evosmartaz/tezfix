@@ -383,7 +383,8 @@
     "feeState": {
       "held": "в резерве",
       "captured": "списана",
-      "refunded": "возвращена"
+      "refunded": "возвращена",
+      "released": "резерв возвращён"
     },
     "worker": "Мастер",
     "cancel": {

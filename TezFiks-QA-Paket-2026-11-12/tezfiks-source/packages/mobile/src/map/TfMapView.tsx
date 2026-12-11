@@ -134,6 +134,9 @@ export const TfMapView = forwardRef<TfMapRef, TfMapViewProps>(function TfMapView
     <View style={[styles.wrap, style]}>
       <Map
         testID="tf-map"
+        // A screen reader says "Xəritə" in the app's language instead of the native view's own English description
+        // ("Showing a Map created with MapLibre..."); the pins inside keep their own labels (QA TZ-012).
+        accessibilityLabel={t('common:states.map')}
         style={StyleSheet.absoluteFill}
         mapStyle={mapStyle}
         dragPan={scrollEnabled}

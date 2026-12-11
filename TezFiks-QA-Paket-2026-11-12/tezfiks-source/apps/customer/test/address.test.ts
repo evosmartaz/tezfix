@@ -8,7 +8,7 @@ import {
   applyPin,
   applyPlaceAddress,
   composeFormatted,
-  confirmStreetAddress,
+  confirmPinAddress,
   emptyAddressDraft,
   hasPin,
   markStreetNotFound,
@@ -93,22 +93,30 @@ describe('address draft helpers', () => {
     expect(markStreetNotFound(ready)).toBe(ready);
   });
 
-  it('UX-C02: the typed street becomes the address text, with the district; apartment and floor stay structured', () => {
+  // 2026-12-11 (founder's request): the confirm step lost its street, apartment and floor fields, so this replaces
+  // "the typed street becomes the address text": the confirmed point itself is the address.
+  it('UX-C02: a confirmed pin becomes the address under its label with the district, never the coordinates; apartment and floor stay structured', () => {
     const unconfirmed = { ...applyPin(emptyAddressDraft(), 40.44311, 49.8607), district: 'Nərimanov', streetNotFound: true, apartment: '12', floor: '4' };
-    const out = confirmStreetAddress(unconfirmed, '  Atatürk pr. 45 ');
-    expect(out).toMatchObject({ street: 'Atatürk pr. 45', formatted: 'Atatürk pr. 45, Nərimanov', streetNotFound: false });
+    const out = confirmPinAddress(unconfirmed, '  Xəritədə seçilmiş nöqtə ');
+    expect(out).toMatchObject({ street: '', building: '', formatted: 'Xəritədə seçilmiş nöqtə, Nərimanov', streetNotFound: false });
     expect(validateAddressDraft(out)).toBeNull();
     expect(addressState(out)).toBe('ready');
-    expect(addressText(out)).toBe('Atatürk pr. 45, Nərimanov');
+    expect(addressText(out)).toBe('Xəritədə seçilmiş nöqtə, Nərimanov');
     expect(addressInputFromDraft(out)).toEqual({
       lat: 40.44311,
       lng: 49.8607,
-      formatted: 'Atatürk pr. 45, Nərimanov',
+      formatted: 'Xəritədə seçilmiş nöqtə, Nərimanov',
       district: 'Nərimanov',
-      street: 'Atatürk pr. 45',
       floor: '4',
       apartment: '12',
     });
+    expect(AddressInputSchema.safeParse(addressInputFromDraft(out)).success).toBe(true);
+
+    // The geocoder failed, so there is no district either: the label alone.
+    const bare = confirmPinAddress(markStreetNotFound(applyPin(emptyAddressDraft(), 40.44311, 49.8607)), 'Xəritədə seçilmiş nöqtə');
+    expect(bare).toMatchObject({ formatted: 'Xəritədə seçilmiş nöqtə', streetNotFound: false });
+    expect(addressState(bare)).toBe('ready');
+    expect(validateAddressDraft(bare)).toBeNull();
   });
 
   it('saved addresses and request addresses convert to drafts with empty strings for nulls', () => {

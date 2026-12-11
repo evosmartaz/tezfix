@@ -177,8 +177,11 @@ Before real users:
   Tiles API, 512 px); `EXPO_PUBLIC_MAPBOX_TOKEN` at build time, and a build without it shows "map unavailable" instead
   of a map. The panel uses Mapbox tiles when `NEXT_PUBLIC_MAPBOX_TOKEN` is set at image build time (or the Google map
   with `NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY`, otherwise OpenStreetMap tiles, fine for development only). Optional `*_MAPBOX_STYLE` picks a Mapbox Studio style. A secret `sk.*` token fails the build. Without a
-  payment method the Mapbox account is usage-limited (tiles stop at the limit). Address search and traffic-aware ETAs
-  still use `GOOGLE_MAPS_SERVER_KEY`.
+  payment method the Mapbox account is usage-limited (tiles stop at the limit). Traffic-aware ETAs still need
+  `GOOGLE_MAPS_SERVER_KEY`. Address search and the street under the map pin use it too; without it, and with
+  `MAPBOX_SEARCH_TOKEN` set, both go through Mapbox Search Box. Mapbox has no street data for Azerbaijan, so the street
+  under the pin is taken from the businesses within 100 m of it (one billed request per lookup, sometimes no street or
+  a wrong one; then the customer confirms the picked point), and a search lists businesses rather than streets.
 - **Payments:** in-app payments are test-mode only (a TezFiks checkout page, no real money). A real payment provider and the
   legal setup for holding customer money are still to do. Until then the first public release is a **free launch**
   (decided 2026-12-10): cash only, and in the admin settings `requestFee`, `emergencyFeePerSlot`, `cancelPenalty`,

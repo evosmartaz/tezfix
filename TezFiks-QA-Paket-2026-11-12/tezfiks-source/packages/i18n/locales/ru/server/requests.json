@@ -9,5 +9,8 @@
   },
   "offer": {
     "areaFallback": "Баку"
+  },
+  "errors": {
+    "scheduleInPast": "Нельзя выбрать прошедшее время"
   }
 }

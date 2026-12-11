@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { api, formatMoney, formatRequestNumber, type Category, type RequestDetail, type Vertical } from '@tezfiks/shared';
-import { AppText, Banner, Button, Card, Screen, Segmented, colors, radii, spacing, useApi, useAuth, useT } from '@tezfiks/mobile';
+import { AppText, Banner, Button, Card, Screen, Segmented, colors, radii, resolveEntry, spacing, useApi, useAuth, useT } from '@tezfiks/mobile';
 import { CategoryTile } from '../../components/CategoryTile';
 import { qk, useCashOnly, useCategories, useCustomerAccount, useRequest, useRequestList } from '../../data/queries';
 import { useCurrentLocation } from '../../hooks/useCurrentLocation';
@@ -24,7 +24,10 @@ export default function CustomerHome() {
   const account = useCustomerAccount();
   const cashOnly = useCashOnly();
   const active = useRequestList('active');
-  const location = useCurrentLocation();
+  // This tab is mounted under the login, profile and account-type gates as well. The position (and the system
+  // permission dialog) is asked only once the customer is really on the home screen, never over the login (QA TZ-004).
+  const atHome = useAuth((s) => resolveEntry('CUSTOMER', s.status, s.me) === 'main');
+  const location = useCurrentLocation({ auto: atHome });
   const coords = location.coords;
   const place = useQuery({
     queryKey: coords ? qk.reverse(coords.lat, coords.lng, locale) : ['geo', 'reverse', 'none'],

@@ -375,7 +375,8 @@
     "feeState": {
       "held": "rezerv edilib",
       "captured": "tutulub",
-      "refunded": "qaytarılıb"
+      "refunded": "qaytarılıb",
+      "released": "rezerv qaytarılıb"
     },
     "worker": "Usta",
     "cancel": {

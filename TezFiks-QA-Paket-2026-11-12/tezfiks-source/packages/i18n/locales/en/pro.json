@@ -375,7 +375,8 @@
     "feeState": {
       "held": "reserved",
       "captured": "charged",
-      "refunded": "refunded"
+      "refunded": "refunded",
+      "released": "reserve returned"
     },
     "worker": "Handyman",
     "cancel": {
