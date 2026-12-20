@@ -1,4 +1,4 @@
-import type { PayoutMethodType } from '@tezfiks/shared';
+import { ibanChecksumValid, type PayoutMethodType } from '@tezfiks/shared';
 
 const MASK = '••••';
 
@@ -33,6 +33,7 @@ export function maskPayoutNumber(type: PayoutMethodType, raw: string): string | 
     return `${MASK} ${compact.slice(-4)}`;
   }
   const iban = compact.toUpperCase();
-  if (!AZ_IBAN_RE.test(iban)) return null;
+  // TZ-023: the format alone let a mistyped IBAN through; the mod-97 check digits catch it.
+  if (!AZ_IBAN_RE.test(iban) || !ibanChecksumValid(iban)) return null;
   return `${iban.slice(0, 4)} ${MASK} ${iban.slice(-4)}`;
 }

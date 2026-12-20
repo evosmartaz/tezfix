@@ -73,25 +73,30 @@ function haystack(c: Category, parent: Category | undefined): string[] {
 
 /**
  * Searches active services with Azerbaijani/Russian folding (`tzFold`: İ/I/ı → i, ə → e, ş → s ...).
- * Every query word must match the start of a word in the haystack, or appear inside it when longer than 2 letters.
- * Results: name-prefix matches first, then other matches, each in catalogue order.
+ * Every query word must match the start of a word in the haystack. Only when no service matches that way, a word
+ * longer than 2 letters may also appear inside a word (TZ-027: "kran" found "TV / elektronika" through "ekran"
+ * next to Santexnik). Results: name-prefix matches first, then other matches, each in catalogue order.
  */
 export function searchCategories(items: Category[], query: string, vertical?: Vertical | null): Category[] {
   const words = tzFold(query ?? '').split(/\s+/).filter(Boolean);
   const services = servicesOf(items, vertical);
   if (words.length === 0) return services;
   const byId = new Map(items.map((c) => [c.id, c]));
-  const scored: Array<{ c: Category; score: number }> = [];
-  for (const c of services) {
-    const hay = haystack(c, c.parentId ? byId.get(c.parentId) : undefined);
-    const tokens = hay.flatMap((h) => h.split(/[\s/,.()-]+/).filter(Boolean));
-    const all = words.every((w) => tokens.some((tk) => tk.startsWith(w)) || (w.length > 2 && hay.some((h) => h.includes(w))));
-    if (!all) continue;
-    const names = [c.name, c.names.az, c.names.ru, c.names.en].map((n) => tzFold(n));
-    const prefix = names.some((n) => n.startsWith(words[0]));
-    scored.push({ c, score: prefix ? 0 : 1 });
-  }
-  return scored.sort((a, b) => a.score - b.score).map((s) => s.c); // stable: catalogue order within a score
+  const search = (inside: boolean) => {
+    const scored: Array<{ c: Category; score: number }> = [];
+    for (const c of services) {
+      const hay = haystack(c, c.parentId ? byId.get(c.parentId) : undefined);
+      const tokens = hay.flatMap((h) => h.split(/[\s/,.()-]+/).filter(Boolean));
+      const all = words.every((w) => tokens.some((tk) => tk.startsWith(w)) || (inside && w.length > 2 && hay.some((h) => h.includes(w))));
+      if (!all) continue;
+      const names = [c.name, c.names.az, c.names.ru, c.names.en].map((n) => tzFold(n));
+      const prefix = names.some((n) => n.startsWith(words[0]));
+      scored.push({ c, score: prefix ? 0 : 1 });
+    }
+    return scored.sort((a, b) => a.score - b.score).map((s) => s.c); // stable: catalogue order within a score
+  };
+  const byWordStart = search(false);
+  return byWordStart.length > 0 ? byWordStart : search(true);
 }
 
 /** Icon name for MaterialCommunityIcons, falling back when missing or unknown to the glyph map. */

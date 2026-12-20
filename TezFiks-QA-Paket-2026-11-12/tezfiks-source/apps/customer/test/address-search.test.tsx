@@ -155,7 +155,8 @@ describe('address search in the address picker (ride-hailing style)', () => {
     await fireEvent.press(screen.getByTestId(`address-search-saved-${SAVED.id}`));
     expect(screen.queryByTestId('address-search')).toBeNull();
     expect(screen.getByTestId('address-current-text').props.children).toBe('Füzuli küç. 5, Bakı');
-    expect(screen.getByTestId('address-apartment').props.value).toBe('7');
+    // DT-01 (product owner, QA 1.0.0): the flat / floor fields were removed from the address picker.
+    expect(screen.queryByTestId('address-apartment')).toBeNull();
   });
 
   it('a failed search offers a retry, a failed place keeps the search open, and Android back closes only the search', async () => {

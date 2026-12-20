@@ -74,6 +74,7 @@ describe('A2 earnings, payout methods and payouts', () => {
       expect(maskPayoutNumber('IBAN', 'AZ21NABZ00000000137010001944')).toBe('AZ21 •••• 1944');
       expect(maskPayoutNumber('IBAN', 'az21 nabz 0000 0000 1370 1000 1944')).toBe('AZ21 •••• 1944');
       expect(maskPayoutNumber('IBAN', 'AZ21NABZ0000000013701000194')).toBeNull(); // too short
+      expect(maskPayoutNumber('IBAN', 'AZ21NABZ00000000137010001945')).toBeNull(); // TZ-023: right format, wrong check digits
       expect(maskPayoutNumber('IBAN', 'AZ2XNABZ00000000137010001944')).toBeNull();
       expect(maskPayoutNumber('IBAN', 'GB29NWBK60161331926819')).toBeNull();
       expect(maskPayoutNumber('CARD', 'AZ21NABZ00000000137010001944')).toBeNull();
@@ -146,9 +147,10 @@ describe('A2 earnings, payout methods and payouts', () => {
       expect(await m.call(api.company.getPayoutMethod, { params })).toEqual({ method: null });
       const set = await m.call(api.company.setPayoutMethod, {
         params,
-        body: { type: 'IBAN', number: 'AZ77AIIB40060019440000216101', holderName: 'FixPro MMC' },
+        // TZ-023 (QA 1.0.0): IBAN check digits are now verified; AZ77 had wrong ones, AZ30 is the valid form of the same account.
+        body: { type: 'IBAN', number: 'AZ30AIIB40060019440000216101', holderName: 'FixPro MMC' },
       });
-      expect(set).toMatchObject({ type: 'IBAN', maskedNumber: 'AZ77 •••• 6101', holderName: 'FixPro MMC' });
+      expect(set).toMatchObject({ type: 'IBAN', maskedNumber: 'AZ30 •••• 6101', holderName: 'FixPro MMC' });
       expect((await m.call(api.company.getPayoutMethod, { params })).method).toEqual(set);
       const w = t.client(co.workers[0]!.token);
       await expect(w.call(api.company.getPayoutMethod, { params })).rejects.toMatchObject({

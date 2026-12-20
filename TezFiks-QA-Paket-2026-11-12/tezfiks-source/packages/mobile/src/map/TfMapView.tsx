@@ -134,6 +134,8 @@ export const TfMapView = forwardRef<TfMapRef, TfMapViewProps>(function TfMapView
     <View style={[styles.wrap, style]}>
       <Map
         testID="tf-map"
+        // TZ-012: MapLibre's own description is English ("Showing a Map created with MapLibre...").
+        accessibilityLabel={t('common:states.mapLabel')}
         style={StyleSheet.absoluteFill}
         mapStyle={mapStyle}
         dragPan={scrollEnabled}

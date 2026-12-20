@@ -1,5 +1,5 @@
 import React, { type ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radii, shadows, spacing } from '../theme/tokens';
 import { AppText } from './Text';
@@ -21,8 +21,17 @@ export interface BottomSheetProps {
  */
 export function BottomSheet({ visible, onClose, title, children, dismissable = true, testID = 'bottom-sheet' }: BottomSheetProps) {
   const insets = useSafeAreaInsets();
+  // Android "back" while typing in the sheet must only hide the keyboard; closing the sheet threw away the typed
+  // address or cancel reason (TZ-007). A second "back" closes the sheet as before.
+  const handleBack = () => {
+    if (Keyboard.isVisible()) {
+      Keyboard.dismiss();
+      return;
+    }
+    onClose?.();
+  };
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={dismissable ? onClose : undefined} statusBarTranslucent>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={dismissable ? handleBack : undefined} statusBarTranslucent>
       {/* Edge-to-edge Android (Expo SDK 58) no longer resizes the window for the keyboard, so a sheet with a text field
           (phone, address, top-up amount) lifts itself above it, like Screen does. */}
       <KeyboardAvoidingView style={styles.flex} behavior="padding">

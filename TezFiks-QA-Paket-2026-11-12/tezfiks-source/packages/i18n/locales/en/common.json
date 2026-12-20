@@ -5,7 +5,8 @@
   },
   "login": {
     "codeViaEmail": "We'll email you a confirmation code",
-    "emailPlaceholder": "name@gmail.com"
+    "emailPlaceholder": "name@gmail.com",
+    "serviceUnavailable": "The service is temporarily unavailable. Please try again a bit later"
   },
   "languages": {
     "az": "Azərbaycanca",
@@ -58,7 +59,8 @@
     "offline": "No internet connection",
     "reconnecting": "Reconnecting...",
     "saved": "Saved",
-    "mapUnavailable": "Map unavailable"
+    "mapUnavailable": "Map unavailable",
+    "mapLabel": "Map"
   },
   "units": {
     "minutes_one": "{{count}} min",
@@ -69,6 +71,8 @@
     "workers_other": "{{count}} handymen",
     "days_one": "{{count}} day",
     "days_other": "{{count}} days",
+    "hours_one": "{{count}} hour",
+    "hours_other": "{{count}} hours",
     "seconds_one": "{{count}} second",
     "seconds_other": "{{count}} seconds",
     "starLabel": "{{value}} of 5 stars"
@@ -278,6 +282,7 @@
     "CATEGORY_NOT_INSTANT": "This service cannot be ordered instantly",
     "EMERGENCY_NOT_ALLOWED": "Emergency requests are not available for this service",
     "SCHEDULE_TOO_SOON": "The selected time is too soon",
+    "SCHEDULE_IN_PAST": "A time in the past cannot be selected",
     "SCHEDULE_TOO_FAR": "The selected time is too far ahead",
     "GUARANTEE_NOT_AVAILABLE": "The guarantee covers only jobs paid by card",
     "ALREADY_RATED": "You have already rated this",

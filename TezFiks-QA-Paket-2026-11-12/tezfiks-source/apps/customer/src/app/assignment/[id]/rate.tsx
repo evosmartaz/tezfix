@@ -81,7 +81,9 @@ export default function RateRoute() {
   // Board C2: what was paid — job fee, tip (or "—") and the total.
   const paid = a.price ? (
     <Card style={styles.summary} testID="rate-paid">
-      <PaidLine label={t('tip.workFee')} value={formatMoney(a.price.total, locale)} />
+      {/* TZ-016: the labour line shows the labour (it showed the total, 60 ₼ for 45 + 15 material). */}
+      <PaidLine label={t('tip.workFee')} value={formatMoney(a.price.labor, locale)} />
+      {a.price.materials > 0 ? <PaidLine label={t('tip.materialsLine')} value={formatMoney(a.price.materials, locale)} /> : null}
       <PaidLine label={t('tip.tipLine')} value={a.tipAmount ? formatMoney(a.tipAmount, locale) : '—'} />
       <View style={styles.divider} />
       <PaidLine label={t('tip.total')} value={formatMoney(a.price.total + (a.tipAmount ?? 0), locale)} strong />

@@ -40,6 +40,9 @@ export const OtpInput = forwardRef<OtpInputHandle, OtpInputProps>(function OtpIn
   }));
 
   const handleChange = (text: string) => {
+    // While the code is being checked the field ignores typing but stays editable: making it read-only blurs it on
+    // Android, the keyboard closes, and after a wrong code the user had to tap the boxes again (TZ-031).
+    if (disabled) return;
     const code = sanitizeOtp(text, length);
     if (code === value) return;
     onChange(code);
@@ -78,7 +81,6 @@ export const OtpInput = forwardRef<OtpInputHandle, OtpInputProps>(function OtpIn
         textContentType="oneTimeCode"
         autoComplete="sms-otp"
         autoFocus={autoFocus}
-        editable={!disabled}
         caretHidden
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}

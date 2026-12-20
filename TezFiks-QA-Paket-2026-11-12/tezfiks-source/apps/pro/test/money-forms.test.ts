@@ -57,6 +57,8 @@ describe('payout card form', () => {
       number: 'AZ21NABZ00000000137010001944',
       holderName: 'FixPro MMC',
     });
+    // TZ-023: the right format with a mistyped last digit fails the mod-97 check digits.
+    expect(validatePayoutForm({ type: 'IBAN', number: 'AZ21 NABZ 0000 0000 1370 1000 1945', holderName: 'FixPro MMC' }).errors).toEqual({ number: 'invalidIban' });
     expect(validatePayoutForm({ type: 'IBAN', number: 'AZ21 0000', holderName: 'Ab' }).errors).toEqual({ number: 'invalidIban', holderName: 'holderRequired' });
   });
 });

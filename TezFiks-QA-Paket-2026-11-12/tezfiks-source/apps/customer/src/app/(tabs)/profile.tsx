@@ -251,6 +251,8 @@ function MenuRow({
     <Pressable
       onPress={busy ? undefined : onPress}
       accessibilityRole="button"
+      // TZ-012: an explicit label, otherwise TalkBack reads the icon glyph as an empty part (", Şəxsi məlumatlar, ").
+      accessibilityLabel={[title, subtitle, value].filter(Boolean).join(', ')}
       accessibilityState={{ busy: !!busy }}
       style={({ pressed }) => [styles.menuRow, pressed && styles.pressed]}
       testID={testID}

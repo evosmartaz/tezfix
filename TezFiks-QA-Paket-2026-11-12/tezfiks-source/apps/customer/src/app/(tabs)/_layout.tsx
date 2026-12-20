@@ -16,10 +16,10 @@ export default function CustomerTabsLayout() {
   const screenOptions = useTabBarScreenOptions();
   return (
     <Tabs screenOptions={screenOptions}>
-      <Tabs.Screen name="index" options={{ title: t('tabs.home'), tabBarIcon: icon('home-outline'), tabBarButtonTestID: 'tab-home' }} />
-      <Tabs.Screen name="orders" options={{ title: t('tabs.orders'), tabBarIcon: icon('list-outline'), tabBarButtonTestID: 'tab-orders' }} />
-      <Tabs.Screen name="wallet" options={{ title: t('tabs.wallet'), tabBarIcon: icon('wallet-outline'), tabBarButtonTestID: 'tab-wallet' }} />
-      <Tabs.Screen name="profile" options={{ title: t('tabs.profile'), tabBarIcon: icon('person-outline'), tabBarButtonTestID: 'tab-profile' }} />
+      <Tabs.Screen name="index" options={{ title: t('tabs.home'), tabBarAccessibilityLabel: t('tabs.home'), tabBarIcon: icon('home-outline'), tabBarButtonTestID: 'tab-home' }} />
+      <Tabs.Screen name="orders" options={{ title: t('tabs.orders'), tabBarAccessibilityLabel: t('tabs.orders'), tabBarIcon: icon('list-outline'), tabBarButtonTestID: 'tab-orders' }} />
+      <Tabs.Screen name="wallet" options={{ title: t('tabs.wallet'), tabBarAccessibilityLabel: t('tabs.wallet'), tabBarIcon: icon('wallet-outline'), tabBarButtonTestID: 'tab-wallet' }} />
+      <Tabs.Screen name="profile" options={{ title: t('tabs.profile'), tabBarAccessibilityLabel: t('tabs.profile'), tabBarIcon: icon('person-outline'), tabBarButtonTestID: 'tab-profile' }} />
     </Tabs>
   );
 }

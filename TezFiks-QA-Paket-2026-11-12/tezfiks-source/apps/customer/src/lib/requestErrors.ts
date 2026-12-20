@@ -24,6 +24,7 @@ const KNOWN_CODES: ReadonlySet<string> = new Set<string>([...ERROR_CODES, 'NETWO
 export const REQUEST_IN_PROGRESS = 'REQUEST_IN_PROGRESS';
 
 const FIELD_BY_CODE: Record<string, RequestFormField> = {
+  SCHEDULE_IN_PAST: 'scheduledAt',
   SCHEDULE_TOO_SOON: 'scheduledAt',
   SCHEDULE_TOO_FAR: 'scheduledAt',
   EMERGENCY_NOT_ALLOWED: 'timing',

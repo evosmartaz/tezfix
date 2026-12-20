@@ -306,7 +306,13 @@ export default function CreateRequestRoute() {
       <AppText variant="bodyStrong" style={styles.label}>
         {t('request.service')}
       </AppText>
-      <Card onPress={() => setCategoryOpen(true)} style={[styles.block, errors.category ? styles.invalid : null]} testID="request-category">
+      <Card
+        onPress={() => setCategoryOpen(true)}
+        style={[styles.block, errors.category ? styles.invalid : null]}
+        // TZ-012: without it TalkBack read the category icon glyph first, then "Santexnik, Dəyiş".
+        accessibilityLabel={`${category?.name ?? t('request.chooseService')}, ${t('request.change')}`}
+        testID="request-category"
+      >
         <View style={styles.row}>
           <CategoryIcon icon={category?.icon} size={20} />
           <AppText variant="bodyStrong" style={styles.rowText}>
@@ -371,7 +377,8 @@ export default function CreateRequestRoute() {
       </View>
       <TextField
         accessibilityLabel={t('common:fields.description')}
-        placeholder={t('request.descriptionPlaceholder')}
+        // TZ-026: an auto service gets a car example, not the kitchen tap.
+        placeholder={t(category?.vertical === 'AUTO' ? 'request.descriptionPlaceholderAuto' : 'request.descriptionPlaceholder')}
         value={description}
         onChangeText={(v) => {
           setDescription(v);

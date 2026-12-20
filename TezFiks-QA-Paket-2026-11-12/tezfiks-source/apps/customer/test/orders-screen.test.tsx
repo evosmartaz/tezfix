@@ -147,7 +147,8 @@ describe('orders tab and request detail', () => {
     expect(screen.getByTestId('detail-cancel-title').props.children).toBe('Sifariş ləğv edildi');
     expect(within(screen.getByTestId('detail-cancel-kind')).getByText('Pulsuz ləğv')).toBeTruthy();
     expect(within(screen.getByTestId('detail-cancel-reason')).getByText('Dublikat sifariş')).toBeTruthy();
-    await waitFor(() => expect(screen.getByTestId('detail-cancel-note')).toBeTruthy());
+    // TZ-021 (QA 1.0.0): no handyman was ever assigned, so the rule about the free window after acceptance is not shown.
+    expect(screen.queryByTestId('detail-cancel-note')).toBeNull();
     expect(screen.queryByTestId('detail-cancel-penalty')).toBeNull();
     expect(screen.queryByTestId('detail-cancel-charged')).toBeNull();
     expect(screen.getByTestId('detail-home')).toBeTruthy();

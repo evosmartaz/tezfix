@@ -1,10 +1,10 @@
-import React, { Fragment, useState, type ComponentProps } from 'react';
+import React, { Fragment, useEffect, useState, type ComponentProps } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { api, normalizeEmail } from '@tezfiks/shared';
 import { otpFlowStore } from '../../auth/flow';
 import { getExtra } from '../../config';
-import { errorMessage } from '../../errors';
+import { errorCodeOf, errorMessage } from '../../errors';
 import { useT } from '../../i18n';
 import { useRuntime } from '../../runtime';
 import { translateParts } from '../../textParts';
@@ -20,7 +20,18 @@ export interface EmailScreenProps {
   onCodeSent: () => void;
   /** Brand name next to the logo; defaults to the app name from the app namespace. */
   brand?: string;
+  /** Icons for the three promises, in order; each app's promises differ (the pro app's are about fees and pricing, TZ-006). */
+  featureIcons?: readonly [EmailFeatureIcon, EmailFeatureIcon, EmailFeatureIcon];
 }
+
+export type EmailFeatureIcon = ComponentProps<typeof Ionicons>['name'];
+
+/** Errors that are about the typed address: shown under the field. Everything else is not the user's fault (TZ-002). */
+const FIELD_ERRORS = new Set(['EMAIL_INVALID', 'VALIDATION_FAILED']);
+/** Server/route failures that would otherwise read as "Tapılmadı" under the field, as if the address were unknown (TZ-002). */
+const SERVICE_ERRORS = new Set(['NOT_FOUND', 'INTERNAL']);
+/** Pause after the last keystroke before an incomplete address is called invalid (TZ-005). */
+const INVALID_HINT_DELAY_MS = 1200;
 
 const FEATURES: { key: 'feature1' | 'feature2' | 'feature3'; icon: ComponentProps<typeof Ionicons>['name'] }[] = [
   { key: 'feature1', icon: 'shield-checkmark-outline' },
@@ -32,26 +43,43 @@ const FEATURES: { key: 'feature1' | 'feature2' | 'feature3'; icon: ComponentProp
  * Login (board A1 layout, App UI.02): logo, Display headline, three promises on a grey card, then the "E-poçt" field,
  * "Davam et" and the terms with underlined links (UX-C14). The 6-digit code is emailed (POST /auth/email/request).
  */
-export function EmailScreen({ onCodeSent, brand }: EmailScreenProps) {
+export function EmailScreen({ onCodeSent, brand, featureIcons }: EmailScreenProps) {
   const { t, locale } = useT();
   const runtime = useRuntime();
   const { termsUrl, privacyUrl } = getExtra();
   // Back from the OTP screen ("E-poçtu dəyiş"): the address typed before stays in the field.
   const [email, setEmail] = useState(() => otpFlowStore.getState().challenge?.email ?? '');
   const [error, setError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [showInvalid, setShowInvalid] = useState(false);
   const [loading, setLoading] = useState(false);
   const normalized = normalizeEmail(email);
+  const invalid = email.trim().length > 0 && !normalized;
+
+  // TZ-005: the button stays disabled for a malformed address, so say why once the user stops typing.
+  useEffect(() => {
+    if (!invalid) {
+      setShowInvalid(false);
+      return;
+    }
+    const timer = setTimeout(() => setShowInvalid(true), INVALID_HINT_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [email, invalid]);
 
   const submit = async () => {
+    if (invalid) setShowInvalid(true);
     if (!normalized || loading) return;
     setLoading(true);
     setError(null);
+    setFormError(null);
     try {
       const res = await runtime.api.call(api.auth.emailOtpRequest, { body: { email: normalized, app: runtime.app, locale } });
       otpFlowStore.getState().setChallenge(res);
       onCodeSent();
     } catch (err) {
-      setError(errorMessage(t, err));
+      const code = errorCodeOf(err);
+      if (FIELD_ERRORS.has(code)) setError(errorMessage(t, err));
+      else setFormError(SERVICE_ERRORS.has(code) ? t('common:login.serviceUnavailable') : errorMessage(t, err));
     } finally {
       setLoading(false);
     }
@@ -79,10 +107,10 @@ export function EmailScreen({ onCodeSent, brand }: EmailScreenProps) {
           {t('auth.lead')}
         </AppText>
         <View style={styles.features}>
-          {FEATURES.map((f) => (
+          {FEATURES.map((f, i) => (
             <View key={f.key} style={styles.feature}>
               <View style={styles.featureIcon}>
-                <Ionicons name={f.icon} size={18} color={colors.text} />
+                <Ionicons name={featureIcons?.[i] ?? f.icon} size={18} color={colors.text} />
               </View>
               <AppText variant="bodyStrong" style={styles.featureText}>
                 {t(`auth.${f.key}`)}
@@ -103,8 +131,13 @@ export function EmailScreen({ onCodeSent, brand }: EmailScreenProps) {
           onChangeText={(v) => {
             setEmail(v);
             if (error) setError(null);
+            if (formError) setFormError(null);
+            setShowInvalid(false);
           }}
-          error={error}
+          onBlur={() => {
+            if (invalid) setShowInvalid(true);
+          }}
+          error={error ?? (showInvalid ? t('common:errors.EMAIL_INVALID') : null)}
           placeholder={t('common:login.emailPlaceholder')}
           keyboardType="email-address"
           inputMode="email"
@@ -118,6 +151,11 @@ export function EmailScreen({ onCodeSent, brand }: EmailScreenProps) {
           accessibilityLabel={t('common:fields.email')}
           testID="email-input"
         />
+        {formError ? (
+          <AppText variant="small" color="danger" style={styles.formError} accessibilityLiveRegion="polite" testID="email-form-error">
+            {formError}
+          </AppText>
+        ) : null}
         <Button title={t('common:actions.continue')} onPress={() => void submit()} disabled={!normalized} loading={loading} testID="email-continue" />
         {termsUrl && privacyUrl ? (
           <AppText variant="small" color="textMuted" align="center" style={styles.terms} testID="email-terms">
@@ -166,5 +204,6 @@ const styles = StyleSheet.create({
   title: { marginBottom: spacing.xxs },
   hint: { marginBottom: spacing.sm },
   terms: { marginTop: spacing.md },
+  formError: { marginBottom: spacing.sm },
   link: { color: colors.text, fontFamily: fonts.semibold, textDecorationLine: 'underline' },
 });

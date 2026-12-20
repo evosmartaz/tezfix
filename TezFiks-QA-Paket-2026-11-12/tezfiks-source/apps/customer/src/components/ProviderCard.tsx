@@ -13,7 +13,20 @@ export function ProviderCard({ provider, right, testID = 'provider-card' }: { pr
   const name = `${provider.firstName} ${provider.lastName}`.trim();
   const trade = provider.trades[0];
   return (
-    <View style={styles.row} testID={testID}>
+    // TZ-012: one TalkBack stop with a readable sentence instead of "EM, Elvin Məmmədov, , , , , , 4.5".
+    <View
+      style={styles.row}
+      accessible
+      accessibilityLabel={[
+        name,
+        [trade, t('detail.jobs', { count: provider.completedCount })].filter(Boolean).join(', '),
+        provider.company?.name,
+        provider.ratingAvg !== null ? t('common:units.starLabel', { value: provider.ratingAvg.toFixed(1) }) : null,
+      ]
+        .filter(Boolean)
+        .join(', ')}
+      testID={testID}
+    >
       <Avatar uri={provider.photo?.url} firstName={provider.firstName} lastName={provider.lastName} size={52} />
       <View style={styles.text}>
         <AppText variant="h3" testID={`${testID}-name`}>

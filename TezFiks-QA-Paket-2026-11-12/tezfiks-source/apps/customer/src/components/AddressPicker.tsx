@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Keyboard, Modal, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { api, type GeoAddress, type SavedAddress } from '@tezfiks/shared';
 import {
@@ -34,7 +34,6 @@ import {
   savedAddressToDraft,
   validateAddressDraft,
   type AddressDraft,
-  type AddressTextField,
 } from '../lib/address';
 import { readPosition } from '../hooks/useCurrentLocation';
 import { AddressConfirmStep } from './AddressConfirmStep';
@@ -61,9 +60,9 @@ const GEOCODE_DEBOUNCE_MS = 600;
  * Board 02 B3 address step in the ride-hailing layout: the map fills the screen and is dragged under a fixed centre pin
  * (it lifts while the map moves), or tapped where the pin should go (the map glides there), with round back and
  * "my location" buttons over it. Tapping the address card opens the full-screen address search (AddressSearch). The sheet below shows the address
- * found for the pin (reverse geocoded by the API) and the saved addresses; its body holds only what the map cannot know,
- * the optional flat and floor (no street/building fields: the address comes from the pin, the search or the confirm
- * step). The pin is the dispatch truth.
+ * found for the pin (reverse geocoded by the API) and the saved addresses; its body holds the "save to my addresses"
+ * switch (no street/building fields: the address comes from the pin, the search or the confirm step; the flat and
+ * floor fields were removed on the product owner's request, DT-01). The pin is the dispatch truth.
  */
 export function AddressPicker({ visible, value, saved, saveAddress, saveLabel, onClose, onConfirm }: AddressPickerProps) {
   const { t } = useT();
@@ -226,7 +225,19 @@ export function AddressPicker({ visible, value, saved, saveAddress, saveLabel, o
     finish(next);
   };
 
-  const setField = (f: AddressTextField | 'formatted', v: string) => setDraft((d) => ({ ...d, [f]: v }));
+  /**
+   * Android "back": first hides the keyboard (TZ-007: it used to close the whole picker and the typed street was lost),
+   * then closes the search, then leaves the "Ünvanı təsdiqləyin" step, and only then closes the picker.
+   */
+  const handleBack = () => {
+    if (Keyboard.isVisible()) {
+      Keyboard.dismiss();
+      return;
+    }
+    if (searching) setSearching(false);
+    else if (step === 'street') setStep('map');
+    else onClose();
+  };
   const initialRegion = hasPin(value) ? { latitude: value.lat, longitude: value.lng, latitudeDelta: PIN_DELTA, longitudeDelta: PIN_DELTA } : BAKU_REGION;
   const pinText = draft.formatted.trim();
 
@@ -245,7 +256,7 @@ export function AddressPicker({ visible, value, saved, saveAddress, saveLabel, o
     );
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={searching ? () => setSearching(false) : onClose} testID="address-picker-modal">
+    <Modal visible={visible} animationType="slide" onRequestClose={handleBack} testID="address-picker-modal">
       <Screen padded={false} style={styles.root} testID="address-picker">
         <View style={styles.mapArea}>
           <TfMapView
@@ -286,10 +297,6 @@ export function AddressPicker({ visible, value, saved, saveAddress, saveLabel, o
                 setStreetText(v);
                 setStreetError(null);
               }}
-              apartment={draft.apartment}
-              onApartmentChange={(v) => setField('apartment', v)}
-              floor={draft.floor}
-              onFloorChange={(v) => setField('floor', v)}
               error={streetError}
               onBack={() => setStep('map')}
             />
@@ -354,38 +361,6 @@ export function AddressPicker({ visible, value, saved, saveAddress, saveLabel, o
               </View>
             }
           >
-            {/*
-              No street or building fields: the address comes from the pin, the search or the "Ünvanı təsdiqləyin" step.
-              Only what the map cannot know stays, optional: the flat and the floor.
-            */}
-            <View style={styles.unitHeader}>
-              <AppText variant="bodyStrong">{t('address.unitLabel')}</AppText>
-              <AppText variant="small" color="textMuted">
-                {t('address.optional')}
-              </AppText>
-            </View>
-            <View style={styles.row}>
-              <View style={styles.flex}>
-                <TextField
-                  value={draft.apartment}
-                  onChangeText={(v) => setField('apartment', v)}
-                  placeholder={t('address.apartmentPlaceholder')}
-                  accessibilityLabel={t('common:fields.apartment')}
-                  maxLength={ADDRESS_MAX.apartment}
-                  testID="address-apartment"
-                />
-              </View>
-              <View style={styles.flex}>
-                <TextField
-                  value={draft.floor}
-                  onChangeText={(v) => setField('floor', v)}
-                  placeholder={t('address.floorPlaceholder')}
-                  accessibilityLabel={t('common:fields.floor')}
-                  maxLength={ADDRESS_MAX.floor}
-                  testID="address-floor"
-                />
-              </View>
-            </View>
             <View style={styles.saveRow}>
               <AppText variant="bodyStrong" style={styles.flex}>
                 {t('address.saveToBook')}
@@ -459,8 +434,6 @@ const styles = StyleSheet.create({
     maxWidth: 220,
   },
   chipText: { marginLeft: spacing.xs },
-  row: { flexDirection: 'row', gap: spacing.sm },
   hint: { marginTop: spacing.xs, paddingHorizontal: spacing.xs },
-  unitHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: spacing.xs },
   saveRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.md },
 });

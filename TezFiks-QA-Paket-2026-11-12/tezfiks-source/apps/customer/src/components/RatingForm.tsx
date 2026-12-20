@@ -64,6 +64,12 @@ export function RatingForm({ title, subtitle, heading, submitting, error, onSubm
             size={36}
             testID={`${testID}-stars`}
           />
+          {/* TZ-017: the stars are what is missing, so the message sits under them; the optional comment stays neutral. */}
+          {problem ? (
+            <AppText variant="small" color="danger" align="center" style={styles.starsError} accessibilityLiveRegion="polite" testID={`${testID}-stars-error`}>
+              {problem}
+            </AppText>
+          ) : null}
         </View>
         <TextField
           placeholder={t('rate.commentPlaceholder')}
@@ -72,7 +78,7 @@ export function RatingForm({ title, subtitle, heading, submitting, error, onSubm
           onChangeText={setComment}
           multiline
           maxLength={RATING_COMMENT_MAX}
-          error={problem ?? error ?? null}
+          error={error ?? null}
           testID={`${testID}-comment`}
         />
       </Card>
@@ -89,4 +95,5 @@ const styles = StyleSheet.create({
   card: { marginBottom: spacing.md },
   heading: { marginBottom: spacing.md },
   stars: { alignItems: 'center', marginBottom: spacing.md },
+  starsError: { marginTop: spacing.xs },
 });

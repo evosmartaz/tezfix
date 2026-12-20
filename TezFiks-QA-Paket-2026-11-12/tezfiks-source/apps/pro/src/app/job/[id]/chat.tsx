@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, formatTime, type ChatMessage } from '@tezfiks/shared';
+import { api, formatRequestNumber, formatTime, shortName, type ChatMessage } from '@tezfiks/shared';
 import {
   AppText,
   Banner,
@@ -25,6 +25,7 @@ import {
   useToast,
 } from '@tezfiks/mobile';
 import { qk } from '../../../hooks/queries';
+import { useJob } from '../../../hooks/useJob';
 import { mergeMessages } from '../../../lib/chat';
 
 /** Chat with the customer (open from contact unlock until 2 h after the job ended; CHAT_LOCKED otherwise). */
@@ -39,6 +40,8 @@ export default function JobChat() {
   const companyId = typeof rawCompanyId === 'string' && rawCompanyId ? rawCompanyId : null;
   // A manager is not the assigned worker: GET /pro/assignments/:id would answer NOT_FOUND, so go back to the company view.
   const jobHref = companyId ? `/company/${companyId}/jobs/${id}` : `/job/${id}`;
+  // TZ-030: the header names the customer and the order (the customer's chat shows the handyman's name the same way).
+  const { job } = useJob(id || undefined, companyId);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [locked, setLocked] = useState(false);
@@ -88,7 +91,10 @@ export default function JobChat() {
         )
       }
     >
-      <Header title={t('chat.title')} onBack={() => (router.canGoBack() ? router.back() : router.replace(jobHref as never))} />
+      <Header
+        title={job ? shortName(job.customer.firstName, job.customer.lastInitial) : t('chat.title')}
+        subtitle={job ? `${t('chat.title')} · ${formatRequestNumber(job.requestNumber)}` : undefined}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace(jobHref as never))} />
       {chatLocked ? <Banner tone="info" message={t('chat.locked')} testID="chat-locked" /> : null}
       {list.isLoading ? <LoadingState /> : null}
       {list.isError && !chatLocked ? <ErrorState error={list.error} message={errorMessage(t, list.error)} onRetry={() => void list.refetch()} /> : null}

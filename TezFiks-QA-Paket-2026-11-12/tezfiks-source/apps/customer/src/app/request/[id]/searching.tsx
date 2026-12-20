@@ -206,7 +206,7 @@ export default function SearchingRoute() {
         <AppText variant="body" style={styles.line}>
           {r.cancelPenaltyPreview > 0
             ? t('searching.cancelPenalty', { amount: formatMoney(r.cancelPenaltyPreview, locale) })
-            : t('searching.cancelFree')}
+            : t(r.emergencyFee ? 'searching.cancelFree' : 'searching.cancelFreeNoHold')}
         </AppText>
         <Button variant="danger" title={t('searching.cancelConfirm')} onPress={() => void cancel()} loading={cancelling} testID="searching-cancel-confirm" />
         <View style={styles.gap} />

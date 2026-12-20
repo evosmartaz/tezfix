@@ -101,6 +101,30 @@ describe('EmailScreen', () => {
     expect(onCodeSent).not.toHaveBeenCalled();
   });
 
+  // TZ-002: a route/server failure is not about the address, so it is not shown as the field's "Tapılmadı".
+  it('shows a server failure as a service message, not as an error of the email field', async () => {
+    const { wrap } = setup(() => ({ status: 404, body: { error: { code: 'NOT_FOUND', message: 'x' } } }));
+    await render(wrap(<EmailScreen onCodeSent={jest.fn()} />));
+    await fireEvent.changeText(screen.getByTestId('email-input'), 'nizami@gmail.com');
+    await fireEvent.press(screen.getByTestId('email-continue'));
+    await waitFor(() => expect(screen.getByTestId('email-form-error')).toBeTruthy());
+    expect(screen.getByText('Xidmət müvəqqəti əlçatan deyil. Bir az sonra yenidən cəhd edin')).toBeTruthy();
+    expect(screen.queryByText('Tapılmadı')).toBeNull();
+  });
+
+  // TZ-005: the disabled button alone did not say what was wrong.
+  it('says why a malformed address cannot continue', async () => {
+    const { calls, wrap } = setup(() => ({ status: 200, body: challenge() }));
+    await render(wrap(<EmailScreen onCodeSent={jest.fn()} />));
+    await fireEvent.changeText(screen.getByTestId('email-input'), 'test@gmail');
+    expect(screen.queryByText('Düzgün e-poçt ünvanı daxil edin')).toBeNull();
+    await fireEvent(screen.getByTestId('email-input'), 'submitEditing');
+    expect(screen.getByText('Düzgün e-poçt ünvanı daxil edin')).toBeTruthy();
+    expect(calls).toHaveLength(0);
+    await fireEvent.changeText(screen.getByTestId('email-input'), 'test@gmail.com');
+    expect(screen.queryByText('Düzgün e-poçt ünvanı daxil edin')).toBeNull();
+  });
+
   it('tells the user up front that the code comes by email', async () => {
     const { wrap } = setup(() => ({ status: 200, body: challenge() }));
     await render(wrap(<EmailScreen onCodeSent={jest.fn()} />));

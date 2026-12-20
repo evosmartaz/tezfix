@@ -15,7 +15,9 @@ export function useTabBarScreenOptions() {
     headerShown: false,
     tabBarActiveTintColor: colors.primary,
     tabBarInactiveTintColor: colors.textMuted,
-    tabBarLabelStyle: { fontFamily: fonts.semibold, fontSize: 11 },
+    // An explicit line height (scaled with the font like the size) leaves room for descenders: at 1.5x the cedilla of
+    // the "ş" in "Sifarişlər" was cut off (TZ-029).
+    tabBarLabelStyle: { fontFamily: fonts.semibold, fontSize: 11, lineHeight: 16 },
     tabBarItemStyle: { paddingVertical: 4 },
     tabBarStyle: {
       backgroundColor: colors.surface,

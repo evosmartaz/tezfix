@@ -205,16 +205,15 @@ describe('create request (board 02 B3)', () => {
     await waitFor(() => expect(screen.getByTestId('address-picker')).toBeTruthy());
     await fireEvent(screen.getByTestId('tf-map'), 'regionDidChange', mapSettledAt(40.3801, 49.9002));
     await waitFor(() => expect(screen.getByTestId('address-current-text').props.children).toBe('Şəhriyar küç. 7, Xətai'), { timeout: 3000 });
-    // 2026-12-02: the map step keeps only the flat and the floor (no street/building/entrance fields, by request).
+    // 2026-12-02: no street/building/entrance fields on the map step; DT-01 (QA 1.0.0) removed the flat and floor too.
     expect(screen.queryByTestId('address-street')).toBeNull();
     expect(screen.queryByTestId('address-entrance')).toBeNull();
-    await fireEvent.changeText(screen.getByTestId('address-apartment'), '12');
-    await fireEvent.changeText(screen.getByTestId('address-floor'), '4');
+    expect(screen.queryByTestId('address-apartment')).toBeNull();
+    expect(screen.queryByTestId('address-floor')).toBeNull();
     await fireEvent(screen.getByTestId('address-save-toggle'), 'valueChange', true);
     await fireEvent.changeText(screen.getByTestId('address-label'), 'Ev');
     await fireEvent.press(screen.getByTestId('address-confirm'));
     await waitFor(() => expect(screen.getByTestId('request-address-text').props.children).toBe('Şəhriyar küç. 7, Xətai'));
-    expect(screen.getByText('mərtəbə 4, mənzil 12')).toBeTruthy();
 
     // Reopening the picker: the map reports its initial region (the current pin); that must not re-geocode and
     // overwrite the confirmed fields.
@@ -224,13 +223,12 @@ describe('create request (board 02 B3)', () => {
     await fireEvent(screen.getByTestId('tf-map'), 'regionDidChange', mapSettledAt(40.380100000001, 49.9002));
     await flush(1000);
     expect(api.find('GET', '/geo/reverse')).toHaveLength(reverseCalls);
-    expect(screen.getByTestId('address-apartment').props.value).toBe('12');
     await fireEvent.press(screen.getByTestId('address-confirm'));
 
     await fireEvent.press(screen.getByTestId('request-submit'));
     await waitFor(() => expect(api.find('POST', '/requests')).toHaveLength(1));
     expect(api.find('POST', '/requests')[0].body).toMatchObject({
-      address: { lat: 40.3801, lng: 49.9002, formatted: 'Şəhriyar küç. 7, Xətai', district: 'Xətai', street: 'Şəhriyar küç.', building: '7', floor: '4', apartment: '12' },
+      address: { lat: 40.3801, lng: 49.9002, formatted: 'Şəhriyar küç. 7, Xətai', district: 'Xətai', street: 'Şəhriyar küç.', building: '7' },
       saveAddressLabel: 'Ev',
     });
   });
@@ -359,8 +357,9 @@ describe('address confirm step (board B3a, UX-C02)', () => {
       screen.getByText('Küçə ünvanı tapılmadı. Xəritədə seçilmiş nöqtə göstərilir — ustanın düz gəlməsi üçün ünvanı yazın və təsdiqləyin.'),
     ).toBeTruthy();
     expect(screen.getByText('Küçə və bina')).toBeTruthy();
-    expect(screen.getByText('Mənzil / mərtəbə')).toBeTruthy();
-    expect(screen.getByText('istəyə bağlı')).toBeTruthy();
+    // DT-01 (product owner, QA 1.0.0): the flat / floor fields were removed from the address picker.
+    expect(screen.queryByText('Mənzil / mərtəbə')).toBeNull();
+    expect(screen.queryByTestId('address-street-apartment')).toBeNull();
     expect(screen.getByTestId('address-street-input').props.placeholder).toBe('Məs.: Atatürk pr. 45');
     expect(screen.getByTestId('address-street-coords').props.children).toBe('Xəritədə seçilmiş nöqtə: 40.40930, 49.86710');
     // The street is required.
@@ -368,17 +367,14 @@ describe('address confirm step (board B3a, UX-C02)', () => {
     expect(screen.getByText('Küçə və binanı yazın')).toBeTruthy();
 
     await fireEvent.changeText(screen.getByTestId('address-street-input'), 'Atatürk pr. 45');
-    await fireEvent.changeText(screen.getByTestId('address-street-apartment'), '12');
-    await fireEvent.changeText(screen.getByTestId('address-street-floor'), '4');
     await fireEvent.press(screen.getByTestId('address-street-confirm'));
     await waitFor(() => expect(screen.getByTestId('request-address-text').props.children).toBe('Atatürk pr. 45, Nərimanov'));
     expect(screen.queryByTestId('request-address-confirm')).toBeNull();
-    expect(screen.getByText('mərtəbə 4, mənzil 12')).toBeTruthy();
 
     await fireEvent.press(screen.getByTestId('request-submit'));
     await waitFor(() => expect(api.find('POST', '/requests')).toHaveLength(1));
     expect(api.find('POST', '/requests')[0].body).toMatchObject({
-      address: { lat: 40.4093, lng: 49.8671, formatted: 'Atatürk pr. 45, Nərimanov', district: 'Nərimanov', street: 'Atatürk pr. 45', floor: '4', apartment: '12' },
+      address: { lat: 40.4093, lng: 49.8671, formatted: 'Atatürk pr. 45, Nərimanov', district: 'Nərimanov', street: 'Atatürk pr. 45' },
     });
   });
 

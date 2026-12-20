@@ -62,6 +62,7 @@ export function validateRequestForm(v: RequestFormValues, ctx: RequestFormContex
   if (v.timing === 'SCHEDULED') {
     const s = validateScheduledAt(v.scheduledAt, ctx.now, ctx.config);
     if (s === 'SCHEDULE_REQUIRED') e.scheduledAt = 'request.errors.scheduleRequired';
+    else if (s === 'SCHEDULE_IN_PAST') e.scheduledAt = 'request.errors.scheduleInPast';
     else if (s === 'SCHEDULE_TOO_SOON') e.scheduledAt = 'request.errors.scheduleTooSoon';
     else if (s === 'SCHEDULE_TOO_FAR') e.scheduledAt = 'request.errors.scheduleTooFar';
   }

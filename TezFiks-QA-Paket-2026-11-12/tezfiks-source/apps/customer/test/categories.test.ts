@@ -65,6 +65,13 @@ describe('category search (tzFold)', () => {
     expect(searchCategories(items, '   ')).toHaveLength(servicesOf(items).length);
   });
 
+  // TZ-027: "kran" is the start of a plumbing keyword, so "ekran" (inside a word) no longer brings in the TV service.
+  it('matches inside words only when nothing matches a word start', () => {
+    const tv = { ...items[5], id: '20000000-0000-4000-a000-0000000000fd', slug: 'tv', name: 'TV / elektronika', names: { az: 'TV / elektronika', ru: 'ТВ / электроника', en: 'TV / electronics' }, keywords: ['televizor ekranı'] };
+    expect(slugs(searchCategories([...items, tv], 'kran'))).toEqual(['plumbing']);
+    expect(slugs(searchCategories([...items, tv], 'kranı'))).toEqual(['tv']);
+  });
+
   it('name-prefix matches rank before keyword matches', () => {
     const k = { ...items[5], id: '20000000-0000-4000-a000-0000000000fe', slug: 'kondisioner-2', name: 'Soyuducu', names: { az: 'Soyuducu', ru: 'Холодильник', en: 'Fridge' }, keywords: ['kondisioner'] };
     expect(slugs(searchCategories([...items, k], 'kondisioner'))).toEqual(['air-conditioning', 'kondisioner-2']);

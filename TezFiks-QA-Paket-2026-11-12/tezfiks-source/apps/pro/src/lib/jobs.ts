@@ -274,3 +274,18 @@ export function mergeJobPages<T extends { id: string }>(pages: ReadonlyArray<{ i
   for (const p of pages) for (const it of p.items) if (!seen.has(it.id)) seen.set(it.id, it);
   return [...seen.values()];
 }
+
+export type FeeState = 'held' | 'captured' | 'refunded';
+
+/**
+ * State of the platform fee as the handyman should read it. A hold that was never captured is released when the job
+ * ends without completion (free cancel, decline on arrival...); the API keeps refunded=false then, so a cancelled job
+ * used to say "rezerv edilib" although the money was back on the balance (TZ-022).
+ */
+export function feeStateOf(a: Pick<ProAssignment, 'status' | 'fee'>): FeeState | null {
+  const fee = a.fee;
+  if (!fee) return null;
+  if (fee.refunded) return 'refunded';
+  if (fee.captured) return 'captured';
+  return isTerminalAssignment(a.status) && a.status !== 'COMPLETED' ? 'refunded' : 'held';
+}

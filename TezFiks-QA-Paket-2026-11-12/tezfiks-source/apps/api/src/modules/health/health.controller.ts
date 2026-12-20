@@ -47,6 +47,7 @@ export class HealthController {
       scheduledMinLeadMin: s.scheduledMinLeadMin,
       scheduledMaxLeadDays: s.scheduledMaxLeadDays,
       contactUnlockEtaSec: s.contactUnlockEtaSec,
+      autoCompleteAfterMin: s.autoCompleteAfterMin,
       lowBalanceThreshold: s.lowBalanceThreshold,
       currency: 'AZN',
       supportPhone: this.env.SUPPORT_PHONE ?? null,

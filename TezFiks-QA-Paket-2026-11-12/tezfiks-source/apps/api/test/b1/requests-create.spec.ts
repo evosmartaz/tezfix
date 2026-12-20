@@ -159,6 +159,11 @@ describe('B1 request creation, list, get and classify-photo', () => {
       code: 'SCHEDULE_TOO_SOON',
       status: 400,
     });
+    // TZ-018: a past time gets its own code (it used to be SCHEDULE_TOO_SOON, which the app showed as "too soon").
+    await expect(createRequest(t, c, { timing: 'SCHEDULED', scheduledAt: new Date(now - 2 * 3600_000).toISOString() })).rejects.toMatchObject({
+      code: 'SCHEDULE_IN_PAST',
+      status: 400,
+    });
     await expect(createRequest(t, c, { timing: 'SCHEDULED', scheduledAt: new Date(now + 31 * 86_400_000).toISOString() })).rejects.toMatchObject({
       code: 'SCHEDULE_TOO_FAR',
     });

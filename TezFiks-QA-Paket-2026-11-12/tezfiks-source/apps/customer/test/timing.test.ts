@@ -42,6 +42,8 @@ describe('timing rules (İndi / Planla / Təcili)', () => {
     const { min, max } = scheduleBounds(NOW, cfg);
     expect(validateScheduledAt(min, NOW, cfg)).toBeNull();
     expect(validateScheduledAt(new Date(min.getTime() - 1), NOW, cfg)).toBe('SCHEDULE_TOO_SOON');
+    // TZ-018: a time already gone has its own error, not "too soon".
+    expect(validateScheduledAt(new Date(NOW.getTime() - 2 * 3600_000), NOW, cfg)).toBe('SCHEDULE_IN_PAST');
     expect(validateScheduledAt(max, NOW, cfg)).toBeNull();
     expect(validateScheduledAt(new Date(max.getTime() + 1), NOW, cfg)).toBe('SCHEDULE_TOO_FAR');
     expect(validateScheduledAt(null, NOW, cfg)).toBe('SCHEDULE_REQUIRED');
