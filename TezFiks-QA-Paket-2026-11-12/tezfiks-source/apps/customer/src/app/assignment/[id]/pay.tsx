@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -20,7 +20,7 @@ import {
   useT,
   useToast,
 } from '@tezfiks/mobile';
-import { qk, useAssignment, useRequest } from '../../../data/queries';
+import { qk, useAssignment, usePublicConfig, useRequest } from '../../../data/queries';
 import { useCheckout } from '../../../hooks/useCheckout';
 import { useKeyRegistry } from '../../../hooks/useAssignmentLive';
 import { PAYMENT_RETURN_URL, type CheckoutOutcome } from '../../../lib/payments';
@@ -43,6 +43,13 @@ export default function PayRoute() {
   const [method, setMethod] = useState<PaymentMethod>('CARD');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ tone: 'danger' | 'warning'; text: string } | null>(null);
+  const config = usePublicConfig();
+  // TZ-011: without a real payment provider (production today) the server answers PAYMENTS_UNAVAILABLE, so the card
+  // option is not offered and cash is chosen instead of a card that cannot be charged.
+  const cardPayments = config.data?.cardPayments !== false;
+  useEffect(() => {
+    if (!cardPayments) setMethod('CASH');
+  }, [cardPayments]);
 
   const back = () => (router.canGoBack() ? router.back() : router.replace(`/assignment/${id}` as never));
 
@@ -187,7 +194,13 @@ export default function PayRoute() {
         {t('pay.methodTitle')}
       </AppText>
       {option('CASH', 'cash-outline', t('pay.cash'), t('pay.cashHint'))}
-      {option('CARD', 'card-outline', t('pay.card'), t('pay.cardHint'))}
+      {cardPayments ? option('CARD', 'card-outline', t('pay.card'), t('pay.cardHint')) : null}
+      {/* TZ-014: an unanswered price closes the job as paid in cash; the customer has to know that before it happens. */}
+      {a.status === 'PRICE_PROPOSED' && config.data?.autoCompleteAfterMin ? (
+        <AppText variant="caption" color="textMuted" style={styles.autoCash} testID="pay-auto-cash">
+          {autoCashText(t, config.data.autoCompleteAfterMin)}
+        </AppText>
+      ) : null}
 
       {method === 'CARD' ? (
         // Board C1: black card, "TezFiks Zəmanəti" and the explanation in white.
@@ -214,6 +227,12 @@ export default function PayRoute() {
 }
 
 /** Summary row: muted label left, value right; the agreed total is bold with the amount in H1 (board C1 "45,00 ₼"). */
+/** "... in 24 hours ...": whole hours when the setting is whole hours (production 1440 min), else minutes (demo 10 min). */
+function autoCashText(t: (key: string, opts?: Record<string, unknown>) => string, minutes: number): string {
+  const time = minutes % 60 === 0 ? t('common:units.hours', { count: minutes / 60 }) : t('common:units.minutes', { count: minutes });
+  return t('pay.autoCash', { time });
+}
+
 function Line({ label, value, strong, testID }: { label: string; value: string; strong?: boolean; testID?: string }) {
   return (
     <View style={styles.lineRow}>
@@ -231,6 +250,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   block: { marginBottom: spacing.md },
   option: { marginBottom: spacing.sm },
+  autoCash: { marginBottom: spacing.md },
   optionText: { flex: 1, marginHorizontal: spacing.md },
   iconBox: { width: 44, height: 44, borderRadius: radii.sm, backgroundColor: colors.surfaceMuted, alignItems: 'center', justifyContent: 'center' },
   label: { marginTop: spacing.sm, marginBottom: spacing.sm },

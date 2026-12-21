@@ -23,7 +23,10 @@ export default function CustomerHome() {
   const categories = useCategories();
   const account = useCustomerAccount();
   const active = useRequestList('active');
-  const location = useCurrentLocation();
+  // TZ-004: expo-router mounts this screen for a moment before the entry redirect sends a signed-out user to login,
+  // so the system location dialog popped up over the login screen. Ask only once a session exists.
+  const signedIn = useAuth((s) => s.status === 'signedIn' && !!s.me);
+  const location = useCurrentLocation({ auto: signedIn });
   const coords = location.coords;
   const place = useQuery({
     queryKey: coords ? qk.reverse(coords.lat, coords.lng, locale) : ['geo', 'reverse', 'none'],

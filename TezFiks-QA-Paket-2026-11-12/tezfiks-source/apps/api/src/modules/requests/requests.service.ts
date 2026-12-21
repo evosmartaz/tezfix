@@ -80,6 +80,8 @@ export class RequestsService {
       scheduledAt = new Date(body.scheduledAt!);
       const min = now.getTime() + s.scheduledMinLeadMin * 60_000;
       const max = now.getTime() + s.scheduledMaxLeadDays * 86_400_000;
+      // TZ-018: a time that has already passed is not "too soon"; say so with its own code.
+      if (scheduledAt.getTime() < now.getTime()) throw new ApiException('SCHEDULE_IN_PAST', { earliest: new Date(min).toISOString() });
       if (scheduledAt.getTime() < min) throw new ApiException('SCHEDULE_TOO_SOON', { earliest: new Date(min).toISOString() });
       if (scheduledAt.getTime() > max) throw new ApiException('SCHEDULE_TOO_FAR', { latest: new Date(max).toISOString() });
     }

@@ -52,6 +52,9 @@ export default function TipRoute() {
   }
 
   const amount = amountFromPicker(value);
+  // TZ-020: the tip is not paid yet and an amount outside the limits (99 999 ₼) will never be: it stays out of the sum,
+  // and the sum is not called "paid" while it holds an unpaid tip.
+  const validTip = amount !== null && !validatePaymentAmount(amount) ? amount : null;
 
   const send = async () => {
     const problem = validatePaymentAmount(amount);
@@ -122,7 +125,10 @@ export default function TipRoute() {
             <AmountPicker
               presets={TIP_PRESETS}
               value={value}
-              onChange={setValue}
+              onChange={(v) => {
+                setValue(v);
+                setError(null); // TZ-019: the old error goes with the old amount.
+              }}
               label={t('tip.custom')}
               otherLabel={t('tip.other')}
               error={error}
@@ -130,14 +136,23 @@ export default function TipRoute() {
             />
             {/* UX-C18: what was paid for the work, the tip and the sum. */}
             <View style={styles.divider} />
-            {a.price ? <Line label={t('tip.workFee')} value={formatMoney(a.price.total, locale)} testID="tip-work" /> : null}
-            <Line label={t('tip.tipLine')} value={amount ? formatMoney(amount, locale) : '—'} testID="tip-line" />
+            {/* TZ-016: labour and materials on their own lines, as on the payment screen. */}
+            {a.price ? <Line label={t('tip.workFee')} value={formatMoney(a.price.labor, locale)} testID="tip-work" /> : null}
+            {a.price && a.price.materials > 0 ? (
+              <Line label={t('tip.materialsLine')} value={formatMoney(a.price.materials, locale)} testID="tip-materials" />
+            ) : null}
+            <Line label={t('tip.tipLine')} value={validTip ? formatMoney(validTip, locale) : '—'} testID="tip-line" />
             {a.price ? (
-              <Line label={t('tip.total')} value={formatMoney(a.price.total + (amount ?? 0), locale)} strong testID="tip-total" />
+              <Line
+                label={t(validTip ? 'tip.totalWithTip' : 'tip.total')}
+                value={formatMoney(a.price.total + (validTip ?? 0), locale)}
+                strong
+                testID="tip-total"
+              />
             ) : null}
           </Card>
           <Button
-            title={amount ? t('tip.send', { amount: formatMoney(amount, locale) }) : t('tracking.tip')}
+            title={validTip ? t('tip.send', { amount: formatMoney(validTip, locale) }) : t('tracking.tip')}
             onPress={() => void send()}
             loading={busy || checkout.running}
             testID="tip-send"

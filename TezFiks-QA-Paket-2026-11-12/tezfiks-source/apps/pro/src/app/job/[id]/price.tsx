@@ -99,6 +99,12 @@ export default function PriceEntry() {
     }
   };
 
+  // TZ-009: an amount typed after a failed submit clears the old "Məbləği daxil edin" at once.
+  const typeOnKeypad = (v: string) => {
+    setDraft((d) => ({ ...d, [field]: v }));
+    if (error) setError(null);
+  };
+
   // UX-P16: the field the keypad types into is outlined (2 dp primary border) and tagged "redaktə olunur".
   const row = (f: PriceField, label: string) => {
     const active = field === f;
@@ -133,7 +139,16 @@ export default function PriceEntry() {
     <Screen
       scroll
       testID="price-screen"
-      footer={allowed ? <Button title={t('price.submit')} onPress={review} loading={saving} testID="price-submit" /> : undefined}
+      // TZ-010: the keypad sits in the pinned footer, right above the button, so its last row (".", "0", delete) is
+      // always on screen; it used to be the end of the scrolling content and slid under the button.
+      footer={
+        allowed ? (
+          <View>
+            <Keypad value={draft[field]} onChange={typeOnKeypad} testID="price-keypad" />
+            <Button title={t('price.submit')} onPress={review} loading={saving} testID="price-submit" style={styles.submit} />
+          </View>
+        ) : undefined
+      }
     >
       <Header title={job ? t('price.title', { number: job.requestNumber }) : t('price.total')} subtitle={t('price.subtitle')} onBack={back} />
       {data.isLoading ? <LoadingState /> : null}
@@ -166,7 +181,6 @@ export default function PriceEntry() {
               {error}
             </AppText>
           ) : null}
-          <Keypad value={draft[field]} onChange={(v) => setDraft((d) => ({ ...d, [field]: v }))} testID="price-keypad" />
         </View>
       ) : null}
       <BottomSheet visible={!!reviewing} onClose={() => setReviewing(null)} title={t('price.confirm.title')} testID="price-confirm-sheet">
@@ -232,6 +246,7 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   warningText: { flex: 1, marginLeft: spacing.sm },
+  submit: { marginTop: spacing.sm },
   confirmRow: { flexDirection: 'row', marginTop: spacing.lg },
   confirmAction: { flex: 1, marginHorizontal: spacing.xs },
 });

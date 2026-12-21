@@ -8,6 +8,7 @@ export * from './errors';
 export * from './settings';
 export * from './policy';
 export * from './text';
+export * from './iban';
 export * from './contract/define';
 export * from './contract/common';
 export * from './contract/domains/wallet';

@@ -19,7 +19,7 @@ import {
   spacing,
   useT,
 } from '@tezfiks/mobile';
-import { addressDetails, addressLine, cancelInfo, navigationTargets, statusTone, type JobVisibility } from '../lib/jobs';
+import { addressDetails, addressLine, cancelInfo, feeStateOf, navigationTargets, statusTone, type JobVisibility } from '../lib/jobs';
 
 /** Whose job the viewer looks at: their own ("Yoldayam", 1st person, UX-P14) or a company worker's (manager views). */
 export type StatusPerspective = 'self' | 'manager';
@@ -232,7 +232,7 @@ export function MoneyBlock({ job, visibility }: { job: ProAssignment; visibility
   const price = visibility.price ? job.price : null;
   const fee = visibility.fee ? job.fee : null;
   if (!price && !fee) return null;
-  const feeState = fee ? (fee.refunded ? 'refunded' : fee.captured ? 'captured' : 'held') : null;
+  const feeState = fee ? feeStateOf(job) : null;
   return (
     <Card style={styles.block} testID="job-money">
       {price ? (

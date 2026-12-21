@@ -220,7 +220,10 @@ describe('tip and rating', () => {
     expect(screen.getByTestId('tip-amount-preset-500').props.accessibilityState.selected).toBe(false);
     // UX-C18 (board C2): "Cəmi ödənildi" with the job fee / tip breakdown.
     expect(within(screen.getByTestId('tip-work')).getByText('İş haqqı')).toBeTruthy();
-    expect(within(screen.getByTestId('tip-work')).getByText(nb('45,00 ₼'))).toBeTruthy();
+    // TZ-016 (QA 1.0.0): the labour line shows the labour (35 ₼) and the materials get their own line; it used to show the
+    // total (45 ₼) as "İş haqqı". This assertion changed with that fix.
+    expect(within(screen.getByTestId('tip-work')).getByText(nb('35,00 ₼'))).toBeTruthy();
+    expect(within(screen.getByTestId('tip-materials')).getByText(nb('10,00 ₼'))).toBeTruthy();
     expect(within(screen.getByTestId('tip-line')).getByText('—')).toBeTruthy();
     expect(within(screen.getByTestId('tip-total')).getByText('Cəmi ödənildi')).toBeTruthy();
     expect(within(screen.getByTestId('tip-total')).getByText(nb('45,00 ₼'))).toBeTruthy();

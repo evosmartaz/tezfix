@@ -46,6 +46,8 @@ export const healthEndpoints = {
       scheduledMinLeadMin: z.int(),
       scheduledMaxLeadDays: z.int(),
       contactUnlockEtaSec: z.int(),
+      /** Minutes after the handyman's price until an unanswered job closes as paid in cash (spec 4.5); the payment screen says so. */
+      autoCompleteAfterMin: z.int().optional(),
       lowBalanceThreshold: z.int(),
       currency: z.string(),
       supportPhone: z.string().nullable(),

@@ -2,6 +2,7 @@ import {
   addressDetails,
   canEnterPrice,
   cancelInfo,
+  feeStateOf,
   isActiveJob,
   jobVisibility,
   mergeJobPages,
@@ -209,5 +210,20 @@ describe('home "Bu gün" tiles', () => {
   it('company worker of a WORKER-priced company keeps the earnings tile', () => {
     const p = proProfile({ kind: 'COMPANY_WORKER', company: { id: 'c', name: 'FixPro MMC', finalPriceEntry: 'WORKER' }, wallet: null });
     expect(todayTiles(p)).toEqual({ jobs: true, earnings: true, fees: false });
+  });
+});
+
+// TZ-022: a free cancel releases the fee hold, but the API keeps refunded=false; the handyman must not read "rezerv edilib".
+describe('feeStateOf', () => {
+  const fee = { amount: 1000, captured: false, refunded: false };
+  it('reads a released hold of a job that ended without completion as returned', () => {
+    expect(feeStateOf({ status: 'CANCELLED_FREE', fee })).toBe('refunded');
+    expect(feeStateOf({ status: 'DECLINED_ON_ARRIVAL', fee })).toBe('refunded');
+  });
+  it('keeps "held" while the job runs and follows the API flags otherwise', () => {
+    expect(feeStateOf({ status: 'EN_ROUTE', fee })).toBe('held');
+    expect(feeStateOf({ status: 'COMPLETED', fee: { ...fee, captured: true } })).toBe('captured');
+    expect(feeStateOf({ status: 'CANCELLED_BY_CUSTOMER', fee: { ...fee, captured: true, refunded: true } })).toBe('refunded');
+    expect(feeStateOf({ status: 'ACCEPTED', fee: null })).toBeNull();
   });
 });

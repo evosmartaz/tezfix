@@ -5,7 +5,8 @@
   },
   "login": {
     "codeViaEmail": "Təsdiq kodunu e-poçtunuza göndərəcəyik",
-    "emailPlaceholder": "ad@gmail.com"
+    "emailPlaceholder": "ad@gmail.com",
+    "serviceUnavailable": "Xidmət müvəqqəti əlçatan deyil. Bir az sonra yenidən cəhd edin"
   },
   "languages": {
     "az": "Azərbaycanca",
@@ -58,7 +59,8 @@
     "offline": "İnternet bağlantısı yoxdur",
     "reconnecting": "Bağlantı bərpa olunur...",
     "saved": "Yadda saxlanıldı",
-    "mapUnavailable": "Xəritə əlçatan deyil"
+    "mapUnavailable": "Xəritə əlçatan deyil",
+    "mapLabel": "Xəritə"
   },
   "units": {
     "minutes_one": "{{count}} dəq",
@@ -69,6 +71,8 @@
     "workers_other": "{{count}} usta",
     "days_one": "{{count}} gün",
     "days_other": "{{count}} gün",
+    "hours_one": "{{count}} saat",
+    "hours_other": "{{count}} saat",
     "seconds_one": "{{count}} saniyə",
     "seconds_other": "{{count}} saniyə",
     "starLabel": "{{value}} ulduz"
@@ -278,6 +282,7 @@
     "CATEGORY_NOT_INSTANT": "Bu xidmət ani sifariş üçün deyil",
     "EMERGENCY_NOT_ALLOWED": "Bu xidmət üçün təcili sifariş mümkün deyil",
     "SCHEDULE_TOO_SOON": "Seçilmiş vaxt çox yaxındır",
+    "SCHEDULE_IN_PAST": "Keçmiş vaxt seçilə bilməz",
     "SCHEDULE_TOO_FAR": "Seçilmiş vaxt çox uzaqdır",
     "GUARANTEE_NOT_AVAILABLE": "Zəmanət yalnız kartla ödənilmiş işlərə şamil olunur",
     "ALREADY_RATED": "Artıq qiymətləndirmisiniz",

@@ -5,7 +5,8 @@
   },
   "login": {
     "codeViaEmail": "Мы отправим код подтверждения на вашу эл. почту",
-    "emailPlaceholder": "name@gmail.com"
+    "emailPlaceholder": "name@gmail.com",
+    "serviceUnavailable": "Сервис временно недоступен. Попробуйте ещё раз чуть позже"
   },
   "languages": {
     "az": "Azərbaycanca",
@@ -58,7 +59,8 @@
     "offline": "Нет подключения к интернету",
     "reconnecting": "Восстанавливаем соединение...",
     "saved": "Сохранено",
-    "mapUnavailable": "Карта недоступна"
+    "mapUnavailable": "Карта недоступна",
+    "mapLabel": "Карта"
   },
   "units": {
     "minutes_one": "{{count}} минута",
@@ -75,6 +77,10 @@
     "days_few": "{{count}} дня",
     "days_many": "{{count}} дней",
     "days_other": "{{count}} дня",
+    "hours_one": "{{count}} час",
+    "hours_few": "{{count}} часа",
+    "hours_many": "{{count}} часов",
+    "hours_other": "{{count}} часа",
     "seconds_one": "{{count}} секунда",
     "seconds_few": "{{count}} секунды",
     "seconds_many": "{{count}} секунд",
@@ -286,6 +292,7 @@
     "CATEGORY_NOT_INSTANT": "Эта услуга не заказывается мгновенно",
     "EMERGENCY_NOT_ALLOWED": "Срочный заказ для этой услуги недоступен",
     "SCHEDULE_TOO_SOON": "Выбранное время слишком близко",
+    "SCHEDULE_IN_PAST": "Нельзя выбрать прошедшее время",
     "SCHEDULE_TOO_FAR": "Выбранное время слишком далеко",
     "GUARANTEE_NOT_AVAILABLE": "Гарантия действует только для работ, оплаченных картой",
     "ALREADY_RATED": "Вы уже поставили оценку",

@@ -49,11 +49,13 @@ describe('address search via Mapbox Search Box', () => {
   it('asks Search Box in Azerbaijan near the pin with the session token and maps the suggestions to "mapbox:" ids', async () => {
     fake.respond(() => jsonResponse(suggestOk));
     const out = await t.client(token, 'az').call(api.geo.autocomplete, { query: { q: 'Gənclik', sessionToken: 'sess-token-123', lat: 40.4, lng: 49.85 } });
+    // TZ-013 (QA 1.0.0): streets and addresses come before places, and for az the English "Baku" / "Azerbaijan" of
+    // the place text are written in Azerbaijani. This expectation changed with that fix.
     expect(out).toEqual({
       items: [
-        { placeId: 'mapbox:dXJuOm1ieHBvaTox', primary: '28 Mall', secondary: 'Baku, AZ1014, Azerbaijan' },
-        { placeId: 'mapbox:street-1', primary: 'Nizami Street', secondary: 'Baku, AZ1001, Azerbaijan' },
+        { placeId: 'mapbox:street-1', primary: 'Nizami Street', secondary: 'Bakı, AZ1001, Azərbaycan' },
         { placeId: 'mapbox:addr-1', primary: 'Nizami küçəsi 25', secondary: 'Nizami küçəsi 25, Bakı' },
+        { placeId: 'mapbox:dXJuOm1ieHBvaTox', primary: '28 Mall', secondary: 'Bakı, AZ1014, Azərbaycan' },
       ],
       source: 'mapbox',
     });
@@ -154,7 +156,8 @@ describe('address search via Mapbox Search Box', () => {
       }),
     );
     const out = await t.client(token, 'az').call(api.geo.place, { params: { placeId: 'mapbox:street-1' } });
-    expect(out).toMatchObject({ formatted: 'Nizami Street, Baku, AZ1001, Azerbaijan', placeId: 'mapbox:street-1', street: 'Nizami Street', building: null, source: 'mapbox' });
+    // TZ-013 (QA 1.0.0): for az the English city and country names are written in Azerbaijani.
+    expect(out).toMatchObject({ formatted: 'Nizami Street, Bakı, AZ1001, Azərbaycan', placeId: 'mapbox:street-1', street: 'Nizami Street', building: null, source: 'mapbox' });
     const url = new URL(fake.calls[0]!.url);
     expect(url.searchParams.get('session_token')).toMatch(/^[0-9a-f-]{36}$/);
     expect(url.searchParams.has('language')).toBe(false);

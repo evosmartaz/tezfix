@@ -53,7 +53,9 @@ export default function CustomerWallet() {
                 {t('wallet.held', { amount: formatMoney(w.held, locale) })}
               </AppText>
             ) : null}
+            {/* TZ-025: a white button on the black card; the primary (#111) one almost vanished into it. */}
             <Button
+              variant="outline"
               title={t('wallet.topUp')}
               onPress={() => setSheet({ open: true, amount: w.isDebt ? -w.posted : null })}
               style={styles.topUp}

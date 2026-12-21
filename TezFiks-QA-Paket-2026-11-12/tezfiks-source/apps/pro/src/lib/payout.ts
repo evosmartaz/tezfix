@@ -1,6 +1,6 @@
-import type { PayoutMethodType } from '@tezfiks/shared';
+import { ibanChecksumValid, type PayoutMethodType } from '@tezfiks/shared';
 
-/** Same rules as the server (apps/api payout-method.ts): Luhn card 16-19 digits; AZ IBAN = AZ + 2 digits + 4 letters + 20 alphanumerics. */
+/** Same rules as the server (apps/api payout-method.ts): Luhn card 16-19 digits; AZ IBAN = AZ + 2 digits + 4 letters + 20 alphanumerics with valid mod-97 check digits. */
 export const AZ_IBAN_RE = /^AZ\d{2}[A-Z]{4}[A-Z0-9]{20}$/;
 
 export function luhnValid(digits: string): boolean {
@@ -59,7 +59,8 @@ export function validatePayoutForm(form: PayoutForm): {
     if (number.length < 16 || !luhnValid(number)) errors.number = 'invalidCard';
   } else {
     number = sanitizeIban(form.number);
-    if (!AZ_IBAN_RE.test(number)) errors.number = 'invalidIban';
+    // TZ-023: check digits too (mod 97), like the server.
+    if (!AZ_IBAN_RE.test(number) || !ibanChecksumValid(number)) errors.number = 'invalidIban';
   }
   const holderName = (form.holderName ?? '').trim().replace(/\s+/g, ' ');
   if (holderName.length < 3 || holderName.length > 100) errors.holderName = 'holderRequired';

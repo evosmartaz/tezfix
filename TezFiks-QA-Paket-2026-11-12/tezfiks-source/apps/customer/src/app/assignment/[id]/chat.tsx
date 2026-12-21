@@ -222,7 +222,8 @@ function Bubble({ m, mine, onRetry }: { m: ChatItem; mine: boolean; onRetry: (m:
 
 const styles = StyleSheet.create({
   list: { paddingVertical: spacing.sm, flexGrow: 1 },
-  empty: { marginVertical: spacing.xl, transform: [{ scaleY: -1 }] },
+  // No flip here: the inverted list does not flip its empty component, and the extra scaleY turned the text upside down (TZ-015).
+  empty: { marginVertical: spacing.xl },
   bubbleRow: { flexDirection: 'row', marginVertical: spacing.xs },
   left: { justifyContent: 'flex-start' },
   right: { justifyContent: 'flex-end' },

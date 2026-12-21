@@ -4,7 +4,7 @@ import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { DEFAULT_SETTINGS, api, formatDate, formatMoney, formatPhone, type CustomerAssignment } from '@tezfiks/shared';
+import { DEFAULT_SETTINGS, api, formatDate, formatMoney, formatPhone, isTerminalAssignment, type CustomerAssignment } from '@tezfiks/shared';
 import {
   AppText,
   Banner,
@@ -215,7 +215,10 @@ export default function AssignmentTrackingRoute() {
 
   // Board B5 buttons row: grey "Zəng · 5 dəq qalanda" (disabled until the contact unlock) and black "Mesaj yaz".
   const unlockMin = Math.round((config.data?.contactUnlockEtaSec ?? DEFAULT_SETTINGS.contactUnlockEtaSec) / 60);
-  const contactBlock = (
+  // TZ-028: a cancelled / declined job has no one to call or write to ("5 dəq qalanda" made no sense there). A
+  // completed job keeps the row: its chat stays open for a while after the work.
+  const contactEnded = isTerminalAssignment(a.status) && a.status !== 'COMPLETED';
+  const contactBlock = contactEnded ? null : (
     <>
       <View style={styles.contactRow}>
         <Button
@@ -351,6 +354,8 @@ export default function AssignmentTrackingRoute() {
           >
             {freeCancel}
           </MapTopBar>
+          {/* TZ-024: the map runs under the status bar; a light band keeps the clock and icons readable over map labels. */}
+          <View pointerEvents="none" style={[styles.statusScrim, { height: insets.top }]} testID="tracking-status-scrim" />
         </View>
         <MapSheet
           testID="tracking-sheet"
@@ -454,6 +459,7 @@ export default function AssignmentTrackingRoute() {
 }
 
 const styles = StyleSheet.create({
+  statusScrim: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: 'rgba(245, 245, 245, 0.85)' },
   flex: { flex: 1 },
   block: { marginBottom: spacing.md },
   line: { marginTop: spacing.sm },

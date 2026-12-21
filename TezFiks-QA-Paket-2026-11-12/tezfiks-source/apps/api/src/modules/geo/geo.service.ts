@@ -42,6 +42,24 @@ const MAPBOX_LANGUAGE: Record<Locale, string | null> = { az: null, ru: 'ru', en:
 /** Suggestions that resolve to one point (not categories, brands, countries or regions). */
 const MAPBOX_SUGGESTION_TYPES = new Set(['poi', 'address', 'street', 'neighborhood', 'locality', 'place']);
 
+/** A street or a house address is what the customer looks for; places (shops, salons) follow them (TZ-013). */
+const MAPBOX_ADDRESS_TYPES = new Set(['address', 'street']);
+/**
+ * Search Box has no Azerbaijani, so its place text is in English ("Baku, 1005, Azerbaijan"). For az the well-known
+ * names are put back into Azerbaijani (TZ-013); street and place names come from the local data and stay as they are.
+ */
+const AZ_PLACE_NAMES: ReadonlyArray<[RegExp, string]> = [
+  [/\bBaku\b/g, 'Bak\u0131'],
+  [/\bAzerbaijan\b/g, 'Az\u0259rbaycan'],
+  [/\bSumgait\b/g, 'Sumqay\u0131t'],
+  [/\bGanja\b/g, 'G\u0259nc\u0259'],
+];
+
+function localizePlaceText(text: string | null, locale: Locale): string | null {
+  if (!text || locale !== 'az') return text;
+  return AZ_PLACE_NAMES.reduce((acc, [re, az]) => acc.replace(re, az), text);
+}
+
 export type GeoSource = 'google' | 'fallback';
 /** Who answered an address search or a place lookup. */
 export type PlaceSource = GeoSource | 'mapbox';
@@ -406,15 +424,20 @@ export class GeoService {
     if (language) qs.set('language', language);
     try {
       const body = await this.getJson(`${MAPBOX_SUGGEST_URL}?${qs.toString()}`, { method: 'GET' });
+      // Three groups, each in Mapbox's order: nearby addresses/streets, nearby places (TZ-013), then everything far away.
       const near: AutocompleteItem[] = [];
+      const nearPlaces: AutocompleteItem[] = [];
       const far: AutocompleteItem[] = [];
       for (const s of (body?.suggestions ?? []) as MapboxSuggestion[]) {
         const primary = s.name?.trim();
         if (!s.mapbox_id || !primary || !MAPBOX_SUGGESTION_TYPES.has(s.feature_type ?? '')) continue;
-        const item = { placeId: `${MAPBOX_PLACE_PREFIX}${s.mapbox_id}`, primary, secondary: s.place_formatted?.trim() || s.full_address?.trim() || null };
-        (typeof s.distance === 'number' && s.distance > AUTOCOMPLETE_BIAS_RADIUS_M ? far : near).push(item);
+        const secondary = localizePlaceText(s.place_formatted?.trim() || s.full_address?.trim() || null, locale);
+        const item = { placeId: `${MAPBOX_PLACE_PREFIX}${s.mapbox_id}`, primary, secondary };
+        const isFar = typeof s.distance === 'number' && s.distance > AUTOCOMPLETE_BIAS_RADIUS_M;
+        const isAddress = MAPBOX_ADDRESS_TYPES.has(s.feature_type ?? '');
+        (isFar ? far : isAddress ? near : nearPlaces).push(item);
       }
-      return { items: [...near, ...far], source: 'mapbox' };
+      return { items: [...near, ...nearPlaces, ...far], source: 'mapbox' };
     } catch (e) {
       // The URL holds the token: log the error only.
       this.log.warn(`mapbox suggest failed: ${(e as Error).message}`);
@@ -448,7 +471,7 @@ export class GeoService {
     return {
       lat,
       lng,
-      formatted: mapboxFormatted(name, p.place_formatted, p.full_address) ?? coordinatesText(lat, lng),
+      formatted: localizePlaceText(mapboxFormatted(name, p.place_formatted, p.full_address), locale) ?? coordinatesText(lat, lng),
       placeId: `${MAPBOX_PLACE_PREFIX}${p.mapbox_id ?? mapboxId}`,
       district: this.fallbackDistrict(lat, lng, locale),
       street,
