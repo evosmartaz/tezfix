@@ -121,7 +121,7 @@ The API address is baked in at build time. For each app:
 ```bash
 cd apps/customer                                      # or apps/pro
 export EXPO_PUBLIC_API_URL=https://evosmart.az/tezfix/api
-export EXPO_PUBLIC_MAPBOX_TOKEN=pk....                # map tiles (Mapbox public token; see "Status" below)
+export EXPO_PUBLIC_MAPBOX_TOKEN=pk....                # fallback map tiles (Mapbox public token; see "Status" below)
 export TEZFIKS_RELEASE_STORE_FILE=...                 # + _STORE_PASSWORD, _KEY_ALIAS, _KEY_PASSWORD: docs/android-release-signing.md
 npx expo prebuild --platform android --clean          # always --clean: Gradle does not notice changed EXPO_PUBLIC_* values
 cd android && ./gradlew assembleRelease               # APK: android/app/build/outputs/apk/release/app-release.apk
@@ -173,9 +173,13 @@ Before real users:
   or with only one of `SMTP_USER` / `SMTP_PASS`. Publish SPF and DKIM (and ideally DMARC) DNS records for the domain in
   `MAIL_FROM`, as the mail provider describes, or the codes land in spam. Codes: 6 digits, valid 5 minutes, 60 s resend
   cooldown, 5 per hour per address and 20 per hour per IP, 5 wrong attempts. WhatsApp / Meta is no longer needed.
-- **Maps:** the apps draw the map with MapLibre (no Google Maps SDK or Android key) from Mapbox raster tiles (Static
-  Tiles API, 512 px); `EXPO_PUBLIC_MAPBOX_TOKEN` at build time, and a build without it shows "map unavailable" instead
-  of a map. The panel uses Mapbox tiles when `NEXT_PUBLIC_MAPBOX_TOKEN` is set at image build time (or the Google map
+- **Maps:** the apps draw the map with MapLibre (no Google Maps SDK or Android key) as a vector map: OpenStreetMap
+  data in the OpenMapTiles schema from the public OpenFreeMap instance (no key, no usage limit, no SLA), styled in
+  `packages/mobile/src/map/vectorStyle.ts` with street names in the app language, house numbers and metro stations.
+  `EXPO_PUBLIC_MAP_TILES_URL` / `EXPO_PUBLIC_MAP_GLYPHS_URL` point a build at another OpenMapTiles-schema server (for
+  example a self-hosted one). The Mapbox raster tiles (Static Tiles API, 512 px, labels in English;
+  `EXPO_PUBLIC_MAPBOX_TOKEN` at build time) are the fallback: the map switches to them when its first view is not
+  drawn in 7 s and the tile server does not answer; a build without the token has no fallback. The panel uses Mapbox tiles when `NEXT_PUBLIC_MAPBOX_TOKEN` is set at image build time (or the Google map
   with `NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY`, otherwise OpenStreetMap tiles, fine for development only). Optional `*_MAPBOX_STYLE` picks a Mapbox Studio style. A secret `sk.*` token fails the build. Without a
   payment method the Mapbox account is usage-limited (tiles stop at the limit). Traffic-aware ETAs still need
   `GOOGLE_MAPS_SERVER_KEY`. Address search and the street under the map pin use it too; without it, and with

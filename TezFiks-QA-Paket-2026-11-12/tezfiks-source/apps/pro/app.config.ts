@@ -11,6 +11,9 @@ if (MAPBOX_TOKEN && !MAPBOX_TOKEN.startsWith('pk.')) {
   throw new Error('EXPO_PUBLIC_MAPBOX_TOKEN must be a Mapbox public token (pk.*), never a secret sk.* token.');
 }
 const MAPBOX_STYLE = process.env.EXPO_PUBLIC_MAPBOX_STYLE?.trim() || null;
+/** Vector map tiles (TileJSON URL) and label fonts; unset = the public OpenFreeMap instance (packages/mobile vectorStyle.ts). */
+const MAP_TILES_URL = process.env.EXPO_PUBLIC_MAP_TILES_URL?.trim() || null;
+const MAP_GLYPHS_URL = process.env.EXPO_PUBLIC_MAP_GLYPHS_URL?.trim() || null;
 /** Terms of use and privacy pages; when both are set the login screen shows them as links (UX-C14), else plain text. */
 const TERMS_URL = process.env.EXPO_PUBLIC_TERMS_URL?.trim() || null;
 const PRIVACY_URL = process.env.EXPO_PUBLIC_PRIVACY_URL?.trim() || null;
@@ -102,6 +105,8 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => ({
     apiUrl: API_URL,
     mapboxToken: MAPBOX_TOKEN,
     mapboxStyle: MAPBOX_STYLE,
+    mapTilesUrl: MAP_TILES_URL,
+    mapGlyphsUrl: MAP_GLYPHS_URL,
     termsUrl: TERMS_URL,
     privacyUrl: PRIVACY_URL,
   },

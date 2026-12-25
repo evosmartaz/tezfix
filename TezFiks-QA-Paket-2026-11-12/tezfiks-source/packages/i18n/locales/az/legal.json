@@ -1,6 +1,6 @@
 {
   "meta": {
-    "updated": "Son yenilənmə: 7 dekabr 2026",
+    "updated": "Son yenilənmə: 25 dekabr 2026",
     "language": "Dil",
     "missing": "[{{field}} göstərilməyib]",
     "draft": "Bu mətn qaralamadır və hüquqi yoxlamanı gözləyir."
@@ -47,11 +47,11 @@
       },
       "s07": {
         "title": "Məlumatları kimlərlə paylaşırıq",
-        "body": "Fərdi məlumatlarınızı satmırıq və reklam məqsədilə heç kimlə paylaşmırıq. Məlumatları yalnız xidməti göstərmək üçün bizim adımıza işləyən aşağıdakı xidmət provayderlərinə və yalnız lazım olan həcmdə ötürürük:\n\n- E-poçt göndərmə provayderi — giriş kodlarını çatdırmaq üçün: e-poçt ünvanınız və birdəfəlik kod.\n- Google — ünvan axtarışı, ünvan və koordinatların müəyyən edilməsi, marşrut və yol vaxtının hesablanması üçün: axtarış mətni, ünvanlar və koordinatlar. Həmçinin push bildirişlərinin çatdırılması üçün Firebase Cloud Messaging: bildiriş tokeni və bildirişin mətni.\n- Mapbox — tətbiqlərdə xəritəni göstərmək üçün: xəritə fraqmentləri yüklənərkən cihazınızın IP ünvanı və baxılan xəritə sahəsi.\n- Anthropic — yalnız «Şəkil ilə tap» funksiyası aktiv olduqda və siz ondan istifadə etdikdə: seçdiyiniz şəkil.\n- Hostinq və server provayderləri — məlumatların saxlanması və serverlərin işləməsi üçün.\n- Ödəniş provayderi — tətbiqdaxili kartla ödəniş mövcud olduqda, ödənişin həyata keçirilməsi üçün lazım olan məlumatlar.\n\nBundan əlavə, sifarişin icrası üçün lazım olan məlumatlar «Digər istifadəçilər nəyi görür» bölməsində təsvir olunduğu kimi sifarişin digər tərəfinə göstərilir. Qanunla tələb olunduqda məlumatları səlahiyyətli dövlət orqanlarına təqdim edə bilərik."
+        "body": "Fərdi məlumatlarınızı satmırıq və reklam məqsədilə heç kimlə paylaşmırıq. Məlumatları yalnız xidməti göstərmək üçün bizim adımıza işləyən aşağıdakı xidmət provayderlərinə və yalnız lazım olan həcmdə ötürürük:\n\n- E-poçt göndərmə provayderi — giriş kodlarını çatdırmaq üçün: e-poçt ünvanınız və birdəfəlik kod.\n- Google — ünvan axtarışı, ünvan və koordinatların müəyyən edilməsi, marşrut və yol vaxtının hesablanması üçün: axtarış mətni, ünvanlar və koordinatlar. Həmçinin push bildirişlərinin çatdırılması üçün Firebase Cloud Messaging: bildiriş tokeni və bildirişin mətni.\n- OpenFreeMap və Mapbox — tətbiqlərdə xəritəni göstərmək üçün: xəritə fraqmentləri yüklənərkən cihazınızın IP ünvanı və baxılan xəritə sahəsi.\n- Anthropic — yalnız «Şəkil ilə tap» funksiyası aktiv olduqda və siz ondan istifadə etdikdə: seçdiyiniz şəkil.\n- Hostinq və server provayderləri — məlumatların saxlanması və serverlərin işləməsi üçün.\n- Ödəniş provayderi — tətbiqdaxili kartla ödəniş mövcud olduqda, ödənişin həyata keçirilməsi üçün lazım olan məlumatlar.\n\nBundan əlavə, sifarişin icrası üçün lazım olan məlumatlar «Digər istifadəçilər nəyi görür» bölməsində təsvir olunduğu kimi sifarişin digər tərəfinə göstərilir. Qanunla tələb olunduqda məlumatları səlahiyyətli dövlət orqanlarına təqdim edə bilərik."
       },
       "s08": {
         "title": "Azərbaycandan kənarda emal",
-        "body": "Yuxarıda göstərilən provayderlərin bəziləri (məsələn, Google, Mapbox, Anthropic və e-poçt göndərmə provayderi) məlumatları Azərbaycandan kənarda yerləşən serverlərdə emal edə bilər. Belə hallarda yalnız müvafiq funksiyanın işləməsi üçün lazım olan məlumatları ötürürük. Bu ötürmələr həmin funksiyaların işləməsi üçün zəruridir."
+        "body": "Yuxarıda göstərilən provayderlərin bəziləri (məsələn, Google, Mapbox, OpenFreeMap, Anthropic və e-poçt göndərmə provayderi) məlumatları Azərbaycandan kənarda yerləşən serverlərdə emal edə bilər. Belə hallarda yalnız müvafiq funksiyanın işləməsi üçün lazım olan məlumatları ötürürük. Bu ötürmələr həmin funksiyaların işləməsi üçün zəruridir."
       },
       "s09": {
         "title": "Məlumatları nə qədər saxlayırıq",

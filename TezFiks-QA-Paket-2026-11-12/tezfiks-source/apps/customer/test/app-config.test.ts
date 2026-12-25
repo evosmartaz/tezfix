@@ -57,6 +57,13 @@ describe('customer app.config', () => {
     const withToken = load({ EXPO_PUBLIC_MAPBOX_TOKEN: ' pk.test-token ', EXPO_PUBLIC_MAPBOX_STYLE: 'evosmart/brand-v2' });
     expect(withToken.extra?.mapboxToken).toBe('pk.test-token');
     expect(withToken.extra?.mapboxStyle).toBe('evosmart/brand-v2');
+    // The vector map's tile server: unset means the default of packages/mobile (the public OpenFreeMap instance).
+    const defaultTiles = load({ EXPO_PUBLIC_MAP_TILES_URL: undefined, EXPO_PUBLIC_MAP_GLYPHS_URL: undefined });
+    expect(defaultTiles.extra?.mapTilesUrl).toBeNull();
+    expect(defaultTiles.extra?.mapGlyphsUrl).toBeNull();
+    const ownTiles = load({ EXPO_PUBLIC_MAP_TILES_URL: ' https://maps.tezfiks.test/azerbaijan ', EXPO_PUBLIC_MAP_GLYPHS_URL: 'https://maps.tezfiks.test/fonts/{fontstack}/{range}.pbf' });
+    expect(ownTiles.extra?.mapTilesUrl).toBe('https://maps.tezfiks.test/azerbaijan');
+    expect(ownTiles.extra?.mapGlyphsUrl).toBe('https://maps.tezfiks.test/fonts/{fontstack}/{range}.pbf');
     expect(() => load({ EXPO_PUBLIC_MAPBOX_TOKEN: 'sk.secret-token' })).toThrow(/public token/);
   });
 

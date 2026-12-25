@@ -12,6 +12,8 @@ import { ensureCameraPermission, ensureLocationPermission, ensureNotificationPer
 import { buildDeepLink, googleNavigationUrl, inviteTokenFromUrl, parseDeepLink, wazeUrl } from '../src/linking';
 import { boundsForRegion, cellCenter, hexagonCoordinates, regionForPoints, BAKU_REGION } from '../src/map/geo';
 import { H3Hexagons, TfMapView, type TfMapRef } from '../src/map/TfMapView';
+import { nameField, resetVectorTilesHealth, vectorMapStyle, VECTOR_LOAD_GRACE_MS } from '../src/map/vectorStyle';
+import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
 import { Keypad } from '../src/ui/Keypad';
 import { Avatar } from '../src/ui/Avatar';
 import { Money } from '../src/ui/Money';
@@ -142,48 +144,146 @@ describe('map helpers', () => {
   });
 
   // BUG-003 (2026-11-25): the Google Maps SDK drew nothing without a Google key (black map), Mapbox tiles included, and
-  // the OpenStreetMap fallback is blocked for apps. The map now runs on MapLibre with Mapbox tiles only.
+  // the OpenStreetMap fallback (tile.openstreetmap.org) is blocked for apps. The map runs on MapLibre without Google.
   describe('TfMapView on MapLibre', () => {
     const extra = (Constants.expoConfig as { extra: Record<string, unknown> }).extra;
     const saved = { ...extra };
     const { mapCamera } = jest.requireMock('@maplibre/maplibre-react-native') as { mapCamera: { fitBounds: jest.Mock } };
+    const realFetch = globalThis.fetch;
     afterEach(() => {
       for (const k of Object.keys(extra)) delete extra[k];
       Object.assign(extra, saved);
       mapCamera.fitBounds.mockClear();
+      jest.useRealTimers();
+      globalThis.fetch = realFetch;
+      resetVectorTilesHealth();
     });
 
-    it('draws Mapbox raster tiles (512 px, @2x) over a light background, with the Mapbox attribution and hexagon polygons', async () => {
+    // 2026-12-25 (founder: the map showed street names poorly): the base map is the vector map (OpenStreetMap data,
+    // names in the app language, house numbers). The Mapbox raster tiles, whose labels are English pixels, remain as
+    // the fallback of builds that carry a Mapbox token; a build without a token still has a map.
+    type StyleLayer = { id: string; layout: Record<string, unknown> };
+    const mapStyleNow = () => screen.getByTestId('tf-map').props.mapStyle;
+    const layerOf = (style: { layers: StyleLayer[] }, id: string) => style.layers.find((l) => l.id === id) as StyleLayer;
+    /** The style is in, and the grace time passes without the map having drawn its first view. */
+    const firstViewTimesOut = async () => {
+      jest.useFakeTimers();
+      await fireEvent(screen.getByTestId('tf-map'), 'didFinishLoadingStyle');
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(VECTOR_LOAD_GRACE_MS);
+        for (let i = 0; i < 5; i++) await Promise.resolve();
+      });
+    };
+    const mockTileServer = (answer: () => Promise<{ ok: boolean }>) => {
+      const fetchMock = jest.fn(answer);
+      globalThis.fetch = fetchMock as unknown as typeof fetch;
+      return fetchMock;
+    };
+
+    it('draws the vector map: street names in the app language, house numbers, metro badges, its attribution and hexagon polygons', async () => {
       Object.assign(extra, { mapboxToken: 'pk.test-token' });
       await render(
         <TfMapView>
           <H3Hexagons cells={[cell]} />
         </TfMapView>,
       );
-      const style = screen.getByTestId('tf-map').props.mapStyle;
-      expect(style.layers.map((l: { id: string }) => l.id)).toEqual(['background', 'mapbox']);
-      expect(style.sources.mapbox).toMatchObject({
-        type: 'raster',
-        tileSize: 512,
-        tiles: ['https://api.mapbox.com/styles/v1/mapbox/streets-v12/tiles/512/{z}/{x}/{y}@2x?access_token=pk.test-token'],
-      });
-      expect(screen.getByTestId('tf-map-attribution').props.children).toBe('© Mapbox © OpenStreetMap');
+      const style = mapStyleNow();
+      expect(style.sources).toEqual({ osm: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } });
+      expect(style.glyphs).toBe('https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf');
+      const streetNames = layerOf(style, 'road-name-minor');
+      expect(streetNames).toMatchObject({ type: 'symbol', 'source-layer': 'transportation_name', minzoom: 14 });
+      expect(streetNames.layout['text-field']).toEqual(['coalesce', ['get', 'name:az'], ['get', 'name:latin'], ['get', 'name']]);
+      expect(layerOf(style, 'house-number').layout['text-field']).toEqual(['get', 'housenumber']);
+      expect(layerOf(style, 'metro-letter').layout['text-field']).toBe('M');
+      expect(layerOf(style, 'building')).toMatchObject({ type: 'fill', 'source-layer': 'building' });
+      expect(screen.getByTestId('tf-map-attribution').props.children).toBe('© OpenFreeMap © OpenMapTiles © OpenStreetMap');
       const ring = screen.getByTestId('Polygon').props.data.geometry.coordinates[0] as [number, number][];
       expect(ring).toHaveLength(7);
       expect(ring[6]).toEqual(ring[0]);
     });
 
-    it('uses a configured Mapbox Studio style', async () => {
-      Object.assign(extra, { mapboxToken: 'pk.test-token', mapboxStyle: 'evosmart/brand-v2' });
-      await render(<TfMapView />);
-      expect(screen.getByTestId('tf-map').props.mapStyle.sources.mapbox.tiles[0]).toContain('/styles/v1/evosmart/brand-v2/tiles/512/');
+    it('is a valid MapLibre style in every app language, with the names in that language', () => {
+      for (const language of ['az', 'ru', 'en'] as const) expect(validateStyleMin(vectorMapStyle({ language }))).toEqual([]);
+      expect(nameField('ru')).toEqual(['coalesce', ['get', 'name:ru'], ['get', 'name:latin'], ['get', 'name']]);
+      expect(nameField('en')).toEqual(['coalesce', ['get', 'name:en'], ['get', 'name_en'], ['get', 'name:latin'], ['get', 'name']]);
     });
 
-    it('says the map is unavailable instead of showing an empty map when the build has no token', async () => {
-      Object.assign(extra, { mapboxToken: null });
+    it('uses a configured tile server and label fonts', async () => {
+      Object.assign(extra, { mapTilesUrl: 'https://maps.tezfiks.test/azerbaijan', mapGlyphsUrl: 'https://maps.tezfiks.test/fonts/{fontstack}/{range}.pbf' });
       await render(<TfMapView />);
-      expect(screen.queryByTestId('tf-map')).toBeNull();
-      expect(screen.getByTestId('tf-map-unavailable')).toBeTruthy();
+      expect(mapStyleNow().sources.osm).toEqual({ type: 'vector', url: 'https://maps.tezfiks.test/azerbaijan' });
+      expect(mapStyleNow().glyphs).toBe('https://maps.tezfiks.test/fonts/{fontstack}/{range}.pbf');
+    });
+
+    it('needs no Mapbox token: a build without one draws the vector map and has no fallback to switch to', async () => {
+      Object.assign(extra, { mapboxToken: null });
+      const tileServer = mockTileServer(async () => {
+        throw new Error('unreachable');
+      });
+      await render(<TfMapView />);
+      expect(screen.queryByTestId('tf-map-unavailable')).toBeNull();
+      await firstViewTimesOut();
+      expect(tileServer).not.toHaveBeenCalled();
+      expect(mapStyleNow().sources.osm.type).toBe('vector');
+    });
+
+    describe('Mapbox raster fallback', () => {
+      it('switches to the Mapbox raster tiles (512 px, @2x) with the Mapbox attribution when the first view is not drawn in time and the tile server does not answer', async () => {
+        Object.assign(extra, { mapboxToken: 'pk.test-token' });
+        const tileServer = mockTileServer(async () => {
+          throw new Error('unreachable');
+        });
+        await render(<TfMapView />);
+        await firstViewTimesOut();
+        expect(tileServer).toHaveBeenCalledTimes(1);
+        expect(tileServer).toHaveBeenCalledWith('https://tiles.openfreemap.org/planet', expect.objectContaining({ signal: expect.anything() }));
+        const style = mapStyleNow();
+        expect(style.layers.map((l: { id: string }) => l.id)).toEqual(['background', 'mapbox']);
+        expect(style.sources.mapbox).toMatchObject({
+          type: 'raster',
+          tileSize: 512,
+          tiles: ['https://api.mapbox.com/styles/v1/mapbox/streets-v12/tiles/512/{z}/{x}/{y}@2x?access_token=pk.test-token'],
+        });
+        expect(screen.getByTestId('tf-map-attribution').props.children).toBe('© Mapbox © OpenStreetMap');
+      });
+
+      it('uses a configured Mapbox Studio style, treats an error status like no answer, and opens the next map on the fallback at once', async () => {
+        Object.assign(extra, { mapboxToken: 'pk.test-token', mapboxStyle: 'evosmart/brand-v2' });
+        const tileServer = mockTileServer(async () => ({ ok: false }));
+        const first = await render(<TfMapView />);
+        await firstViewTimesOut();
+        expect(mapStyleNow().sources.mapbox.tiles[0]).toContain('/styles/v1/evosmart/brand-v2/tiles/512/');
+        await first.unmount();
+        await render(<TfMapView />);
+        expect(mapStyleNow().sources.mapbox.tiles[0]).toContain('/styles/v1/evosmart/brand-v2/tiles/512/');
+        expect(tileServer).toHaveBeenCalledTimes(1);
+      });
+
+      it('keeps the vector map when the first view is drawn in time, without asking the tile server', async () => {
+        Object.assign(extra, { mapboxToken: 'pk.test-token' });
+        const tileServer = mockTileServer(async () => {
+          throw new Error('unreachable');
+        });
+        await render(<TfMapView />);
+        jest.useFakeTimers();
+        await fireEvent(screen.getByTestId('tf-map'), 'didFinishLoadingStyle');
+        await fireEvent(screen.getByTestId('tf-map'), 'didFinishLoadingMap');
+        await act(async () => {
+          await jest.advanceTimersByTimeAsync(VECTOR_LOAD_GRACE_MS * 3);
+        });
+        expect(tileServer).not.toHaveBeenCalled();
+        expect(mapStyleNow().sources.osm.type).toBe('vector');
+      });
+
+      it('keeps the vector map on a slow network: the tile server answers, so the map is only late', async () => {
+        Object.assign(extra, { mapboxToken: 'pk.test-token' });
+        const tileServer = mockTileServer(async () => ({ ok: true }));
+        await render(<TfMapView />);
+        await firstViewTimesOut();
+        expect(tileServer).toHaveBeenCalledTimes(1);
+        expect(mapStyleNow().sources.osm.type).toBe('vector');
+        expect(screen.getByTestId('tf-map-attribution').props.children).toBe('© OpenFreeMap © OpenMapTiles © OpenStreetMap');
+      });
     });
 
     it('opens on the initial region, reports where the map settled and moves the camera on request', async () => {

@@ -1,4 +1,4 @@
-import React, { forwardRef, useId, useImperativeHandle, useMemo, useRef, useState, type ReactNode } from 'react';
+import React, { forwardRef, useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Camera, GeoJSONSource, Layer, Map, Marker, NativeUserLocation, type CameraRef } from '@maplibre/maplibre-react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -17,6 +17,9 @@ import {
   type LatLng,
   type MapRegion,
 } from './geo';
+import { MAP_COLORS, VECTOR_ATTRIBUTION, VECTOR_LOAD_GRACE_MS, vectorMapStyle, vectorTilesDown, vectorTilesReachable } from './vectorStyle';
+
+const MAPBOX_ATTRIBUTION = '© Mapbox © OpenStreetMap';
 
 /** Camera control of a TfMapView (the subset of react-native-maps' MapView the screens use). */
 export interface TfMapRef {
@@ -77,8 +80,10 @@ function useRegionBounds(region: MapRegion | undefined): GeoBounds | undefined {
 }
 
 /**
- * Base map on MapLibre with Mapbox raster tiles (EXPO_PUBLIC_MAPBOX_TOKEN at build time). MapLibre draws the map
- * itself, so no Google Maps key is involved. A build without a token shows "map unavailable" instead of an empty map.
+ * Base map on MapLibre. It draws the vector map of vectorStyle.ts (OpenStreetMap data, street names in the app
+ * language), which needs no key. A build with a Mapbox token (EXPO_PUBLIC_MAPBOX_TOKEN) keeps the Mapbox raster tiles
+ * as a fallback: when the first view is not drawn in time and the vector tile server does not answer, the map
+ * switches to them.
  */
 export const TfMapView = forwardRef<TfMapRef, TfMapViewProps>(function TfMapView(
   {
@@ -99,9 +104,41 @@ export const TfMapView = forwardRef<TfMapRef, TfMapViewProps>(function TfMapView
   },
   ref,
 ) {
-  const { t } = useT();
-  const { mapboxToken, mapboxStyle } = getExtra();
-  const mapStyle = useMemo(() => (mapboxToken ? mapboxRasterStyle(mapboxToken, mapboxStyle) : null), [mapboxToken, mapboxStyle]);
+  const { t, locale } = useT();
+  const { mapboxToken, mapboxStyle, mapTilesUrl, mapGlyphsUrl } = getExtra();
+  // Only a build with a Mapbox token has a fallback to switch to.
+  const [onFallback, setOnFallback] = useState(() => !!mapboxToken && vectorTilesDown());
+  const mapStyle = useMemo(
+    () =>
+      onFallback && mapboxToken
+        ? mapboxRasterStyle(mapboxToken, mapboxStyle)
+        : vectorMapStyle({ language: locale, tilesUrl: mapTilesUrl, glyphsUrl: mapGlyphsUrl }),
+    [onFallback, mapboxToken, mapboxStyle, locale, mapTilesUrl, mapGlyphsUrl],
+  );
+  // Watchdog of the first view: it starts when the style is in and stops when the map has drawn all it shows. If it
+  // runs out, the tile server is asked directly, so a slow network (the server answers) keeps the vector map.
+  const watchdog = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const alive = useRef(true);
+  const stopWatchdog = useCallback(() => {
+    if (watchdog.current) clearTimeout(watchdog.current);
+    watchdog.current = null;
+  }, []);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      stopWatchdog();
+    };
+  }, [stopWatchdog]);
+  const startWatchdog = useCallback(() => {
+    if (onFallback || !mapboxToken || watchdog.current) return;
+    watchdog.current = setTimeout(() => {
+      watchdog.current = null;
+      void vectorTilesReachable(mapTilesUrl).then((reachable) => {
+        if (!reachable && alive.current) setOnFallback(true);
+      });
+    }, VECTOR_LOAD_GRACE_MS);
+  }, [onFallback, mapboxToken, mapTilesUrl]);
   const camera = useRef<CameraRef>(null);
   const [initialBounds] = useState(() => boundsForRegion(initialRegion));
   const bounds = useRegionBounds(region);
@@ -120,18 +157,8 @@ export const TfMapView = forwardRef<TfMapRef, TfMapViewProps>(function TfMapView
     [],
   );
 
-  if (!mapStyle) {
-    return (
-      <View style={[styles.wrap, styles.unavailable, style]} testID="tf-map-unavailable">
-        <AppText variant="small" color="textMuted">
-          {t('common:states.mapUnavailable')}
-        </AppText>
-      </View>
-    );
-  }
-
   return (
-    <View style={[styles.wrap, style]}>
+    <View style={[styles.wrap, onFallback ? null : styles.vector, style]}>
       <Map
         testID="tf-map"
         // A screen reader says "Xəritə" in the app's language instead of the native view's own English description
@@ -156,6 +183,8 @@ export const TfMapView = forwardRef<TfMapRef, TfMapViewProps>(function TfMapView
               }
             : undefined
         }
+        onDidFinishLoadingStyle={startWatchdog}
+        onDidFinishLoadingMap={stopWatchdog}
         onRegionWillChange={onRegionChangeStart ? (e) => onRegionChangeStart(!!e.nativeEvent.userInteraction) : undefined}
         onRegionDidChange={
           onRegionChangeComplete ? (e) => onRegionChangeComplete(regionFromView(e.nativeEvent.center, e.nativeEvent.bounds)) : undefined
@@ -171,7 +200,7 @@ export const TfMapView = forwardRef<TfMapRef, TfMapViewProps>(function TfMapView
       </Map>
       <View style={[styles.attribution, { bottom: 4 + bottomInset }]} pointerEvents="none">
         <AppText variant="caption" color="textMuted" testID="tf-map-attribution">
-          © Mapbox © OpenStreetMap
+          {onFallback ? MAPBOX_ATTRIBUTION : VECTOR_ATTRIBUTION}
         </AppText>
       </View>
     </View>
@@ -335,7 +364,8 @@ const markerShadow = { shadowColor: '#000000', shadowOpacity: 0.25, shadowRadius
 
 const styles = StyleSheet.create({
   wrap: { flex: 1, overflow: 'hidden', backgroundColor: MAP_BACKGROUND },
-  unavailable: { alignItems: 'center', justifyContent: 'center', padding: 16 },
+  /** The vector map's own land colour, so a loading map does not flash a different grey. */
+  vector: { backgroundColor: MAP_COLORS.land },
   attribution: { position: 'absolute', left: 6, bottom: 4, backgroundColor: 'rgba(255,255,255,0.75)', paddingHorizontal: 4, borderRadius: 4 },
   vehicle: {
     width: 38,

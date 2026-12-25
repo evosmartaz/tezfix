@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { VECTOR_GLYPHS_URL, VECTOR_TILES_URL } from './map/vectorStyle';
 
 /** Android emulator alias for the host machine (spec: dev API on the host). */
 export const DEFAULT_API_URL = 'http://10.0.2.2:3000/tezfix/api';
@@ -8,10 +9,14 @@ export const MAPBOX_DEFAULT_STYLE = 'mapbox/streets-v12';
 
 export interface MobileExtra {
   apiUrl: string;
-  /** Mapbox public token (EXPO_PUBLIC_MAPBOX_TOKEN at build time) for the map tiles; null = "map unavailable". */
+  /** Mapbox public token (EXPO_PUBLIC_MAPBOX_TOKEN at build time) for the raster fallback of the map; null = no fallback. */
   mapboxToken: string | null;
   /** Mapbox style id ("owner/style") of those tiles. */
   mapboxStyle: string;
+  /** TileJSON URL of the vector map tiles (EXPO_PUBLIC_MAP_TILES_URL; default: the public OpenFreeMap instance). */
+  mapTilesUrl: string;
+  /** Glyph URL template of the map's label fonts (EXPO_PUBLIC_MAP_GLYPHS_URL). */
+  mapGlyphsUrl: string;
   /** Terms of use page (EXPO_PUBLIC_TERMS_URL); with the privacy page set too, A1 shows both as links (UX-C14). */
   termsUrl: string | null;
   /** Privacy policy page (EXPO_PUBLIC_PRIVACY_URL). */
@@ -27,6 +32,8 @@ export function getExtra(): MobileExtra {
     apiUrl: typeof extra.apiUrl === 'string' && extra.apiUrl ? extra.apiUrl : DEFAULT_API_URL,
     mapboxToken: typeof extra.mapboxToken === 'string' && extra.mapboxToken ? extra.mapboxToken : null,
     mapboxStyle: typeof extra.mapboxStyle === 'string' && extra.mapboxStyle ? extra.mapboxStyle : MAPBOX_DEFAULT_STYLE,
+    mapTilesUrl: webUrl(extra.mapTilesUrl) ?? VECTOR_TILES_URL,
+    mapGlyphsUrl: webUrl(extra.mapGlyphsUrl) ?? VECTOR_GLYPHS_URL,
     termsUrl: webUrl(extra.termsUrl),
     privacyUrl: webUrl(extra.privacyUrl),
   };

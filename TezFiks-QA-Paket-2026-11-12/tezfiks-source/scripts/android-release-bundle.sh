@@ -7,7 +7,7 @@
 #
 # Needs (docs/android-release-signing.md, docs/play-store/README.md):
 #   TEZFIKS_RELEASE_STORE_FILE / _STORE_PASSWORD / _KEY_ALIAS / _KEY_PASSWORD   the release (upload) key
-#   EXPO_PUBLIC_MAPBOX_TOKEN    Mapbox public token (pk.*); without it the map shows "map unavailable"
+#   EXPO_PUBLIC_MAPBOX_TOKEN    Mapbox public token (pk.*) for the fallback map tiles (the vector map needs no key)
 #   apps/<app>/google-services.json (or GOOGLE_SERVICES_JSON)   Firebase config for push; ALLOW_NO_PUSH=1 builds without it
 # Optional:
 #   EXPO_PUBLIC_API_URL         default https://evosmart.az/tezfix/api. Anything else is labelled NOT-FOR-PLAY.
