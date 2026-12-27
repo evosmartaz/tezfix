@@ -17,6 +17,7 @@ import { paymentsEndpoints } from './domains/payments';
 import { projectsEndpoints, providerProjectsEndpoints } from './domains/projects';
 import { notificationsEndpoints } from './domains/notifications';
 import { adminEndpoints } from './domains/admin';
+import { adminExportEndpoints } from './domains/admin-exports';
 import { endpoint } from './define';
 import { z } from 'zod';
 
@@ -95,6 +96,7 @@ export const api = {
   notifications: notificationsEndpoints,
   admin: adminEndpoints,
   adminCategories: adminCategoriesEndpoints,
+  adminExports: adminExportEndpoints,
 };
 
 export type Api = typeof api;

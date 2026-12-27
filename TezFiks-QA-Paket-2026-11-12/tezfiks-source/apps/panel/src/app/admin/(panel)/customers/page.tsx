@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { api, CustomerType } from '@tezfiks/shared';
 import { PageHeader } from '@/components/page-header';
+import { exportActions } from '@/features/admin/components/export-actions';
 import { FilterBar } from '@/features/admin/components/filter-bar';
 import { LoadError } from '@/features/admin/components/load-error';
 import { CustomersTable } from '@/features/admin/components/provider-tables';
@@ -11,13 +12,13 @@ import { loadAdmin } from '@/features/admin/server';
 export default async function AdminCustomersPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const sp = await searchParams;
   const query = customersQuery(sp);
-  const { result } = await loadAdmin((client) => client.call(api.admin.customers, { query }));
+  const { ctx, result } = await loadAdmin((client) => client.call(api.admin.customers, { query }));
   const t = await getTranslations('panel.admin.customers');
   const tc = await getTranslations('common');
 
   return (
     <div>
-      <PageHeader title={t('title')} />
+      <PageHeader title={t('title')} actions={exportActions(ctx.admin.role, [{ kind: 'customers', filters: query }])} />
       <FilterBar
         path="/admin/customers"
         params={flatParams(sp)}

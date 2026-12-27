@@ -148,6 +148,14 @@
     "osmAttribution": "© OpenStreetMap contributors"
   },
   "admin": {
+    "export": {
+      "button": "Download Excel",
+      "jobs": "Jobs and prices (Excel)",
+      "preparing": "Preparing…",
+      "done": "Excel file downloaded",
+      "failed": "The file could not be downloaded. Try again.",
+      "hint": "Every row that matches the selected filters is downloaded as an Excel file"
+    },
     "common": {
       "search": "Search",
       "searchPlaceholder": "Search...",

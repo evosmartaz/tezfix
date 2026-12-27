@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server';
 import { api } from '@tezfiks/shared';
 import { PageHeader } from '@/components/page-header';
 import { AdminsManager } from '@/features/admin/components/admins-manager';
+import { exportActions } from '@/features/admin/components/export-actions';
 import { LoadError } from '@/features/admin/components/load-error';
 import { SettingsFormView } from '@/features/admin/components/settings-form';
 import { Section } from '@/features/admin/components/ui';
@@ -27,7 +28,7 @@ export default async function AdminSettingsPage() {
       ) : (
         <LoadError error={result} />
       )}
-      <Section title={t('adminsTitle')}>
+      <Section title={t('adminsTitle')} actions={exportActions(ctx.admin.role, [{ kind: 'admins' }])}>
         {admins.result.ok ? (
           <AdminsManager admins={admins.result.data.items} currentAdminId={ctx.admin.id} canManage={canManage} />
         ) : (

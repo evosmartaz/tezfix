@@ -20,6 +20,6 @@ import { ProviderActorService } from './provider-actor.service';
   imports: [CustomerModule, CategoriesModule, FilesModule, NotificationsModule, WalletModule],
   controllers: [ProjectsController, ProviderProjectsController, AdminProjectsController],
   providers: [ProjectsService, ProviderProjectsService, ProjectAdminService, ProjectViews, ProjectNotifier, ProviderActorService],
-  exports: [ProjectsService, ProjectViews, ProviderActorService],
+  exports: [ProjectsService, ProjectViews, ProviderActorService, ProjectAdminService],
 })
 export class ProjectsModule {}

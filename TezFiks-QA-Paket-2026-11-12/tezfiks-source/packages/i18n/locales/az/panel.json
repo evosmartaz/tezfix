@@ -148,6 +148,14 @@
     "osmAttribution": "© OpenStreetMap iştirakçıları"
   },
   "admin": {
+    "export": {
+      "button": "Excel-ə yüklə",
+      "jobs": "İşlər və qiymətlər (Excel)",
+      "preparing": "Hazırlanır…",
+      "done": "Excel faylı yükləndi",
+      "failed": "Faylı yükləmək alınmadı. Yenidən cəhd edin.",
+      "hint": "Seçilmiş filtrlərə uyğun bütün sətirlər Excel faylına yüklənir"
+    },
     "common": {
       "search": "Axtarış",
       "searchPlaceholder": "Axtar...",

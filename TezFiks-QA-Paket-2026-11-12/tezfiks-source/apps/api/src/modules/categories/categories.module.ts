@@ -7,6 +7,6 @@ import { AdminCategoriesService } from './admin-categories.service';
 @Module({
   controllers: [CategoriesController],
   providers: [CategoriesService, AdminCategoriesService],
-  exports: [CategoriesService],
+  exports: [CategoriesService, AdminCategoriesService],
 })
 export class CategoriesModule {}

@@ -148,6 +148,14 @@
     "osmAttribution": "© участники OpenStreetMap"
   },
   "admin": {
+    "export": {
+      "button": "Скачать в Excel",
+      "jobs": "Работы и цены (Excel)",
+      "preparing": "Готовится…",
+      "done": "Файл Excel скачан",
+      "failed": "Не удалось скачать файл. Попробуйте ещё раз.",
+      "hint": "В файл Excel попадут все строки по выбранным фильтрам"
+    },
     "common": {
       "search": "Поиск",
       "searchPlaceholder": "Искать...",

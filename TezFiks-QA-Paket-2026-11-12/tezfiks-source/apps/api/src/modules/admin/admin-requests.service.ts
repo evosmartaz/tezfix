@@ -207,6 +207,18 @@ export class AdminRequestsService {
       .map((r) => this.rowOf(r, locale));
   }
 
+  /** Admin rows of every assignment of the given requests: request by request in the order of `requestIds`, oldest first. */
+  async assignmentRows(requestIds: string[]): Promise<AdminAssignmentRow[]> {
+    if (!requestIds.length) return [];
+    const found = await this.prisma.assignment.findMany({
+      where: { requestId: { in: requestIds } },
+      include: assignmentInclude,
+      orderBy: [{ acceptedAt: 'asc' }, { id: 'asc' }],
+    });
+    const order = new Map(requestIds.map((id, i) => [id, i]));
+    return found.sort((a, b) => (order.get(a.requestId) ?? 0) - (order.get(b.requestId) ?? 0)).map(adminAssignmentRow);
+  }
+
   private rowOf(r: RequestWithRefs, locale: Locale): AdminRequestRow {
     // Primary assignment: the first one still working on the job, else the most recent one.
     const live = r.assignments.find((a) => !isTerminalAssignment(a.status as AssignmentStatus));
