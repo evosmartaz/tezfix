@@ -84,6 +84,24 @@ describe('tracking (board 02 B5)', () => {
     openURL.mockRestore();
   });
 
+  it('contact unlocked but the handyman has no phone: the call button says so instead of "5 dəq qalanda"; chat is open', async () => {
+    // Email login made the phone optional: an unlocked contact may carry no number at all (found in the real-mode run).
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    setup(enRoute({ etaSec: 120, contactUnlocked: true, providerPhone: null, chatEnabled: true }));
+    await renderRouter(APP_DIR, { initialUrl: URL });
+    await waitFor(() => expect(screen.getByTestId('tracking-call')).toBeTruthy());
+    expect(within(screen.getByTestId('tracking-call')).getByText('Nömrə yoxdur')).toBeTruthy();
+    expect(screen.queryByText('Zəng · 5 dəq qalanda')).toBeNull();
+    expect(screen.getByTestId('tracking-call')).toBeDisabled();
+    expect(screen.getByTestId('tracking-no-phone-hint')).toHaveTextContent('Usta telefon nömrəsi əlavə etməyib. Onunla mesajla əlaqə saxlayın.');
+    expect(screen.queryByTestId('tracking-locked-hint')).toBeNull();
+    expect(screen.queryByTestId('tracking-phone')).toBeNull();
+    expect(screen.getByTestId('tracking-chat')).not.toBeDisabled();
+    await fireEvent.press(screen.getByTestId('tracking-call'));
+    expect(openURL).not.toHaveBeenCalled();
+    openURL.mockRestore();
+  });
+
   it('joins the assignment room once connected', async () => {
     setup(enRoute());
     await renderRouter(APP_DIR, { initialUrl: URL });

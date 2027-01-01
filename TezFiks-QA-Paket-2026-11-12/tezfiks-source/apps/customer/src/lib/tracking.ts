@@ -142,6 +142,14 @@ export function contactState(a: Pick<CustomerAssignment, 'contactUnlocked' | 'pr
   return { canCall, canChat: a.chatEnabled, locked: !a.contactUnlocked };
 }
 
+/**
+ * Contact unlocked, but the handyman added no contact number (the phone is optional since the email login): the sides
+ * have the chat only, and the call button must say so instead of "unlocks N minutes before arrival".
+ */
+export function contactHasNoPhone(a: Pick<CustomerAssignment, 'contactUnlocked' | 'providerPhone'>): boolean {
+  return a.contactUnlocked && !a.providerPhone;
+}
+
 /** tel: link with only the characters a dialer accepts. */
 export function telUrl(phone: string): string {
   return `tel:${phone.replace(/[^\d+]/g, '')}`;

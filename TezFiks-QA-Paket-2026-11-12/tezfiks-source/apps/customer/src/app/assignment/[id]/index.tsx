@@ -38,6 +38,7 @@ import { useAssignmentLive, useKeyRegistry } from '../../../hooks/useAssignmentL
 import { assignmentStatusTone } from '../../../lib/orders';
 import { requestErrorInfo } from '../../../lib/requestErrors';
 import {
+  contactHasNoPhone,
   contactState,
   declineSplit,
   etaLabelMinutes,
@@ -119,6 +120,7 @@ export default function AssignmentTrackingRoute() {
 
   const phase = trackingPhase(a.status);
   const contact = contactState(a);
+  const noPhone = contactHasNoPhone(a);
   // Live ETA from acceptance: the server tracks the handyman before "Yola çıxdım" too (founder decision 2026-10-26).
   const eta = phase === 'accepted' || phase === 'enRoute' ? etaLabelMinutes(a.etaSec) : null;
   const siblings = siblingAssignments(req.data?.assignments ?? [], a.id);
@@ -220,10 +222,16 @@ export default function AssignmentTrackingRoute() {
       <View style={styles.contactRow}>
         <Button
           variant="secondary"
-          title={contact.canCall ? t('common:actions.call') : t('tracking.callWhenNear', { min: unlockMin })}
+          title={contact.canCall ? t('common:actions.call') : noPhone ? t('tracking.callNoPhone') : t('tracking.callWhenNear', { min: unlockMin })}
           onPress={call}
           disabled={!contact.canCall}
-          icon={<Ionicons name={contact.canCall ? 'call-outline' : 'lock-closed-outline'} size={16} color={contact.canCall ? colors.primary : colors.textMuted} />}
+          icon={
+            <Ionicons
+              name={contact.canCall || noPhone ? 'call-outline' : 'lock-closed-outline'}
+              size={16}
+              color={contact.canCall ? colors.primary : colors.textMuted}
+            />
+          }
           style={styles.flex}
           testID="tracking-call"
         />
@@ -245,6 +253,11 @@ export default function AssignmentTrackingRoute() {
       {contact.locked && isActiveAssignment(a.status) ? (
         <AppText variant="caption" color="textMuted" style={styles.line} testID="tracking-locked-hint">
           {t('tracking.lockedHint')}
+        </AppText>
+      ) : null}
+      {noPhone && isActiveAssignment(a.status) ? (
+        <AppText variant="caption" color="textMuted" style={styles.line} testID="tracking-no-phone-hint">
+          {t('tracking.noPhoneHint')}
         </AppText>
       ) : null}
     </>

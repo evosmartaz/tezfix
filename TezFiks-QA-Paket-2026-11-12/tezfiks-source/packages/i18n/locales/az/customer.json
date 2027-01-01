@@ -278,6 +278,8 @@
       "cancelled": "Bu usta ilə sifariş bitib"
     },
     "callWhenNear": "Zəng · {{min}} dəq qalanda",
+    "callNoPhone": "Nömrə yoxdur",
+    "noPhoneHint": "Usta telefon nömrəsi əlavə etməyib. Onunla mesajla əlaqə saxlayın.",
     "lockedHint": "Təhlükəsizlik qaydası: zəng və mesajlaşma usta çatmağına təxminən 5 dəqiqə qaldıqda aktivləşir.",
     "phone": "Telefon: {{phone}}",
     "otherHandymen": "Bu sifarişin digər ustaları",

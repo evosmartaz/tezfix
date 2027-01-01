@@ -280,6 +280,8 @@
       "cancelled": "This handyman's job has ended"
     },
     "callWhenNear": "Call · when {{min}} min away",
+    "callNoPhone": "No phone number",
+    "noPhoneHint": "The handyman has not added a phone number. Use the chat to reach them.",
     "lockedHint": "Safety rule: calls and messages open when the handyman is about 5 minutes away.",
     "phone": "Phone: {{phone}}",
     "otherHandymen": "Other handymen on this order",
