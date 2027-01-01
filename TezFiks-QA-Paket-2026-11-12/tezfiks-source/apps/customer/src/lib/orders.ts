@@ -171,6 +171,16 @@ export function chargedCancelCount(r: CancelledRequest): number {
 }
 
 /**
+ * i18n key of the "cancelling is free" line of a request that is still searching. Only a request that really holds an
+ * emergency fee is told that the held fee goes back to the balance; an ordinary ("İndi" / "Planla") order holds nothing
+ * and gets the plain line (QA TZ-021: the refund sentence was shown for orders without any held fee).
+ */
+export function cancelFreeKey(r: Pick<RequestDetail, 'emergencyFee'>): 'searching.cancelFree' | 'tracking.cancelFree' {
+  const held = r.emergencyFee ? r.emergencyFee.total : 0;
+  return held > 0 ? 'searching.cancelFree' : 'tracking.cancelFree';
+}
+
+/**
  * Whether the customer cancelled the request themselves ("Siz sifarişi ləğv etdiniz"). The request view has no
  * `cancelledBy`, so this reads the assignments: a customer-side cancel of any handyman says yes; an admin/system cancel
  * (admins must give a reason) says no; a request without either was cancelled by the customer while it was searching.

@@ -5,7 +5,8 @@
   },
   "login": {
     "codeViaEmail": "Мы отправим код подтверждения на вашу эл. почту",
-    "emailPlaceholder": "name@gmail.com"
+    "emailPlaceholder": "name@gmail.com",
+    "unavailable": "Сервис входа сейчас недоступен. Попробуйте чуть позже."
   },
   "languages": {
     "az": "Azərbaycanca",
@@ -58,7 +59,8 @@
     "offline": "Нет подключения к интернету",
     "reconnecting": "Восстанавливаем соединение...",
     "saved": "Сохранено",
-    "mapUnavailable": "Карта недоступна"
+    "mapUnavailable": "Карта недоступна",
+    "map": "Карта"
   },
   "units": {
     "minutes_one": "{{count}} минута",
@@ -287,6 +289,7 @@
     "EMERGENCY_NOT_ALLOWED": "Срочный заказ для этой услуги недоступен",
     "SCHEDULE_TOO_SOON": "Выбранное время слишком близко",
     "SCHEDULE_TOO_FAR": "Выбранное время слишком далеко",
+    "SCHEDULE_IN_PAST": "Нельзя выбрать прошедшее время",
     "GUARANTEE_NOT_AVAILABLE": "Гарантия действует только для работ, оплаченных картой",
     "ALREADY_RATED": "Вы уже поставили оценку",
     "FILE_TOO_LARGE": "Файл слишком большой",

@@ -39,12 +39,16 @@ import { Avatar, WorkerPill, type WorkerPillState } from './ui';
 
 // --------------------------------------------------------------------------------------------- members ---
 
-type MemberFilter = 'all' | 'free' | 'busy' | 'offline';
+type MemberFilter = 'all' | 'free' | 'busy' | 'offline' | 'blocked';
 type MemberSortKey = 'name' | 'rating' | 'completed';
-const MEMBER_FILTERS: readonly MemberFilter[] = ['all', 'free', 'busy', 'offline'];
+const MEMBER_FILTERS: readonly MemberFilter[] = ['all', 'free', 'busy', 'offline', 'blocked'];
 
-/** Presence of a member's handyman profile; null for a manager without one. */
+/**
+ * Presence of a member's handyman profile; null for a manager without one. A member blocked by TezFiks (the account or the
+ * handyman profile; App UI.02 W2 "Bloklanıb") gets no offers, so that wins over the presence.
+ */
 function memberState(m: MemberView): Exclude<WorkerPillState, 'noTrade'> | null {
+  if (m.blocked) return 'blocked';
   if (!m.handymanId) return null;
   return m.busy ? 'busy' : m.isOnline ? 'free' : 'offline';
 }
@@ -81,7 +85,7 @@ export function MembersTable({
   const [sort, setSort] = useState<{ key: MemberSortKey; dir: 'asc' | 'desc' }>({ key: 'name', dir: 'asc' });
   const active = useMemo(() => members.filter((m) => m.status === 'ACTIVE'), [members]);
   const counts = useMemo(() => {
-    const c: Record<MemberFilter, number> = { all: active.length, free: 0, busy: 0, offline: 0 };
+    const c: Record<MemberFilter, number> = { all: active.length, free: 0, busy: 0, offline: 0, blocked: 0 };
     for (const m of active) {
       const s = memberState(m);
       if (s) c[s] += 1;
@@ -193,6 +197,11 @@ export function MembersTable({
                   <TableCell className="tabular-nums max-md:hidden">{m.completedCount}</TableCell>
                   <TableCell className="max-md:col-start-2 max-md:row-start-1 max-md:self-start max-md:p-0">
                     {state ? <WorkerPill state={state} /> : <span className="text-muted-foreground">—</span>}
+                    {state === 'blocked' && m.blockedReason ? (
+                      <div className="mt-1 max-w-48 text-xs leading-4 text-danger" data-testid="blocked-reason">
+                        {t('blockedReason', { value: m.blockedReason })}
+                      </div>
+                    ) : null}
                   </TableCell>
                   <TableCell className="max-md:hidden">
                     <DateTime value={m.joinedAt} mode="date" />

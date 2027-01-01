@@ -298,12 +298,13 @@ export class LedgerService {
   /** Newest first. Cursor = last entry id (UUID v7 is time ordered). */
   async listTransactions(
     accountId: string,
-    opts: { cursor?: string; limit?: number },
+    opts: { cursor?: string; limit?: number; /** createdAt window [from, to) */ from?: Date; to?: Date },
     db: Db = this.prisma,
   ): Promise<{ items: LedgerTxView[]; nextCursor: string | null }> {
     const limit = Math.min(Math.max(opts.limit ?? 20, 1), 100);
+    const window = opts.from || opts.to ? { createdAt: { ...(opts.from ? { gte: opts.from } : {}), ...(opts.to ? { lt: opts.to } : {}) } } : {};
     const entries = await db.ledgerEntry.findMany({
-      where: { accountId, ...(opts.cursor ? { id: { lt: opts.cursor } } : {}) },
+      where: { accountId, ...window, ...(opts.cursor ? { id: { lt: opts.cursor } } : {}) },
       orderBy: { id: 'desc' },
       take: limit + 1,
       include: { transaction: true },

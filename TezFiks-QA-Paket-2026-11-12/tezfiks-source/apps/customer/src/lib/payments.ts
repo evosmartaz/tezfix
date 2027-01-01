@@ -149,6 +149,16 @@ export function amountFromPicker(v: { preset: number | null; custom: string }): 
 }
 
 /** Waiting for a card payment to settle (webhook → payment.succeeded): poll every 2 s, give up after a minute. */
+/**
+ * How long the customer has to answer a proposed price before the server closes the job as paid in cash (spec 4.5,
+ * setting autoCompleteAfterMin): whole hours when the delay is whole hours (1440 → 24 h), minutes otherwise (10 → 10
+ * min). Null when the server does not report the delay (an older API): then nothing is promised (QA TZ-014).
+ */
+export function autoCashDelay(min: number | null | undefined): { unit: 'hours' | 'minutes'; n: number } | null {
+  if (typeof min !== 'number' || !Number.isFinite(min) || min <= 0) return null;
+  return min % 60 === 0 ? { unit: 'hours', n: min / 60 } : { unit: 'minutes', n: Math.round(min) };
+}
+
 export const SETTLE_POLL_MS = 2000;
 export const SETTLE_MAX_MS = 60_000;
 

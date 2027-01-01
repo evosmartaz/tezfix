@@ -9,6 +9,7 @@ import {
   PayoutStatus,
 } from '@tezfiks/shared';
 import { PageHeader } from '@/components/page-header';
+import { exportActions } from '@/features/admin/components/export-actions';
 import { FilterBar } from '@/features/admin/components/filter-bar';
 import { LoadError } from '@/features/admin/components/load-error';
 import {
@@ -54,9 +55,12 @@ export default async function AdminPaymentsPage({ searchParams }: { searchParams
   );
 
   let body: ReactNode;
+  // The Excel file of the open tab, with that tab's filters.
+  let actions: ReactNode;
   if (tab === 'ledger') {
     const query = ledgerQuery(sp);
-    const { result } = await loadAdmin((c) => c.call(api.admin.ledger, { query }));
+    const { ctx, result } = await loadAdmin((c) => c.call(api.admin.ledger, { query }));
+    actions = exportActions(ctx.admin.role, [{ kind: 'ledger', filters: query }]);
     body = (
       <>
         <FilterBar
@@ -76,7 +80,8 @@ export default async function AdminPaymentsPage({ searchParams }: { searchParams
     );
   } else if (tab === 'payments') {
     const query = paymentsQuery(sp);
-    const { result } = await loadAdmin((c) => c.call(api.admin.payments, { query }));
+    const { ctx, result } = await loadAdmin((c) => c.call(api.admin.payments, { query }));
+    actions = exportActions(ctx.admin.role, [{ kind: 'payments', filters: query }]);
     body = (
       <>
         <FilterBar
@@ -96,7 +101,8 @@ export default async function AdminPaymentsPage({ searchParams }: { searchParams
     );
   } else if (tab === 'payouts') {
     const query = payoutsQuery(sp);
-    const { result } = await loadAdmin((c) => c.call(api.admin.payouts, { query }));
+    const { ctx, result } = await loadAdmin((c) => c.call(api.admin.payouts, { query }));
+    actions = exportActions(ctx.admin.role, [{ kind: 'payouts', filters: query }]);
     body = (
       <>
         <div className="flex flex-wrap items-end justify-between gap-3">
@@ -115,13 +121,14 @@ export default async function AdminPaymentsPage({ searchParams }: { searchParams
       </>
     );
   } else {
-    const { result } = await loadAdmin((c) => c.call(api.admin.invoices, { query: {} }));
+    const { ctx, result } = await loadAdmin((c) => c.call(api.admin.invoices, { query: {} }));
+    actions = exportActions(ctx.admin.role, [{ kind: 'invoices' }]);
     body = result.ok ? <InvoicesTable initialPage={result.data} /> : <LoadError error={result} />;
   }
 
   return (
     <div>
-      <PageHeader title={t('title')} />
+      <PageHeader title={t('title')} actions={actions} />
       {tabs}
       {body}
     </div>

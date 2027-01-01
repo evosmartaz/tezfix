@@ -197,7 +197,8 @@
       "pendingPrompt": "Sualınız var? Dəstəyə yazın",
       "blockedPrompt": "Səhv olduğunu düşünürsünüzsə, bizə yazın",
       "write": "Dəstəyə yaz",
-      "call": "Zəng et"
+      "call": "Zəng et",
+      "hours": "Dəstək {{from}}–{{to}}"
     },
     "draftTitle": "Şəxsiyyətinizi təsdiqləyin",
     "draftTitleCompany": "Şirkəti yoxlamaya göndərin",
@@ -374,16 +375,20 @@
     "feeState": {
       "held": "rezerv edilib",
       "captured": "tutulub",
-      "refunded": "qaytarılıb"
+      "refunded": "qaytarılıb",
+      "released": "rezerv qaytarılıb"
     },
     "worker": "Usta",
     "cancel": {
       "button": "Sifarişi ləğv et",
       "free": "Pulsuz ləğv: {{time}} qalıb",
       "paid": "Pulsuz ləğv müddəti bitib: platforma haqqı qaytarılmır və xəbərdarlıq (strike) yazılır",
+      "paidNoFee": "Pulsuz ləğv müddəti bitib: xəbərdarlıq (strike) yazılır",
       "title": "Sifarişi ləğv etmək istəyirsiniz?",
       "bodyFree": "Hələ pulsuz ləğv müddətindəsiniz: platforma haqqı geri qaytarılacaq.",
+      "bodyFreeNoFee": "Hələ pulsuz ləğv müddətindəsiniz.",
       "bodyPaid": "Pulsuz ləğv müddəti bitib: platforma haqqı geri qaytarılmayacaq və profilinizə xəbərdarlıq (strike) yazılacaq. Sifariş başqa ustaya göndəriləcək.",
+      "bodyPaidNoFee": "Pulsuz ləğv müddəti bitib: profilinizə xəbərdarlıq (strike) yazılacaq. Sifariş başqa ustaya göndəriləcək.",
       "reason": "Səbəb (istəyə bağlı)",
       "confirm": "Ləğv et",
       "keep": "Geri",
@@ -708,6 +713,15 @@
       "reassigned": "Usta dəyişdirildi",
       "noReassign": "Təyin ediləcək boş usta yoxdur",
       "workerPhone": "Ustaya zəng et"
+    },
+    "lastSeen": {
+      "justNow": "son görünmə: indicə",
+      "minutes_one": "son görünmə {{count}} dəq əvvəl",
+      "minutes_other": "son görünmə {{count}} dəq əvvəl",
+      "hours_one": "son görünmə {{count}} saat əvvəl",
+      "hours_other": "son görünmə {{count}} saat əvvəl",
+      "days_one": "son görünmə {{count}} gün əvvəl",
+      "days_other": "son görünmə {{count}} gün əvvəl"
     }
   }
 }

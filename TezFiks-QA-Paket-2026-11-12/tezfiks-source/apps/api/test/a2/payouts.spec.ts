@@ -10,7 +10,7 @@ import {
   fund,
   tokenFor,
 } from '../helpers/factories';
-import { luhnValid, maskPayoutNumber } from '../../src/modules/payouts/payout-method';
+import { ibanChecksumValid, luhnValid, maskPayoutNumber } from '../../src/modules/payouts/payout-method';
 import {
   PAYOUTS_WEEKLY_JOB,
   PayoutsService,
@@ -80,6 +80,40 @@ describe('A2 earnings, payout methods and payouts', () => {
       expect(maskPayoutNumber('IBAN', '4242424242424242')).toBeNull();
     });
 
+    it('IBAN check digits follow ISO 13616 (mod 97): a mistyped IBAN is refused (TZ-023)', () => {
+      expect(ibanChecksumValid('AZ21NABZ00000000137010001944')).toBe(true);
+      expect(ibanChecksumValid('AZ21NABZ00000000137010001945')).toBe(false);
+      // letters in the account part count too (A = 10 ... Z = 35)
+      expect(ibanChecksumValid('AZ75PAHA38090AZNH00000012345')).toBe(true);
+      expect(ibanChecksumValid('AZ75PAHA38090AZNH00000012346')).toBe(false);
+      expect(maskPayoutNumber('IBAN', 'AZ21NABZ00000000137010001945')).toBeNull(); // last digit changed
+      expect(maskPayoutNumber('IBAN', 'az21 nabz 0000 0000 1370 1000 1945')).toBeNull();
+      expect(maskPayoutNumber('IBAN', 'AZ12NABZ00000000137010001944')).toBeNull(); // check digits swapped
+      expect(maskPayoutNumber('IBAN', 'AZ21NABZ00000000137010009144')).toBeNull(); // two digits transposed
+      expect(maskPayoutNumber('IBAN', 'AZ75PAHA38090AZNH00000012345')).toBe('AZ75 •••• 2345');
+      expect(maskPayoutNumber('IBAN', 'AZ75PAHA38090AZNH00000012346')).toBeNull();
+    });
+
+    it('PUT /pro/payout-method: an IBAN with a wrong check digit gets the same error as an ill-formed one (TZ-023)', async () => {
+      const h = await createSoloHandyman(t);
+      const client = t.client(h.token);
+      const put = (number: string) => client.call(api.pro.setPayoutMethod, { body: { type: 'IBAN', number, holderName: 'Elvin Məmmədov' } });
+      const failure = async (number: string) => {
+        const e = (await put(number).then(
+          () => null,
+          (err: unknown) => err,
+        )) as { status: number; code: string; message: string; details: unknown } | null;
+        return e && { status: e.status, code: e.code, message: e.message, details: e.details };
+      };
+      const illFormed = await failure('AZ2XNABZ00000000137010001944');
+      expect(illFormed).toMatchObject({ status: 400, code: 'VALIDATION_FAILED' });
+      expect(await failure('AZ21NABZ00000000137010001945')).toEqual(illFormed);
+      expect(await failure('AZ21 NABZ 0000 0000 1370 1000 1945')).toEqual(illFormed);
+      expect(await client.call(api.pro.getPayoutMethod)).toEqual({ method: null });
+      // the same account with its own check digits is accepted
+      expect((await put('AZ21NABZ00000000137010001944')).maskedNumber).toBe('AZ21 •••• 1944');
+    });
+
     it('pro app: set and get the payout card; only the masked copy is stored', async () => {
       const h = await createSoloHandyman(t);
       const client = t.client(h.token);
@@ -146,9 +180,14 @@ describe('A2 earnings, payout methods and payouts', () => {
       expect(await m.call(api.company.getPayoutMethod, { params })).toEqual({ method: null });
       const set = await m.call(api.company.setPayoutMethod, {
         params,
-        body: { type: 'IBAN', number: 'AZ77AIIB40060019440000216101', holderName: 'FixPro MMC' },
+        body: { type: 'IBAN', number: 'AZ77AIIB40060019440001216101', holderName: 'FixPro MMC' },
       });
       expect(set).toMatchObject({ type: 'IBAN', maskedNumber: 'AZ77 •••• 6101', holderName: 'FixPro MMC' });
+      expect((await m.call(api.company.getPayoutMethod, { params })).method).toEqual(set);
+      // the company endpoint checks the IBAN check digits too (TZ-023); the stored method stays
+      await expect(
+        m.call(api.company.setPayoutMethod, { params, body: { type: 'IBAN', number: 'AZ77AIIB40060019440000216101', holderName: 'FixPro MMC' } }),
+      ).rejects.toMatchObject({ code: 'VALIDATION_FAILED', status: 400 });
       expect((await m.call(api.company.getPayoutMethod, { params })).method).toEqual(set);
       const w = t.client(co.workers[0]!.token);
       await expect(w.call(api.company.getPayoutMethod, { params })).rejects.toMatchObject({

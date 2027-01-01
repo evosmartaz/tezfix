@@ -1,6 +1,6 @@
 {
   "meta": {
-    "updated": "Last updated: 7 December 2026",
+    "updated": "Last updated: 25 December 2026",
     "language": "Language",
     "missing": "[{{field}} not set]",
     "draft": "This text is a draft awaiting legal review."
@@ -47,11 +47,11 @@
       },
       "s07": {
         "title": "Who we share data with",
-        "body": "We do not sell your personal data and do not share it with anyone for advertising. We pass data only to the following service providers, who work on our behalf to run the service, and only as much as is needed:\n\n- An e-mail delivery provider — to deliver login codes: your e-mail address and the one-time code.\n- Google — for address search, finding addresses and coordinates, and calculating routes and travel times: search text, addresses and coordinates. Also Firebase Cloud Messaging to deliver push notifications: the notification token and the notification text.\n- Mapbox — to show the map in the apps: when map tiles load, your device's IP address and the map area being viewed.\n- Anthropic — only if the “Find by photo” feature is enabled and you use it: the photo you choose.\n- Hosting and server providers — to store data and run the servers.\n- A payment provider — where in-app card payment is available: the data needed to process the payment.\n\nIn addition, the data needed to carry out an order is shown to the other party to the order, as described in the “What other users can see” section. If the law requires it, we may disclose data to competent state authorities."
+        "body": "We do not sell your personal data and do not share it with anyone for advertising. We pass data only to the following service providers, who work on our behalf to run the service, and only as much as is needed:\n\n- An e-mail delivery provider — to deliver login codes: your e-mail address and the one-time code.\n- Google — for address search, finding addresses and coordinates, and calculating routes and travel times: search text, addresses and coordinates. Also Firebase Cloud Messaging to deliver push notifications: the notification token and the notification text.\n- OpenFreeMap and Mapbox — to show the map in the apps: when map tiles load, your device's IP address and the map area being viewed.\n- Anthropic — only if the “Find by photo” feature is enabled and you use it: the photo you choose.\n- Hosting and server providers — to store data and run the servers.\n- A payment provider — where in-app card payment is available: the data needed to process the payment.\n\nIn addition, the data needed to carry out an order is shown to the other party to the order, as described in the “What other users can see” section. If the law requires it, we may disclose data to competent state authorities."
       },
       "s08": {
         "title": "Processing outside Azerbaijan",
-        "body": "Some of the providers listed above (for example, Google, Mapbox, Anthropic and the e-mail delivery provider) may process data on servers located outside Azerbaijan. In such cases we pass on only the data needed for the feature concerned to work. These transfers are necessary for those features to work."
+        "body": "Some of the providers listed above (for example, Google, Mapbox, OpenFreeMap, Anthropic and the e-mail delivery provider) may process data on servers located outside Azerbaijan. In such cases we pass on only the data needed for the feature concerned to work. These transfers are necessary for those features to work."
       },
       "s09": {
         "title": "How long we keep data",

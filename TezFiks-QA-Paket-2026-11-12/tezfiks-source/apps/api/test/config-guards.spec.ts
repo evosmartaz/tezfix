@@ -67,6 +67,15 @@ describe('loadEnv startup guards', () => {
     expect(() => loadEnv(src({ NODE_ENV: 'test', JWT_SECRET: 'test-secret-test-secret-test-secret-test-secret' }))).not.toThrow();
   });
 
+  it('SUPPORT_HOURS: "HH:MM-HH:MM" or empty; anything else stops the start', () => {
+    expect(loadEnv(src({ SUPPORT_HOURS: '09:00-21:00' })).SUPPORT_HOURS).toBe('09:00-21:00');
+    expect(loadEnv(src({ SUPPORT_HOURS: ' ' })).SUPPORT_HOURS).toBeUndefined();
+    expect(loadEnv(src({})).SUPPORT_HOURS).toBeUndefined();
+    for (const bad of ['9-21', '09:00', '09:00–21:00', '25:00-26:00']) {
+      expect(() => loadEnv(src({ SUPPORT_HOURS: bad })), bad).toThrow(/SUPPORT_HOURS/);
+    }
+  });
+
   it('test payments: on in the demo, opt-in elsewhere, never in production without the demo', () => {
     expect(loadEnv(src({ DEMO_MODE: 'true' })).PAYMENTS_TEST_MODE).toBe(false);
     expect(loadEnv(src({ PAYMENTS_TEST_MODE: 'true' })).PAYMENTS_TEST_MODE).toBe(true);

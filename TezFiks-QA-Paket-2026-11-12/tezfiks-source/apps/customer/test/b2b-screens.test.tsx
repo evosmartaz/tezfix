@@ -2,7 +2,7 @@ import { fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/te
 import path from 'node:path';
 import { StyleSheet } from 'react-native';
 import type { ProjectDetail } from '@tezfiks/shared';
-import { IDS } from './fixtures';
+import { IDS, PUBLIC_CONFIG } from './fixtures';
 import { M3, companyQuote, invoice, project, projectSummary, quote, report } from './fixtures-m3';
 import { secureStore } from './helpers';
 import { fail, ok, on, resetApp, serverEmit, signedInCustomer, type Handler } from './screen-helpers';
@@ -115,6 +115,35 @@ describe('business order form (board 02 D)', () => {
       photoFileIds: [],
       address: { lat: 40.4093, lng: 49.8671, formatted: 'Nizami küç. 203, Bakı', district: 'Səbail', street: 'Nizami küç.', building: '203' },
     });
+  });
+
+  it('the footnote names the quote window from the admin setting (GET /config/public quoteWindowHours)', async () => {
+    setup(project(), [on('GET', '/config/public', () => ok({ ...PUBLIC_CONFIG, quoteWindowHours: 24 }))]);
+    await renderRouter(APP_DIR, { initialUrl: `/project/new?categoryId=${IDS.brigade}` });
+    await waitFor(() =>
+      expect(screen.getByTestId('project-footnote').props.children).toBe(
+        '24 saat ərzində təkliflər gələcək — müqayisə edib təsdiqləyirsiniz.',
+      ),
+    );
+  });
+
+  it('a demo window under an hour is shown in minutes', async () => {
+    setup(project(), [on('GET', '/config/public', () => ok({ ...PUBLIC_CONFIG, quoteWindowHours: 0.1 }))]);
+    await renderRouter(APP_DIR, { initialUrl: `/project/new?categoryId=${IDS.brigade}` });
+    await waitFor(() =>
+      expect(screen.getByTestId('project-footnote').props.children).toBe(
+        '6 dəqiqə ərzində təkliflər gələcək — müqayisə edib təsdiqləyirsiniz.',
+      ),
+    );
+  });
+
+  it('without the setting (older API) the plain footnote stays', async () => {
+    setup();
+    await renderRouter(APP_DIR, { initialUrl: `/project/new?categoryId=${IDS.brigade}` });
+    await waitFor(() => expect(screen.getByTestId('project-new-screen')).toBeTruthy());
+    expect(screen.getByTestId('project-footnote').props.children).toBe(
+      'Ustalardan / şirkətlərdən təkliflər gələcək — müqayisə edib təsdiqləyirsiniz.',
+    );
   });
 
   it('server errors are shown localized', async () => {

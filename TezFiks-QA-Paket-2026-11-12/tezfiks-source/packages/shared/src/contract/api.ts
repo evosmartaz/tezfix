@@ -17,6 +17,7 @@ import { paymentsEndpoints } from './domains/payments';
 import { projectsEndpoints, providerProjectsEndpoints } from './domains/projects';
 import { notificationsEndpoints } from './domains/notifications';
 import { adminEndpoints } from './domains/admin';
+import { adminExportEndpoints } from './domains/admin-exports';
 import { endpoint } from './define';
 import { z } from 'zod';
 
@@ -49,6 +50,18 @@ export const healthEndpoints = {
       lowBalanceThreshold: z.int(),
       currency: z.string(),
       supportPhone: z.string().nullable(),
+      /**
+       * Support desk hours in Baku time ("Dəstək 09:00–21:00" under the support buttons, UX-P10), from SUPPORT_HOURS.
+       * Null when not configured: the apps then show no hours line.
+       */
+      supportHours: z.object({ from: z.string(), to: z.string() }).nullable().optional(),
+      /** How long a B2B project collects quotes (settings.quoteWindowHours; board D "24 saat ərzində təkliflər gələcək"). */
+      quoteWindowHours: z.number().optional(),
+      /**
+       * Minutes a proposed price waits for the customer's answer before the job is closed as paid in cash
+       * (settings.autoCompleteAfterMin, spec 4.5). The customer's payment screen says so (QA TZ-014).
+       */
+      autoCompleteAfterMin: z.int().optional(),
       aiEnabled: z.boolean(),
       /** False when card payments, top-ups and tips are unavailable (PAYMENTS_UNAVAILABLE): apps offer cash only. */
       cardPayments: z.boolean().optional(),
@@ -83,6 +96,7 @@ export const api = {
   notifications: notificationsEndpoints,
   admin: adminEndpoints,
   adminCategories: adminCategoriesEndpoints,
+  adminExports: adminExportEndpoints,
 };
 
 export type Api = typeof api;

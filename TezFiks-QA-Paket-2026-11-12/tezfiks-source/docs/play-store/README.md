@@ -16,7 +16,7 @@
 | [data-safety.md](data-safety.md) | Data safety form, per app: overview questions, every data type (collected, shared, ephemeral, required, purposes), service providers, retention, TO CONFIRM list |
 | [app-content.md](app-content.md) | All other App content declarations: privacy policy, app access (review login and test steps), ads, content rating, target audience, news, COVID-19, government, financial features, health, account deletion, advertising ID, foreground service (TezFiks Usta only), permission justifications |
 | [graphics/](graphics/) | 512 × 512 icons and 1024 × 500 feature graphics for both apps |
-| [screenshots/](screenshots/) | Phone screenshots, 1080 × 1920, demo data: `customer/01..06`, `pro/01..05` (order in listing.md 1.4 and 2.4) |
+| [screenshots/](screenshots/) | Phone screenshots, 1080 × 1920, demo data: `customer/01..06`, `pro/01..05` (which ones to upload and which to retake for the free launch: listing.md 1.4 and 2.4) |
 | `TezFiks-Usta-foreground-service-demo.mp4` | Foreground service demo video (56 s), stored next to the plan PDF outside the repository (10 MB); upload it to YouTube as Unlisted (app-content.md 14) |
 
 ## Order to fill the Play Console
@@ -51,9 +51,15 @@ Do TezFiks first, then TezFiks Usta (same steps).
       prepared (app-content.md 2.1). Since 2026-12-07 the apps log in by e-mail only; WhatsApp is not needed.
 - [ ] Public pages live: `/tezfix/privacy`, `/tezfix/terms`, `/tezfix/delete-account`, with the `LEGAL_*` company details.
 - [ ] AAB manifests: no `AD_ID`, no `READ_MEDIA_*`, location foreground service only in TezFiks Usta (app-content.md 13, 15).
-- [ ] Payments: if card payments are not live on release day, remove the in-app payment, tip, guarantee and in-app
-      top-up sentences from listing.md, and decide how handymen fund the 10 AZN balance (admin top-ups work only in
-      demo mode).
+- [ ] Payments: decided 2026-12-10, the first release is a **free launch** (cash only, no platform fee), because no
+      payment provider is live and admin top-ups work only in demo mode. listing.md and app-content.md are already
+      written for it. Still to do when the server leaves demo mode: in the admin panel (Settings) set `requestFee`,
+      `emergencyFeePerSlot`, `cancelPenalty`, `penaltyCompensation`, `b2bFeePerWorkerDay` and `lowBalanceThreshold`
+      to 0. The cancel penalty must be 0 too: a penalty leaves a debt the customer cannot pay, and a customer in debt
+      cannot order. The API side is covered by `apps/api/test/b3/zero-fee.spec.ts`. The apps hide card payment,
+      top-ups and fee texts when `/config/public` says `cardPayments: false` and the fees are 0, so the bundles must
+      be built from a commit that has that change (the 2026-12-10 bundles built from `ddb9cc1` do not have it).
+      Retake the screenshots listed in listing.md 1.4 and 2.4.
 - [x] Foreground service demo video recorded (app-content.md 14). Still to do: upload it (YouTube, Unlisted) and paste the link.
 - [x] Screenshots and feature graphics ready (`screenshots/`, `graphics/`).
 
@@ -61,7 +67,8 @@ Do TezFiks first, then TezFiks Usta (same steps).
 
 Each file ends with its full list. The ones that can block the release:
 
-1. Payment provider and the handymen's way to top up the balance in production.
+1. Payment provider: not needed for the first release (free launch, see the checklist). It returns as a blocker for
+   the release that turns on fees or card payments.
 2. Review login on production and a way for reviewers to see the job flow (app-content.md, TO CONFIRM 2 and 3).
 3. HTTPS API URL and legal page links in the release builds.
 4. Developer account type (closed testing requirement) and target countries.

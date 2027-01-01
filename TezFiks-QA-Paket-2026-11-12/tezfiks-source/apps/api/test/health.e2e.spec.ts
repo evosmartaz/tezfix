@@ -28,6 +28,12 @@ describe('health and public config', () => {
     expect((await t.client().call(api.health.config)).requestFee).toBe(1200);
   });
 
+  it('has no support hours without SUPPORT_HOURS and exposes the B2B quote window', async () => {
+    const cfg = await t.client().call(api.health.config);
+    expect(cfg.supportHours).toBeNull();
+    expect(cfg.quoteWindowHours).toBe((await t.settings.get()).quoteWindowHours);
+  });
+
   it('exposes penaltyCompensation (the provider share of the decline-on-arrival penalty) and follows admin changes', async () => {
     // t.client() validates the response against the contract.
     const cfg = await t.client().call(api.health.config);
@@ -37,6 +43,14 @@ describe('health and public config', () => {
     await t.client(boss.token).call(api.admin.updateSettings, { body: { cancelPenalty: 2000, penaltyCompensation: 1400 } });
     t.settings.invalidate();
     expect(await t.client().call(api.health.config)).toMatchObject({ cancelPenalty: 2000, penaltyCompensation: 1400 });
+  });
+
+  it('QA TZ-014: exposes how long a proposed price waits before the job closes as cash, and follows admin changes', async () => {
+    const cfg = await t.client().call(api.health.config);
+    expect(cfg.autoCompleteAfterMin).toBe((await t.settings.get()).autoCompleteAfterMin);
+    expect(cfg.autoCompleteAfterMin).toBeGreaterThan(0);
+    await t.settings.update({ autoCompleteAfterMin: 90 }, null);
+    expect((await t.client().call(api.health.config)).autoCompleteAfterMin).toBe(90);
   });
 
   it('renders unknown routes as a localized NOT_FOUND error body', async () => {

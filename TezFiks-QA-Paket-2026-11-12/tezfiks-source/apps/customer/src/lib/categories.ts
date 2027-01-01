@@ -81,17 +81,22 @@ export function searchCategories(items: Category[], query: string, vertical?: Ve
   const services = servicesOf(items, vertical);
   if (words.length === 0) return services;
   const byId = new Map(items.map((c) => [c.id, c]));
-  const scored: Array<{ c: Category; score: number }> = [];
+  const scored: Array<{ c: Category; score: number; wordStart: boolean }> = [];
   for (const c of services) {
     const hay = haystack(c, c.parentId ? byId.get(c.parentId) : undefined);
     const tokens = hay.flatMap((h) => h.split(/[\s/,.()-]+/).filter(Boolean));
-    const all = words.every((w) => tokens.some((tk) => tk.startsWith(w)) || (w.length > 2 && hay.some((h) => h.includes(w))));
+    const startsWord = (w: string) => tokens.some((tk) => tk.startsWith(w));
+    const wordStart = words.every(startsWord);
+    const all = wordStart || words.every((w) => startsWord(w) || (w.length > 2 && hay.some((h) => h.includes(w))));
     if (!all) continue;
     const names = [c.name, c.names.az, c.names.ru, c.names.en].map((n) => tzFold(n));
     const prefix = names.some((n) => n.startsWith(words[0]));
-    scored.push({ c, score: prefix ? 0 : 1 });
+    scored.push({ c, score: prefix ? 0 : 1, wordStart });
   }
-  return scored.sort((a, b) => a.score - b.score).map((s) => s.c); // stable: catalogue order within a score
+  // A service whose words all START with the query words is what was meant: "kran" finds the plumber, not the TV repair
+  // whose keyword "ekran" merely contains it (QA TZ-027). Inside-a-word matches are the fallback when nothing starts so.
+  const exact = scored.filter((s) => s.wordStart);
+  return (exact.length ? exact : scored).sort((a, b) => a.score - b.score).map((s) => s.c); // stable: catalogue order within a score
 }
 
 /** Icon name for MaterialCommunityIcons, falling back when missing or unknown to the glyph map. */

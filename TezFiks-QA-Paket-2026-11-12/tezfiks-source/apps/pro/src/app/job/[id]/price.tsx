@@ -37,9 +37,9 @@ function back() {
 type PriceBody = NonNullable<ReturnType<typeof validatePrice>['body']>;
 
 /**
- * "İşi tamamla" (board 03 B4): keypad for İş haqqı and Material xərci, live Yekun məbləğ, warning, then
- * "Qiyməti təsdiqlə və işi bitir" (POST .../price, idempotent). Company jobs: only the side named by the company
- * setting reaches this form (a worker of a MANAGER-priced company never sees it).
+ * "İşi tamamla" (board 03 B4): İş haqqı and Material xərci with the live Yekun məbləğ and the warning in the scrolling
+ * part; the keypad and "Qiyməti təsdiqlə və işi bitir" (POST .../price, idempotent) pinned under it. Company jobs:
+ * only the side named by the company setting reaches this form (a worker of a MANAGER-priced company never sees it).
  */
 export default function PriceEntry() {
   const { t, locale } = useT();
@@ -53,7 +53,8 @@ export default function PriceEntry() {
   const job = data.job;
   const [draft, setDraft] = useState<PriceDraft>({ labor: '', materials: '' });
   const [field, setField] = useState<PriceField>('labor');
-  const [error, setError] = useState<string | null>(null);
+  // Set by a refused "Qiyməti təsdiqlə": from then on the amount is checked on every key (TZ-009).
+  const [checking, setChecking] = useState(false);
   const [saving, setSaving] = useState(false);
   const [reviewing, setReviewing] = useState<PriceBody | null>(null);
   // One Idempotency-Key per distinct body: a retry of the same amount replays the stored result (a lost response is
@@ -62,17 +63,20 @@ export default function PriceEntry() {
 
   const totals = priceTotals(draft);
   const allowed = !!job && canEnterPrice(job, data.role, data.finalPriceEntry);
+  // TZ-009: the error is not kept as a text of its own (it stayed on screen after the amount was typed). It is derived
+  // from the amount on screen: shown after a refused "Qiyməti təsdiqlə" for as long as the amount is still not valid.
+  const validation = validatePrice(draft, { allowZero: !!job?.isGuaranteeFix });
+  const error = checking && validation.error ? t(`price.errors.${validation.error}`) : null;
 
   // The price cannot be changed once sent, so "Qiyməti təsdiqlə" first shows the total for review.
   const review = () => {
     if (!job || saving) return;
-    const v = validatePrice(draft, { allowZero: job.isGuaranteeFix });
-    if (!v.body) {
-      setError(t(`price.errors.${v.error}`));
+    if (!validation.body) {
+      setChecking(true);
       return;
     }
-    setError(null);
-    setReviewing(v.body);
+    setChecking(false);
+    setReviewing(validation.body);
   };
 
   const submit = async (body: PriceBody) => {
@@ -129,12 +133,24 @@ export default function PriceEntry() {
     );
   };
 
+  // TZ-010: the keypad is pinned together with the confirm button instead of ending the scrolling content, where its
+  // last row (". 0 ⌫") slid under the button on a 360x780 dp screen. Pinned, all twelve keys are in view without
+  // scrolling, also on shorter phones: there only the amounts and the warning above the keys scroll. The error line
+  // sits right over the keys for the same reason: it has to be seen without scrolling.
+  const footer = allowed ? (
+    <View testID="price-footer">
+      {error ? (
+        <AppText variant="small" color="danger" align="center" accessibilityLiveRegion="polite" style={styles.error} testID="price-error">
+          {error}
+        </AppText>
+      ) : null}
+      <Keypad value={draft[field]} onChange={(v) => setDraft((d) => ({ ...d, [field]: v }))} testID="price-keypad" />
+      <Button title={t('price.submit')} onPress={review} loading={saving} style={styles.submit} testID="price-submit" />
+    </View>
+  ) : undefined;
+
   return (
-    <Screen
-      scroll
-      testID="price-screen"
-      footer={allowed ? <Button title={t('price.submit')} onPress={review} loading={saving} testID="price-submit" /> : undefined}
-    >
+    <Screen scroll testID="price-screen" footer={footer}>
       <Header title={job ? t('price.title', { number: job.requestNumber }) : t('price.total')} subtitle={t('price.subtitle')} onBack={back} />
       {data.isLoading ? <LoadingState /> : null}
       {data.isError ? <ErrorState error={data.error} message={errorMessage(t, data.error)} onRetry={() => void data.refetch()} /> : null}
@@ -161,12 +177,6 @@ export default function PriceEntry() {
               {t('price.warning')}
             </AppText>
           </View>
-          {error ? (
-            <AppText variant="small" color="danger" testID="price-error">
-              {error}
-            </AppText>
-          ) : null}
-          <Keypad value={draft[field]} onChange={(v) => setDraft((d) => ({ ...d, [field]: v }))} testID="price-keypad" />
         </View>
       ) : null}
       <BottomSheet visible={!!reviewing} onClose={() => setReviewing(null)} title={t('price.confirm.title')} testID="price-confirm-sheet">
@@ -205,13 +215,18 @@ export default function PriceEntry() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  priceRow: { paddingVertical: spacing.xs },
+  // Height budget (TZ-010), in dp. Pinned block: footer padding 36 + keypad 4 x 60 + gap 8 + button 52 = 336, and 20
+  // more while the error line shows. Scrolling part down to "Yekun məbləğ": top padding 12 + header 84 + card 245 = 341.
+  // On a 360x780 screen the status and navigation bars take 48 to 80, which leaves 344 to 376 for the scrolling part
+  // even with the error line, so both amounts and the total stay in view above the keypad and only the warning box
+  // scrolls. The rows of the card are this tight (2 dp row padding, 48 dp fields) to keep that true.
+  priceRow: { paddingVertical: spacing.xxs },
   labelRow: { flexDirection: 'row', alignItems: 'center', minHeight: 24 },
   editingTag: { backgroundColor: colors.surfaceMuted, borderRadius: radii.pill, paddingHorizontal: spacing.sm, paddingVertical: 2 },
   // The same 2 dp border in both states (transparent when idle), so switching fields does not shift the layout.
   field: {
     marginTop: spacing.xs,
-    minHeight: 52,
+    minHeight: 48,
     justifyContent: 'center',
     paddingHorizontal: spacing.md,
     borderRadius: radii.md,
@@ -220,7 +235,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceMuted,
   },
   fieldOn: { borderColor: colors.primary, backgroundColor: colors.surface },
-  totalRow: { flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderTopColor: colors.border, marginTop: spacing.sm, paddingTop: spacing.md },
+  totalRow: { flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderTopColor: colors.border, marginTop: spacing.xs, paddingTop: spacing.sm },
   warning: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -232,6 +247,8 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   warningText: { flex: 1, marginLeft: spacing.sm },
+  error: { marginBottom: spacing.xs },
+  submit: { marginTop: spacing.sm },
   confirmRow: { flexDirection: 'row', marginTop: spacing.lg },
   confirmAction: { flex: 1, marginHorizontal: spacing.xs },
 });

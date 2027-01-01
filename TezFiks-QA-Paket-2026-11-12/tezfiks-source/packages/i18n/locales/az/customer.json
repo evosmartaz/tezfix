@@ -23,6 +23,7 @@
     "feature1": "Sənədləri yoxlanılmış ustalar",
     "feature2": "Orta gözləmə 1–3 dəqiqə",
     "feature3": "Nağd və ya kartla — kartda TezFiks Zəmanəti",
+    "feature3Cash": "Nağd ödəniş — iş bitəndə birbaşa ustaya",
     "termsWithLinks": "Davam etməklə {{terms}} və {{privacy}} ilə razılaşırsınız",
     "termsLink": "İstifadə şərtləri",
     "privacyLink": "Məxfilik siyasəti",
@@ -95,6 +96,7 @@
     "change": "Dəyiş",
     "quoteOnly": "Bu xidmət üçün qiymət təklifi sorğusu (Biznes sifarişi) yaradılır",
     "descriptionPlaceholder": "Məsələn: mətbəxdə kran damcılayır, sifon da yoxlanmalıdır",
+    "descriptionPlaceholderAuto": "Məsələn: maşın işə düşmür, akkumulyator oturub",
     "when": "Nə vaxt?",
     "scheduleHint": "Vaxt Bakı vaxtı ilə göstərilir",
     "emergencyTitle": "Təcili sifariş",
@@ -106,6 +108,7 @@
     "slotsMore": "Usta sayını artır",
     "preference": "Kim gəlsin?",
     "priceNote": "Qiyməti usta yerində razılaşdırır. Ödəniş: nağd ustaya və ya kartla TezFiks vasitəsilə (zəmanətli).",
+    "priceNoteCash": "Qiyməti usta yerində razılaşdırır. Ödəniş: iş bitəndə nağd, birbaşa ustaya.",
     "submit": "Usta çağır",
     "errors": {
       "categoryRequired": "Xidməti seçin",
@@ -114,9 +117,10 @@
       "descriptionTooLong": "Təsvir çox uzundur",
       "tooManyPhotos": "Şəkillərin sayı limiti keçir",
       "addressRequired": "Ünvanı xəritədə seçin",
-      "addressConfirm": "Ünvanı təsdiqləyin: küçə və binanı yazın",
+      "addressConfirm": "Ünvanı təsdiqləyin: xəritədə seçilmiş nöqtəni yoxlayın",
       "addressTooLong": "Ünvan sahəsi çox uzundur",
       "scheduleRequired": "Tarix və saatı seçin",
+      "scheduleInPast": "Keçmiş vaxt seçilə bilməz",
       "scheduleTooSoon": "Seçilmiş vaxt çox yaxındır",
       "scheduleTooFar": "Seçilmiş vaxt çox uzaqdır",
       "slotsRange": "Usta sayı icazə verilən həddən kənardır",
@@ -141,7 +145,7 @@
     "saveToBook": "Ünvanı yadda saxla",
     "label": "Ünvanın adı",
     "labelPlaceholder": "Məsələn: Ev, Ofis",
-    "pinHint": "Usta pinin göstərdiyi yerə gələcək. Mənzil və giriş məlumatları yalnız sifarişi qəbul edən ustaya görünür.",
+    "pinHint": "Usta pinin göstərdiyi yerə gələcək.",
     "confirm": "Ünvanı təsdiqlə",
     "blockShort": "korpus {{value}}",
     "entranceShort": "giriş {{value}}",
@@ -150,14 +154,8 @@
     "labelRequired": "Ünvanı yadda saxlamaq üçün ona ad verin (məsələn: Ev)",
     "confirmTitle": "Ünvanı təsdiqləyin",
     "streetNotFound": "Küçə ünvanı tapılmadı",
-    "streetNotFoundInfo": "Küçə ünvanı tapılmadı. Xəritədə seçilmiş nöqtə göstərilir — ustanın düz gəlməsi üçün ünvanı yazın və təsdiqləyin.",
-    "streetLabel": "Küçə və bina",
-    "streetPlaceholder": "Məs.: Atatürk pr. 45",
-    "streetRequired": "Küçə və binanı yazın",
-    "unitLabel": "Mənzil / mərtəbə",
-    "optional": "istəyə bağlı",
-    "apartmentPlaceholder": "Mənzil, məs.: 12",
-    "floorPlaceholder": "Mərtəbə, məs.: 4",
+    "streetNotFoundInfo": "Küçə ünvanı tapılmadı. Usta xəritədə seçdiyiniz nöqtəyə gələcək — nöqtəni yoxlayın və təsdiqləyin.",
+    "pinAddress": "Xəritədə seçilmiş nöqtə",
     "pinPoint": "Xəritədə seçilmiş nöqtə: {{coords}}",
     "searchOpen": "Ünvanı axtarın",
     "searchPlaceholder": "Küçə, bina və ya məkan",
@@ -245,7 +243,8 @@
     "cancelReason": "Səbəb",
     "penalty": "Tutulan cərimə",
     "penaltyCharged": "Balansınızdan {{amount}} tutuldu",
-    "cancelNote": "Pulsuz ləğv müddəti usta qəbul etdikdən sonra {{min}} dəqiqədir. Sifariş bağlanıb, usta artıq gəlməyəcək."
+    "cancelNote": "Pulsuz ləğv müddəti usta qəbul etdikdən sonra {{min}} dəqiqədir. Sifariş bağlanıb, usta artıq gəlməyəcək.",
+    "cancelNoteSearching": "Sifariş usta tapılmadan ləğv edilib. Sizdən heç nə tutulmayıb."
   },
   "slotStatus": {
     "OPEN": "Axtarılır",
@@ -279,6 +278,8 @@
       "cancelled": "Bu usta ilə sifariş bitib"
     },
     "callWhenNear": "Zəng · {{min}} dəq qalanda",
+    "callNoPhone": "Nömrə yoxdur",
+    "noPhoneHint": "Usta telefon nömrəsi əlavə etməyib. Onunla mesajla əlaqə saxlayın.",
     "lockedHint": "Təhlükəsizlik qaydası: zəng və mesajlaşma usta çatmağına təxminən 5 dəqiqə qaldıqda aktivləşir.",
     "phone": "Telefon: {{phone}}",
     "otherHandymen": "Bu sifarişin digər ustaları",
@@ -315,6 +316,7 @@
     "decline": "Ustadan imtina et",
     "declineTitle": "Ünvanda imtina",
     "declineWarning": "Usta artıq ünvandadır. İmtina etsəniz {{amount}} tutulacaq: {{comp}} ustaya yol kompensasiyası, {{fee}} platformaya. Balans çatmasa borc yaranacaq və yeni sifarişdən əvvəl ödənilməlidir.",
+    "declineWarningFree": "Usta artıq ünvandadır. İmtina etmək istədiyinizə əminsiniz?",
     "declineConfirm": "İmtina et",
     "declined": "İmtina qeydə alındı",
     "viewRequest": "Sifarişə bax"
@@ -329,6 +331,9 @@
     "cashHint": "İş bitəndə birbaşa ustaya ödəyirsiniz",
     "card": "Kartla — TezFiks vasitəsilə",
     "cardHint": "Təhlükəsiz ödəniş · TezFiks Zəmanəti daxildir",
+    "autoCash": "{{time}} ərzində cavab verməsəniz, sifariş nağd ödənilmiş kimi bağlanacaq.",
+    "autoCashHours": "{{n}} saat",
+    "autoCashMinutes": "{{n}} dəqiqə",
     "guaranteeTitle": "TezFiks Zəmanəti",
     "guaranteeText": "Kartla ödənişdə görülən işdə problem yaranarsa, müraciətiniz əsasında TezFiks yenidən usta yönləndirir və məsələni öz nəzarətində həll edir.",
     "testCard": "Test rejimi: 4242 4242 4242 4242 kartı uğurlu, 4000 0000 0000 0002 kartı rədd edilir",
@@ -364,8 +369,10 @@
     "thanks": "Təşəkkürlər! Bəxşiş ustaya çatdırılacaq",
     "notAvailable": "Bəxşiş yalnız kartla ödənilmiş işlər üçün mümkündür",
     "workFee": "İş haqqı",
+    "materials": "Material",
     "tipLine": "Bəxşiş",
-    "total": "Cəmi ödənildi"
+    "total": "Cəmi ödənildi",
+    "totalWithTip": "Bəxşişlə birlikdə cəmi"
   },
   "rate": {
     "done": "İş tamamlandı!",
@@ -519,7 +526,11 @@
       "descriptionTooShort": "İşi qısaca təsvir edin (ən azı 3 simvol)",
       "descriptionTooLong": "Təsvir çox uzundur",
       "tooManyPhotos": "Şəkillərin sayı limiti keçir"
-    }
+    },
+    "footnoteHours_one": "{{count}} saat ərzində təkliflər gələcək — müqayisə edib təsdiqləyirsiniz.",
+    "footnoteHours_other": "{{count}} saat ərzində təkliflər gələcək — müqayisə edib təsdiqləyirsiniz.",
+    "footnoteMinutes_one": "{{count}} dəqiqə ərzində təkliflər gələcək — müqayisə edib təsdiqləyirsiniz.",
+    "footnoteMinutes_other": "{{count}} dəqiqə ərzində təkliflər gələcək — müqayisə edib təsdiqləyirsiniz."
   },
   "invoice": {
     "title": "Hesab-faktura {{number}}",

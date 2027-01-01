@@ -1,3 +1,6 @@
+// Icons are silent for screen readers by default (set once, before any screen renders).
+export * from './ui/iconA11y';
+
 // Theme
 export * from './theme/tokens';
 export { useAppFonts, interFontMap } from './theme/fonts';

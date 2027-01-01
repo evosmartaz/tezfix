@@ -31,6 +31,7 @@ export * from './contract/domains/payments';
 export * from './contract/domains/projects';
 export * from './contract/domains/notifications';
 export * from './contract/domains/admin';
+export * from './contract/domains/admin-exports';
 export * from './contract/api';
 export * from './socket';
 export * from './client';

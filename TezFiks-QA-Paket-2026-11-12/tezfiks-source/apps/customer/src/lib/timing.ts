@@ -56,9 +56,12 @@ export function defaultScheduledAt(now: Date, cfg: Pick<TimingConfig, 'scheduled
   return at.getTime() > max.getTime() ? max : at;
 }
 
-export type ScheduleError = 'SCHEDULE_TOO_SOON' | 'SCHEDULE_TOO_FAR';
+export type ScheduleError = 'SCHEDULE_IN_PAST' | 'SCHEDULE_TOO_SOON' | 'SCHEDULE_TOO_FAR';
 
-/** Same bounds as the API (spec 5: scheduledAt ≥ now + min lead and ≤ now + max lead days). */
+/**
+ * Same bounds as the API (spec 5: scheduledAt ≥ now + min lead and ≤ now + max lead days). A time that has already
+ * passed is its own error: "too soon" is the wrong thing to say about yesterday (QA TZ-018).
+ */
 export function validateScheduledAt(
   at: Date | null | undefined,
   now: Date,
@@ -66,6 +69,7 @@ export function validateScheduledAt(
 ): ScheduleError | 'SCHEDULE_REQUIRED' | null {
   if (!at || Number.isNaN(at.getTime())) return 'SCHEDULE_REQUIRED';
   const { min, max } = scheduleBounds(now, cfg);
+  if (at.getTime() <= now.getTime()) return 'SCHEDULE_IN_PAST';
   if (at.getTime() < min.getTime()) return 'SCHEDULE_TOO_SOON';
   if (at.getTime() > max.getTime()) return 'SCHEDULE_TOO_FAR';
   return null;

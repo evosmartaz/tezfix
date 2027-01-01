@@ -12,6 +12,6 @@ import { CaseViews } from './case-views.service';
   imports: [AssignmentsModule, RequestsModule, FilesModule],
   controllers: [CasesController, AdminCasesController],
   providers: [CasesService, AdminCasesService, CaseViews],
-  exports: [CaseViews],
+  exports: [CaseViews, AdminCasesService],
 })
 export class CasesModule {}

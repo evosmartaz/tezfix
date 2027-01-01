@@ -37,6 +37,20 @@ export function usePublicConfig() {
   return useQuery({ queryKey: qk.config, queryFn: () => client.call(api.health.config), staleTime: 5 * 60_000 });
 }
 
+/**
+ * Cash-only mode: GET /config/public answers `cardPayments: false` (no payment provider: card payments, top-ups and
+ * tips fail with PAYMENTS_UNAVAILABLE). Only an explicit `false` counts: older servers do not send the field, and
+ * until the config has loaded the app behaves as before.
+ */
+export function isCashOnly(config: Pick<PublicConfig, 'cardPayments'> | null | undefined): boolean {
+  return config?.cardPayments === false;
+}
+
+/** True when the server offers cash only (see isCashOnly). */
+export function useCashOnly(): boolean {
+  return isCashOnly(usePublicConfig().data);
+}
+
 /** The request-form subset of the public config, with spec defaults until it has loaded. */
 export function useTimingConfig(): TimingConfig {
   const { data } = usePublicConfig();

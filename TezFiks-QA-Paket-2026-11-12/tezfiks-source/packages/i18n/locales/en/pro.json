@@ -197,7 +197,8 @@
       "pendingPrompt": "Any questions? Write to support",
       "blockedPrompt": "If you think this is a mistake, write to us",
       "write": "Write to support",
-      "call": "Call"
+      "call": "Call",
+      "hours": "Support {{from}}–{{to}}"
     },
     "draftTitle": "Verify your identity",
     "draftTitleCompany": "Submit your company for review",
@@ -374,16 +375,20 @@
     "feeState": {
       "held": "reserved",
       "captured": "charged",
-      "refunded": "refunded"
+      "refunded": "refunded",
+      "released": "reserve returned"
     },
     "worker": "Handyman",
     "cancel": {
       "button": "Cancel the order",
       "free": "Free cancellation: {{time}} left",
       "paid": "The free cancellation window is over: the platform fee is not refunded and a strike is added",
+      "paidNoFee": "The free cancellation window is over: a strike is added",
       "title": "Cancel this order?",
       "bodyFree": "You are still inside the free cancellation window: the platform fee will be returned.",
+      "bodyFreeNoFee": "You are still inside the free cancellation window.",
       "bodyPaid": "The free cancellation window is over: the platform fee will not be returned and a strike will be added to your profile. The order will be sent to another handyman.",
+      "bodyPaidNoFee": "The free cancellation window is over: a strike will be added to your profile. The order will be sent to another handyman.",
       "reason": "Reason (optional)",
       "confirm": "Cancel order",
       "keep": "Back",
@@ -708,6 +713,15 @@
       "reassigned": "The handyman was changed",
       "noReassign": "No free handyman to assign",
       "workerPhone": "Call the handyman"
+    },
+    "lastSeen": {
+      "justNow": "last seen just now",
+      "minutes_one": "last seen {{count}} minute ago",
+      "minutes_other": "last seen {{count}} minutes ago",
+      "hours_one": "last seen {{count}} hour ago",
+      "hours_other": "last seen {{count}} hours ago",
+      "days_one": "last seen {{count}} day ago",
+      "days_other": "last seen {{count}} days ago"
     }
   }
 }

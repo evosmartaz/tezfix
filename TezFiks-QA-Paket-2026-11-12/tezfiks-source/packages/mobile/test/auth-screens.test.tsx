@@ -1,5 +1,5 @@
 import React, { type ReactNode } from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { Linking, StyleSheet } from 'react-native';
 import Constants from 'expo-constants';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -107,13 +107,58 @@ describe('EmailScreen', () => {
     expect(screen.getByTestId('email-hint').props.children).toBe('Təsdiq kodunu e-poçtunuza göndərəcəyik');
   });
 
-  it.each(['nizami', 'nizami@gmail', 'nizami gmail.com', '@gmail.com'])('does not submit "%s"', async (typed) => {
+  // QA TZ-005 (spec change): an address that is not valid yet no longer greys "Davam et" out without a reason. The
+  // button works as soon as something is typed and says what is wrong; nothing is sent. (Was: disabled === true.)
+  it.each(['nizami', 'nizami@gmail', 'nizami gmail.com', '@gmail.com'])('does not submit "%s" and says why', async (typed) => {
     const { calls, wrap } = setup(() => ({ status: 200, body: challenge() }));
-    await render(wrap(<EmailScreen onCodeSent={jest.fn()} />));
+    const onCodeSent = jest.fn();
+    await render(wrap(<EmailScreen onCodeSent={onCodeSent} />));
     await fireEvent.changeText(screen.getByTestId('email-input'), typed);
-    expect(screen.getByTestId('email-continue').props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByTestId('email-continue').props.accessibilityState.disabled).toBe(false);
+    expect(screen.queryByText('Düzgün e-poçt ünvanı daxil edin')).toBeNull();
+    await fireEvent.press(screen.getByTestId('email-continue'));
+    expect(screen.getByText('Düzgün e-poçt ünvanı daxil edin')).toBeTruthy();
     await fireEvent(screen.getByTestId('email-input'), 'submitEditing');
     expect(calls).toHaveLength(0);
+    expect(onCodeSent).not.toHaveBeenCalled();
+    // Typing again clears the message.
+    await fireEvent.changeText(screen.getByTestId('email-input'), `${typed}x`);
+    expect(screen.queryByText('Düzgün e-poçt ünvanı daxil edin')).toBeNull();
+  });
+
+  it('QA TZ-005: an empty or blank field keeps "Davam et" disabled', async () => {
+    const { wrap } = setup(() => ({ status: 200, body: challenge() }));
+    await render(wrap(<EmailScreen onCodeSent={jest.fn()} />));
+    expect(screen.getByTestId('email-continue').props.accessibilityState.disabled).toBe(true);
+    await fireEvent.changeText(screen.getByTestId('email-input'), '   ');
+    expect(screen.getByTestId('email-continue').props.accessibilityState.disabled).toBe(true);
+  });
+
+  it.each([
+    [404, 'NOT_FOUND'],
+    [500, 'INTERNAL'],
+  ])('QA TZ-002: a server without a working email login (%i %s) is reported as a service problem, not under the address', async (status, code) => {
+    const { wrap } = setup(() => ({ status, body: { error: { code, message: 'x' } } }));
+    const onCodeSent = jest.fn();
+    await render(wrap(<EmailScreen onCodeSent={onCodeSent} />));
+    await fireEvent.changeText(screen.getByTestId('email-input'), 'nizami@gmail.com');
+    await fireEvent.press(screen.getByTestId('email-continue'));
+    await waitFor(() => expect(screen.getByTestId('email-service-error')).toBeTruthy());
+    expect(within(screen.getByTestId('email-service-error')).getByText('Giriş xidməti hazırda əlçatan deyil. Bir az sonra yenidən cəhd edin.')).toBeTruthy();
+    expect(screen.queryByText('Tapılmadı')).toBeNull();
+    expect(screen.queryByText('Gözlənilməz xəta baş verdi')).toBeNull();
+    expect(onCodeSent).not.toHaveBeenCalled();
+    // The notice goes away when the customer edits the address to try again.
+    await fireEvent.changeText(screen.getByTestId('email-input'), 'nizami2@gmail.com');
+    expect(screen.queryByTestId('email-service-error')).toBeNull();
+  });
+
+  it('QA TZ-006: an app can give each promise the icon that fits its text; the others keep their default', async () => {
+    const { wrap } = setup(() => ({ status: 200, body: challenge() }));
+    await render(wrap(<EmailScreen onCodeSent={jest.fn()} featureIcons={{ feature2: 'pricetag-outline', feature3: 'people-outline' }} />));
+    expect(within(screen.getByTestId('email-feature1')).getByText('icon:shield-checkmark-outline')).toBeTruthy();
+    expect(within(screen.getByTestId('email-feature2')).getByText('icon:pricetag-outline')).toBeTruthy();
+    expect(within(screen.getByTestId('email-feature3')).getByText('icon:people-outline')).toBeTruthy();
   });
 
   it('keeps the address typed before when the user comes back from the code screen', async () => {
@@ -121,6 +166,38 @@ describe('EmailScreen', () => {
     otpFlowStore.getState().setChallenge(challenge());
     await render(wrap(<EmailScreen onCodeSent={jest.fn()} />));
     expect(screen.getByTestId('email-input').props.value).toBe('nizami@gmail.com');
+  });
+
+  // Free launch (cash only, zero platform fee): the apps adapt the promises to the server's public config.
+  describe('promises', () => {
+    const CARD_PROMISE = 'Nağd və ya kartla — kartda TezFiks Zəmanəti';
+
+    it('shows the three promises of the app by default', async () => {
+      const { wrap } = setup(() => ({ status: 200, body: challenge() }));
+      await render(wrap(<EmailScreen onCodeSent={jest.fn()} />));
+      expect(within(screen.getByTestId('email-feature1')).getByText('Sənədləri yoxlanılmış ustalar')).toBeTruthy();
+      expect(within(screen.getByTestId('email-feature2')).getByText('Orta gözləmə 1–3 dəqiqə')).toBeTruthy();
+      expect(within(screen.getByTestId('email-feature3')).getByText(CARD_PROMISE)).toBeTruthy();
+    });
+
+    it('`features` replaces the text of a promise with another key of the auth namespace', async () => {
+      const { wrap } = setup(() => ({ status: 200, body: challenge() }));
+      await render(wrap(<EmailScreen onCodeSent={jest.fn()} features={{ feature3: 'feature3Cash' }} />));
+      expect(within(screen.getByTestId('email-feature3')).getByText('Nağd ödəniş — iş bitəndə birbaşa ustaya')).toBeTruthy();
+      expect(screen.queryByText(CARD_PROMISE)).toBeNull();
+      // Promises that are not named keep their text.
+      expect(screen.getByText('Sənədləri yoxlanılmış ustalar')).toBeTruthy();
+      expect(screen.getByText('Orta gözləmə 1–3 dəqiqə')).toBeTruthy();
+    });
+
+    it('`features` with null leaves a promise out; naming the default key keeps it', async () => {
+      const { wrap } = setup(() => ({ status: 200, body: challenge() }));
+      await render(wrap(<EmailScreen onCodeSent={jest.fn()} features={{ feature1: null, feature3: 'feature3' }} />));
+      expect(screen.queryByTestId('email-feature1')).toBeNull();
+      expect(screen.queryByText('Sənədləri yoxlanılmış ustalar')).toBeNull();
+      expect(screen.getByTestId('email-feature2')).toBeTruthy();
+      expect(within(screen.getByTestId('email-feature3')).getByText(CARD_PROMISE)).toBeTruthy();
+    });
   });
 
   describe('terms (UX-C14)', () => {

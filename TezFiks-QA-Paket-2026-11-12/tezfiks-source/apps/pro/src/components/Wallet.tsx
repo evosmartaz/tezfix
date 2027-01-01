@@ -65,6 +65,7 @@ export function WalletPanel({ companyId, title }: { companyId: string | null; ti
   const { t, locale } = useT();
   const client = useApi();
   const config = usePublicConfig();
+  const cashOnly = config.data?.cardPayments === false;
   const wallet = useWallet(companyId);
   const [topupOpen, setTopupOpen] = useState(false);
   const tx = useInfiniteQuery({
@@ -94,12 +95,16 @@ export function WalletPanel({ companyId, title }: { companyId: string | null; ti
           <AppText variant="display" color="textInverse" numberOfLines={1} adjustsFontSizeToFit testID="wallet-balance">
             {formatMoney(w.posted, locale)}
           </AppText>
-          <AppText variant="small" color="textInverseMuted" testID="wallet-held">
-            {`${t('balance.held', { amount: formatMoney(w.held, locale) })} · ${t('balance.availableLabel')} `}
-            <AppText variant="small" color="textInverse" testID="wallet-available">
-              {formatMoney(w.available, locale)}
+          {/* With a zero platform fee (admin setting) and nothing reserved, "Rezerv: 0,00 ₼" says nothing: the line is
+              left out (the available amount then equals the balance above). */}
+          {w.held === 0 && fee === 0 ? null : (
+            <AppText variant="small" color="textInverseMuted" testID="wallet-held">
+              {`${t('balance.held', { amount: formatMoney(w.held, locale) })} · ${t('balance.availableLabel')} `}
+              <AppText variant="small" color="textInverse" testID="wallet-available">
+                {formatMoney(w.available, locale)}
+              </AppText>
             </AppText>
-          </AppText>
+          )}
           {w.available < fee ? (
             <View style={styles.warnRow} testID="wallet-low">
               <Ionicons name="warning-outline" size={14} color={colors.textInverseMuted} />
@@ -108,7 +113,10 @@ export function WalletPanel({ companyId, title }: { companyId: string | null; ti
               </AppText>
             </View>
           ) : null}
-          <Button variant="accent" title={t('balance.topUp')} onPress={() => setTopupOpen(true)} style={styles.topup} testID="wallet-topup" />
+          {/* Cash-only server (no card payments): a top-up cannot work, so it is not offered. */}
+          {cashOnly ? null : (
+            <Button variant="accent" title={t('balance.topUp')} onPress={() => setTopupOpen(true)} style={styles.topup} testID="wallet-topup" />
+          )}
         </Card>
       ) : null}
       <Card padded={false} style={styles.block}>
@@ -154,7 +162,7 @@ export function WalletPanel({ companyId, title }: { companyId: string | null; ti
         </Card>
       ) : null}
       {tx.hasNextPage ? <Button variant="ghost" title={t('orders.loadMore')} onPress={() => void tx.fetchNextPage()} loading={tx.isFetchingNextPage} /> : null}
-      <TopupSheet open={topupOpen} onClose={() => setTopupOpen(false)} companyId={companyId} />
+      {cashOnly ? null : <TopupSheet open={topupOpen} onClose={() => setTopupOpen(false)} companyId={companyId} />}
     </View>
   );
 }

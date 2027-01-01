@@ -91,7 +91,7 @@ export const EnvSchema = z.object({
   OTP_WEBHOOK_URL: optStr,
   OTP_WEBHOOK_SECRET: optStr,
   GOOGLE_MAPS_SERVER_KEY: optStr,
-  /** Address search (Mapbox Search Box) when there is no Google key; the app's public pk.* token works. */
+  /** Address search and reverse geocoding of a pin (Mapbox Search Box) when there is no Google key; the app's public pk.* token works. */
   MAPBOX_SEARCH_TOKEN: optStr,
   ANTHROPIC_API_KEY: optStr,
   ANTHROPIC_MODEL: z.string().default('claude-haiku-5-5'),
@@ -108,6 +108,13 @@ export const EnvSchema = z.object({
   /** A reconciler task running longer than this is abandoned for the tick (and skipped until it settles). */
   RECONCILER_TASK_TIMEOUT_SEC: z.coerce.number().int().min(1).default(120),
   SUPPORT_PHONE: optStr,
+  /** Support desk hours in Baku time, "09:00-21:00" (GET /config/public supportHours). */
+  SUPPORT_HOURS: optStr.pipe(
+    z
+      .string()
+      .regex(/^([01]\d|2[0-3]):[0-5]\d-([01]\d|2[0-4]):[0-5]\d$/, 'SUPPORT_HOURS must look like 09:00-21:00')
+      .optional(),
+  ),
   APP_SCHEME_CUSTOMER: z.string().default('tezfiks'),
   APP_SCHEME_PRO: z.string().default('tezfiksusta'),
 });

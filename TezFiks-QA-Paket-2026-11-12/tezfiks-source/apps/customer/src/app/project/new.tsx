@@ -27,7 +27,7 @@ import { CategoryPickerSheet } from '../../components/CategoryPickerSheet';
 import { DayField } from '../../components/DayField';
 import { PhotoPicker, isUploading, newPhotoKey, uploadedIds, type PhotoItem } from '../../components/PhotoPicker';
 import { Stepper } from '../../components/Stepper';
-import { qk, useCategories, useSavedAddresses } from '../../data/queries';
+import { qk, useCategories, usePublicConfig, useSavedAddresses } from '../../data/queries';
 import { useCurrentLocation } from '../../hooks/useCurrentLocation';
 import {
   addressDetails,
@@ -45,6 +45,7 @@ import {
   PROJECT_LIMITS,
   buildCreateProjectBody,
   firstProjectError,
+  quoteWindow,
   validateProjectForm,
   workDays,
   type ProjectFormErrors,
@@ -58,6 +59,8 @@ import { isRetryableWithSameKey, requestErrorInfo } from '../../lib/requestError
  */
 export default function NewProjectRoute() {
   const { t } = useT();
+  // "Təkliflər 24 saat ərzində gələcək" from the admin setting (GET /config/public quoteWindowHours).
+  const quoteWin = quoteWindow(usePublicConfig().data?.quoteWindowHours);
   const client = useApi();
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -164,8 +167,10 @@ export default function NewProjectRoute() {
       footer={
         <View>
           <Button title={t('project.submit')} onPress={() => void submit()} loading={submitting} disabled={isUploading(photos)} testID="project-submit" />
-          <AppText variant="caption" color="textMuted" align="center" style={styles.foot}>
-            {t('project.footnote')}
+          <AppText variant="caption" color="textMuted" align="center" style={styles.foot} testID="project-footnote">
+            {quoteWin
+              ? t(quoteWin.unit === 'hours' ? 'project.footnoteHours' : 'project.footnoteMinutes', { count: quoteWin.count })
+              : t('project.footnote')}
           </AppText>
         </View>
       }

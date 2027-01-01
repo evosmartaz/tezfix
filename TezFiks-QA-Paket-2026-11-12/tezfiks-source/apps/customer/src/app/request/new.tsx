@@ -29,7 +29,7 @@ import { CategoryPickerSheet } from '../../components/CategoryPickerSheet';
 import { PhotoPicker, isUploading, newPhotoKey, uploadedIds, type PhotoItem } from '../../components/PhotoPicker';
 import { ScheduledPicker } from '../../components/ScheduledPicker';
 import { Stepper } from '../../components/Stepper';
-import { qk, useCategories, useCustomerAccount, usePublicConfig, useRequest, useSavedAddresses, useTimingConfig } from '../../data/queries';
+import { isCashOnly, qk, useCategories, useCustomerAccount, usePublicConfig, useRequest, useSavedAddresses, useTimingConfig } from '../../data/queries';
 import { useCurrentLocation } from '../../hooks/useCurrentLocation';
 import {
   addressDetails,
@@ -53,6 +53,7 @@ import {
   buildCreateRequestBody,
   canChooseProvider,
   firstError,
+  scheduleErrorKey,
   validateRequestForm,
   type RequestFormErrors,
   type RequestFormValues,
@@ -73,6 +74,9 @@ export default function CreateRequestRoute() {
   const { storage } = useRuntime();
   const config = useTimingConfig();
   const publicConfig = usePublicConfig();
+  // Cash-only server (no card payments): no top-up actions, and the price note names cash alone.
+  const cashOnly = isCashOnly(publicConfig.data);
+  const cancelPenalty = publicConfig.data?.cancelPenalty ?? DEFAULT_SETTINGS.cancelPenalty;
   const categories = useCategories();
   const account = useCustomerAccount();
   const saved = useSavedAddresses();
@@ -244,7 +248,7 @@ export default function CreateRequestRoute() {
       setFormError({ message, action: info.action });
       toast.show(message, {
         kind: 'error',
-        ...(info.action === 'topUp' ? { actionLabel: t('common:actions.topUp'), onAction: openTopUp } : {}),
+        ...(info.action === 'topUp' && !cashOnly ? { actionLabel: t('common:actions.topUp'), onAction: openTopUp } : {}),
         ...(info.action === 'business' ? { actionLabel: t('request.business'), onAction: openBusiness } : {}),
       });
     } finally {
@@ -276,16 +280,19 @@ export default function CreateRequestRoute() {
       testID="create-request-screen"
       footer={
         <View>
-          {/* UX-C05: the cancel rule is shown right above "Usta çağır" (board B3 bottom bar). */}
-          <View style={styles.cancelRule} testID="request-cancel-rule">
-            <Ionicons name="time-outline" size={16} color={colors.text} />
-            <AppText variant="small" color="text" style={styles.cancelRuleText}>
-              {t('request.cancelRule', {
-                min: Math.round((publicConfig.data?.freeCancelSec ?? DEFAULT_SETTINGS.freeCancelSec) / 60),
-                amount: formatMoney(publicConfig.data?.cancelPenalty ?? DEFAULT_SETTINGS.cancelPenalty, locale, { compact: true }),
-              })}
-            </AppText>
-          </View>
+          {/* UX-C05: the cancel rule is shown right above "Usta çağır" (board B3 bottom bar). With a zero cancel penalty
+              (admin setting) there is no rule to state: no "then 0 ₼". */}
+          {cancelPenalty > 0 ? (
+            <View style={styles.cancelRule} testID="request-cancel-rule">
+              <Ionicons name="time-outline" size={16} color={colors.text} />
+              <AppText variant="small" color="text" style={styles.cancelRuleText}>
+                {t('request.cancelRule', {
+                  min: Math.round((publicConfig.data?.freeCancelSec ?? DEFAULT_SETTINGS.freeCancelSec) / 60),
+                  amount: formatMoney(cancelPenalty, locale, { compact: true }),
+                })}
+              </AppText>
+            </View>
+          ) : null}
           <Button
             title={t('request.submit')}
             onPress={() => void submit()}
@@ -371,7 +378,8 @@ export default function CreateRequestRoute() {
       </View>
       <TextField
         accessibilityLabel={t('common:fields.description')}
-        placeholder={t('request.descriptionPlaceholder')}
+        // The example fits the service: a car order does not suggest a dripping kitchen tap (QA TZ-026).
+        placeholder={t(category?.vertical === 'AUTO' ? 'request.descriptionPlaceholderAuto' : 'request.descriptionPlaceholder')}
         value={description}
         onChangeText={(v) => {
           setDescription(v);
@@ -405,12 +413,15 @@ export default function CreateRequestRoute() {
           maximumDate={bounds.max}
           onChange={(d) => {
             setScheduledAt(d);
-            setErrors((e) => ({ ...e, scheduledAt: undefined }));
+            // The Android time dialog has no lower bound, so a time that already passed can be picked: it is said under
+            // the picker at once, not only after "Usta çağır" (QA TZ-018).
+            setErrors((e) => ({ ...e, scheduledAt: scheduleErrorKey(d, new Date(), config) }));
           }}
           error={err('scheduledAt')}
         />
       ) : null}
-      {timing === 'EMERGENCY' ? (
+      {/* With a zero emergency fee (admin setting) nothing is held: no "+0 ₼" surcharge, balance or shortfall lines. */}
+      {timing === 'EMERGENCY' && emergencyFee > 0 ? (
         <View testID="request-emergency">
           <Banner
             tone="warning"
@@ -430,18 +441,21 @@ export default function CreateRequestRoute() {
               <AppText variant="small" color="danger" style={styles.flex}>
                 {t('request.emergencyShortfall', { amount: formatMoney(shortfall, locale) })}
               </AppText>
-              <Button size="sm" variant="accent" fullWidth={false} title={t('common:actions.topUp')} onPress={openTopUp} testID="request-topup" />
+              {cashOnly ? null : (
+                <Button size="sm" variant="accent" fullWidth={false} title={t('common:actions.topUp')} onPress={openTopUp} testID="request-topup" />
+              )}
             </View>
           ) : null}
         </View>
       ) : null}
       {err('timing') ? <FieldError text={err('timing') as string} testID="error-timing" /> : null}
 
-      {/* UX-C01: how the price is agreed and both ways to pay, with an (i) under "Nə vaxt?" (board B3). */}
+      {/* UX-C01: how the price is agreed and both ways to pay, with an (i) under "Nə vaxt?" (board B3). A cash-only
+          server gets the cash wording: no card payment and no guarantee are promised. */}
       <View style={styles.priceNote} testID="request-price-note">
         <Ionicons name="information-circle-outline" size={18} color={colors.textMuted} />
         <AppText variant="small" color="textMuted" style={styles.priceNoteText}>
-          {t('request.priceNote')}
+          {t(cashOnly ? 'request.priceNoteCash' : 'request.priceNote')}
         </AppText>
       </View>
 
@@ -484,7 +498,7 @@ export default function CreateRequestRoute() {
           {formError.action === 'business' ? (
             <Button size="sm" variant="outline" fullWidth={false} title={t('request.business')} onPress={openBusiness} testID="request-error-business" />
           ) : null}
-          {formError.action === 'topUp' ? (
+          {formError.action === 'topUp' && !cashOnly ? (
             <Button size="sm" variant="outline" fullWidth={false} title={t('common:actions.topUp')} onPress={openTopUp} testID="request-error-topup" />
           ) : null}
         </View>

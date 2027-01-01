@@ -45,6 +45,7 @@ export const ERROR_CODES = [
   'EMERGENCY_NOT_ALLOWED',
   'SCHEDULE_TOO_SOON',
   'SCHEDULE_TOO_FAR',
+  'SCHEDULE_IN_PAST',
   'GUARANTEE_NOT_AVAILABLE',
   'ALREADY_RATED',
   'FILE_TOO_LARGE',
@@ -111,6 +112,8 @@ export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
   EMERGENCY_NOT_ALLOWED: 400,
   SCHEDULE_TOO_SOON: 400,
   SCHEDULE_TOO_FAR: 400,
+  /** The scheduled time has already passed (SCHEDULE_TOO_SOON stays for future times inside the minimum lead time). */
+  SCHEDULE_IN_PAST: 400,
   GUARANTEE_NOT_AVAILABLE: 409,
   ALREADY_RATED: 409,
   FILE_TOO_LARGE: 413,

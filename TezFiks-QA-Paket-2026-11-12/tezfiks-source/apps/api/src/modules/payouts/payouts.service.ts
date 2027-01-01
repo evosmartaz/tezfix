@@ -192,7 +192,7 @@ export class PayoutsService implements OnModuleInit, OnApplicationBootstrap {
     return m ? methodView(m) : null;
   }
 
-  /** Validates the number (Luhn card or AZ IBAN) and stores only the masked copy. */
+  /** Validates the number (Luhn card, or AZ IBAN with valid check digits) and stores only the masked copy. */
   async setMethod(
     owner: PayoutOwner,
     body: { type: PayoutMethodType; number: string; holderName: string },

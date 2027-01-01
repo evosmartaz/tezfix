@@ -4,6 +4,8 @@
  * They return `{ ok: false, field }` instead of throwing so the forms can mark the field.
  */
 import {
+  bakuMonthKey,
+  bakuMonthRange,
   toMinor,
   type AssignmentStatus,
   type CompanyRole,
@@ -486,6 +488,30 @@ export type AssignmentScope = 'active' | 'history';
 
 export function asScope(v: string | string[] | undefined): AssignmentScope {
   return v === 'history' ? 'history' : 'active';
+}
+
+/** `?month=2026-11` of the balance page; anything else means "all months". */
+export function ledgerMonthParam(v: string | string[] | undefined): string | undefined {
+  return typeof v === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(v) ? v : undefined;
+}
+
+const MONTH_LOCALE: Record<string, string> = { az: 'az-AZ', ru: 'ru-RU', en: 'en-GB' };
+
+/**
+ * Month filter of the operation history (App UI.02 W5): the current Baku month and the `count - 1` before it, newest first,
+ * labelled "Noyabr 2026" / "Ноябрь 2026 г." / "November 2026".
+ */
+export function ledgerMonths(nowMs: number, locale: string, count = 12): Array<{ value: string; label: string }> {
+  const fmt = new Intl.DateTimeFormat(MONTH_LOCALE[locale] ?? 'az-AZ', { month: 'long', year: 'numeric', timeZone: 'Asia/Baku' });
+  const [y, m] = bakuMonthKey(nowMs).split('-').map(Number) as [number, number];
+  const out: Array<{ value: string; label: string }> = [];
+  for (let i = 0; i < count; i++) {
+    const idx = y * 12 + (m - 1) - i;
+    const value = `${Math.floor(idx / 12)}-${String((idx % 12) + 1).padStart(2, '0')}`;
+    const label = fmt.format(bakuMonthRange(value).start);
+    out.push({ value, label: label.charAt(0).toLocaleUpperCase(locale) + label.slice(1) });
+  }
+  return out;
 }
 
 /** ETA in whole minutes for the board ("12 dəq"), at least 1 while en route. */

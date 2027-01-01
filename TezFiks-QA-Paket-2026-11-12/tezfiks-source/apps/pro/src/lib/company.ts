@@ -115,6 +115,24 @@ export function kmLabel(distanceM: number | null | undefined, locale: string): s
   return `${locale === 'en' ? km : km.replace('.', ',')} km`;
 }
 
+export type LastSeen = { unit: 'justNow' } | { unit: 'minutes' | 'hours' | 'days'; count: number };
+
+/**
+ * "son görünmə 2 saat əvvəl" for an offline worker on the dispatch rows (App UI.02 P1 / U-B1): whole minutes under an
+ * hour, whole hours under a day, then days; null without a (valid) time.
+ */
+export function lastSeenAgo(lastSeenAt: string | null | undefined, nowMs: number): LastSeen | null {
+  if (!lastSeenAt) return null;
+  const at = Date.parse(lastSeenAt);
+  if (!Number.isFinite(at)) return null;
+  const minutes = Math.floor(Math.max(0, nowMs - at) / 60_000);
+  if (minutes < 1) return { unit: 'justNow' };
+  if (minutes < 60) return { unit: 'minutes', count: minutes };
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return { unit: 'hours', count: hours };
+  return { unit: 'days', count: Math.floor(hours / 24) };
+}
+
 /** Invite links still usable: not revoked, not expired, not used up. */
 export function liveInvites(items: readonly InviteView[], nowMs: number): InviteView[] {
   return items.filter((i) => !i.revokedAt && Date.parse(i.expiresAt) > nowMs && i.usedCount < i.maxUses);

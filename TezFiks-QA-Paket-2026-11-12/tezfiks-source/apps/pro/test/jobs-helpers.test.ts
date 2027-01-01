@@ -3,6 +3,7 @@ import {
   canEnterPrice,
   cancelInfo,
   isActiveJob,
+  jobFeeState,
   jobVisibility,
   mergeJobPages,
   navigationTargets,
@@ -178,6 +179,48 @@ describe('job state machine UI', () => {
     expect(statusTone('PRICE_DISPUTED')).toBe('danger');
     expect(statusTone('NO_SHOW')).toBe('neutral');
     expect(mergeJobPages([{ items: [{ id: 'a' }, { id: 'b' }] }, { items: [{ id: 'b' }, { id: 'c' }] }]).map((x) => x.id)).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('platform fee state of a job ("Platforma haqqı: 10 ₼ · …")', () => {
+  const held = { amount: 1000, captured: false, refunded: false };
+
+  it('a running job: reserved until the fee is captured', () => {
+    for (const status of ['ACCEPTED', 'EN_ROUTE', 'ARRIVED', 'PRICE_PROPOSED', 'PRICE_DISPUTED'] as const) {
+      expect(jobFeeState(assignment({ status, fee: held }))).toBe('held');
+    }
+    expect(jobFeeState(assignment({ status: 'ARRIVED', fee: { ...held, captured: true } }))).toBe('captured');
+    expect(jobFeeState(assignment({ status: 'COMPLETED', fee: { ...held, captured: true } }))).toBe('captured');
+  });
+
+  // TZ-022: the server releases the hold of a cancelled job but still sends captured=false, refunded=false.
+  it('a job cancelled with the fee given back never says "reserved": the reserve was returned', () => {
+    // spec 4.1 (cancellationOutcome): free cancel by either side, customer cancel and decline on arrival give the fee back
+    for (const status of ['CANCELLED_FREE', 'CANCELLED_BY_CUSTOMER', 'DECLINED_ON_ARRIVAL'] as const) {
+      expect(jobFeeState(assignment({ status, fee: held }))).toBe('released');
+    }
+  });
+
+  it('any other ended job without a capture reports no fee state (nothing is reserved once a job is over)', () => {
+    // these outcomes keep the fee, so the server sends captured=true; without it the app cannot tell and says nothing
+    for (const status of ['CANCELLED_BY_PROVIDER', 'NO_SHOW', 'COMPLETED'] as const) {
+      expect(jobFeeState(assignment({ status, fee: held }))).toBeNull();
+    }
+  });
+
+  it('a cancelled job keeps what the server reports: kept fees are "captured", returned captured fees "refunded"', () => {
+    expect(jobFeeState(assignment({ status: 'CANCELLED_BY_PROVIDER', fee: { ...held, captured: true } }))).toBe('captured');
+    expect(jobFeeState(assignment({ status: 'NO_SHOW', fee: { ...held, captured: true } }))).toBe('captured');
+    expect(jobFeeState(assignment({ status: 'CANCELLED_BY_CUSTOMER', fee: { ...held, captured: true, refunded: true } }))).toBe('refunded');
+    expect(jobFeeState(assignment({ status: 'DECLINED_ON_ARRIVAL', fee: { ...held, captured: true, refunded: true } }))).toBe('refunded');
+  });
+
+  it('no fee to report: a zero fee (free launch, guarantee re-fix) or no fee object', () => {
+    const none = { amount: 0, captured: false, refunded: false };
+    expect(jobFeeState(assignment({ fee: none }))).toBeNull();
+    expect(jobFeeState(assignment({ status: 'CANCELLED_FREE', fee: none }))).toBeNull();
+    expect(jobFeeState(assignment({ status: 'COMPLETED', fee: none }))).toBeNull();
+    expect(jobFeeState(assignment({ fee: null }))).toBeNull();
   });
 });
 

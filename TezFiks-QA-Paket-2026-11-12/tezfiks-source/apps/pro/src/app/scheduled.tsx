@@ -24,7 +24,7 @@ import {
   useT,
   useToast,
 } from '@tezfiks/mobile';
-import { qk } from '../hooks/queries';
+import { qk, useCashOnly } from '../hooks/queries';
 import { createAcceptKeyRegistry, distanceKm } from '../lib/offers';
 
 /** "Planlı sifarişlər": open offers for scheduled requests (GET /pro/scheduled) with accept / decline. */
@@ -33,6 +33,8 @@ export default function ScheduledOffers() {
   const client = useApi();
   const toast = useToast();
   const queryClient = useQueryClient();
+  // Cash-only server (no card payments): the insufficient balance toast does not offer a top-up.
+  const cashOnly = useCashOnly();
   const keys = useRef(createAcceptKeyRegistry(newIdempotencyKey)).current;
   const [busyId, setBusyId] = useState<string | null>(null);
   const list = useQuery({
@@ -58,7 +60,10 @@ export default function ScheduledOffers() {
     } catch (err) {
       const code = errorCodeOf(err);
       if (code === 'INSUFFICIENT_BALANCE') {
-        toast.show(t('offer.insufficientBalance'), { kind: 'error', actionLabel: t('home.topUp'), onAction: () => router.push('/balance' as never) });
+        toast.show(t('offer.insufficientBalance'), {
+          kind: 'error',
+          ...(cashOnly ? {} : { actionLabel: t('home.topUp'), onAction: () => router.push('/balance' as never) }),
+        });
       } else {
         if (code !== 'NETWORK' && code !== 'TIMEOUT') keys.forget(o.id);
         toast.show(code === 'OFFER_UNAVAILABLE' ? t('offer.taken') : errorMessage(t, err), { kind: 'error' });
@@ -114,9 +119,12 @@ export default function ScheduledOffers() {
                     {o.descriptionShort}
                   </AppText>
                 ) : null}
-                <AppText variant="caption" style={[styles.line, styles.fee]}>
-                  {t('offer.feeWarning', { fee: formatMoney(o.fee, locale, { compact: true, plain: true }) })}
-                </AppText>
+                {/* A zero platform fee reserves nothing: no warning line. */}
+                {o.fee > 0 ? (
+                  <AppText variant="caption" style={[styles.line, styles.fee]} testID={`scheduled-fee-${o.id}`}>
+                    {t('offer.feeWarning', { fee: formatMoney(o.fee, locale, { compact: true, plain: true }) })}
+                  </AppText>
+                ) : null}
                 <View style={[styles.row, styles.actions]}>
                   <Button
                     variant="outline"

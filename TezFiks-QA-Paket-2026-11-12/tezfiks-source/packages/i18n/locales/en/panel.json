@@ -148,6 +148,14 @@
     "osmAttribution": "© OpenStreetMap contributors"
   },
   "admin": {
+    "export": {
+      "button": "Download Excel",
+      "jobs": "Jobs and prices (Excel)",
+      "preparing": "Preparing…",
+      "done": "Excel file downloaded",
+      "failed": "The file could not be downloaded. Try again.",
+      "hint": "Every row that matches the selected filters is downloaded as an Excel file"
+    },
     "common": {
       "search": "Search",
       "searchPlaceholder": "Search...",
@@ -1064,7 +1072,8 @@
       "free": "Free",
       "busy": "On a job",
       "offline": "Offline",
-      "noTrade": "Wrong trade"
+      "noTrade": "Wrong trade",
+      "blocked": "Blocked"
     },
     "dashboard": {
       "title": "Dashboard",
@@ -1124,8 +1133,15 @@
         },
         "empty": "No orders match the filters",
         "emptyAll": "No orders yet",
-        "unavailable": "Orders could not be loaded right now."
-      }
+        "unavailable": "Orders could not be loaded right now.",
+        "serverError": "Server search failed — showing only the loaded orders."
+      },
+      "jobsTrend": "{{delta}} vs yesterday",
+      "feesTodayCount_one": "{{count}} order × {{fee}}",
+      "feesTodayCount_other": "{{count}} orders × {{fee}}",
+      "cancelRate": "Cancellation rate",
+      "cancelRateDelta": "{{delta}} vs last week",
+      "cancelRateHint": "Orders accepted in the last 7 days"
     },
     "dispatch": {
       "title": "Dispatch",
@@ -1332,7 +1348,8 @@
         "removed": "Handyman removed from the team",
         "promoteTitle": "Make {{name}} a manager?",
         "promoteDescription": "A manager gets access to the company balance, payments and order intake. The change takes effect immediately.",
-        "promoteConfirm": "Yes, make manager"
+        "promoteConfirm": "Yes, make manager",
+        "blockedReason": "Reason: {{value}}"
       },
       "invites": {
         "title": "Invite links",
@@ -1418,7 +1435,10 @@
           "ref": "Order",
           "amount": "Amount",
           "balanceAfter": "Balance"
-        }
+        },
+        "monthLabel": "Month",
+        "allMonths": "All months",
+        "emptyMonth": "No transactions in this month"
       },
       "earnings": {
         "title": "Card earnings",

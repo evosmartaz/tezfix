@@ -167,6 +167,48 @@ describe('B1 request creation, list, get and classify-photo', () => {
     expect(ok).toMatchObject({ timing: 'SCHEDULED', status: 'SEARCHING', search: null });
   });
 
+  it('SCHEDULED in the past: SCHEDULE_IN_PAST with its own message; SCHEDULE_TOO_SOON stays for future times inside the lead time (TZ-018)', async () => {
+    const c = await createCustomer(t);
+    const at = async (ms: number, locale: 'az' | 'ru' | 'en' = 'az') =>
+      t.client(c.token, locale).call(api.requests.create, {
+        body: { ...(await requestBody(t)), timing: 'SCHEDULED', scheduledAt: new Date(t.clock.nowMs() + ms).toISOString() },
+      });
+    const past = await at(-60_000).then(
+      () => null,
+      (e: unknown) => e as { status: number; code: string; message: string; details: { earliest: string } },
+    );
+    expect(past).toMatchObject({ status: 400, code: 'SCHEDULE_IN_PAST', message: 'Keçmiş vaxt seçilə bilməz' });
+    // like SCHEDULE_TOO_SOON, the details carry the earliest time that would be accepted (now + 30 min)
+    const earliest = new Date(past!.details.earliest).getTime() - t.clock.nowMs();
+    expect(earliest).toBeGreaterThan(29 * 60_000);
+    expect(earliest).toBeLessThanOrEqual(30 * 60_000);
+    await expect(at(-3 * 86_400_000)).rejects.toMatchObject({ code: 'SCHEDULE_IN_PAST', status: 400 });
+    await expect(at(-60_000, 'ru')).rejects.toMatchObject({ code: 'SCHEDULE_IN_PAST', message: 'Нельзя выбрать прошедшее время' });
+    await expect(at(-60_000, 'en')).rejects.toMatchObject({ code: 'SCHEDULE_IN_PAST', message: 'A time in the past cannot be chosen' });
+    // a future time that is closer than the minimum lead time keeps its own code and message
+    await expect(at(60_000)).rejects.toMatchObject({ code: 'SCHEDULE_TOO_SOON', status: 400, message: 'Seçilmiş vaxt çox yaxındır' });
+    await expect(at(29 * 60_000)).rejects.toMatchObject({ code: 'SCHEDULE_TOO_SOON' });
+    expect(await t.prisma.serviceRequest.count()).toBe(0);
+  });
+
+  it('"past" is judged by the business Clock, not the wall clock (TZ-018)', async () => {
+    const wall = Date.now();
+    const scheduledAt = (ms: number) => new Date(wall + ms).toISOString();
+    // Business time is 10 days ahead: a time 9 days from the wall clock has already passed. (Tokens follow the Clock too.)
+    t.clock.set(new Date(wall + 10 * 86_400_000));
+    const ahead = await createCustomer(t);
+    await expect(createRequest(t, ahead, { timing: 'SCHEDULED', scheduledAt: scheduledAt(9 * 86_400_000) })).rejects.toMatchObject({
+      code: 'SCHEDULE_IN_PAST',
+    });
+    // Business time is 10 days back: a wall-clock yesterday is still 9 days away.
+    t.clock.set(new Date(wall - 10 * 86_400_000));
+    const back = await createCustomer(t);
+    await expect(createRequest(t, back, { timing: 'SCHEDULED', scheduledAt: scheduledAt(-86_400_000) })).resolves.toMatchObject({
+      timing: 'SCHEDULED',
+      status: 'SEARCHING',
+    });
+  });
+
   it('saveAddressLabel saves the address to the address book', async () => {
     const c = await createCustomer(t);
     await createRequest(t, c, { saveAddressLabel: 'Bağ evi' });

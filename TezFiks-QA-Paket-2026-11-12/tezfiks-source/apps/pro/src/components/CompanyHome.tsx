@@ -16,6 +16,7 @@ import {
   colors,
   errorMessage,
   radii,
+  serverNow,
   spacing,
   useApi,
   useAuth,
@@ -23,9 +24,17 @@ import {
   useT,
 } from '@tezfiks/mobile';
 import { VerificationCard } from './VerificationCard';
-import { qk } from '../hooks/queries';
+import { qk, usePublicConfig } from '../hooks/queries';
 import { DECLINE_UNDO_MS, useCompanyOffers } from '../hooks/useCompanyOffers';
-import { defaultSelection, isSelectableWorker, kmLabel, reconcileSelection, sortCandidates, toggleWorker } from '../lib/company';
+import {
+  defaultSelection,
+  isSelectableWorker,
+  kmLabel,
+  lastSeenAgo,
+  reconcileSelection,
+  sortCandidates,
+  toggleWorker,
+} from '../lib/company';
 import { setOfferCardVisible } from '../online/alert';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -46,6 +55,7 @@ export function CompanyHome({ companyId }: { companyId: string }) {
   const me = useAuth((s) => s.me);
   const company = useQuery({ queryKey: qk.company(companyId), queryFn: () => client.call(api.company.get, { params: { companyId } }) });
   const approved = company.data?.status === 'APPROVED';
+  const config = usePublicConfig();
   const dashboard = useQuery({
     queryKey: qk.companyDashboard(companyId),
     enabled: approved,
@@ -120,7 +130,10 @@ export function CompanyHome({ companyId }: { companyId: string }) {
                 <View style={styles.stats}>
                   <Stat value={String(dashboard.data.jobsToday)} label={t('company.stats.jobsToday')} testID="company-stat-jobs" />
                   <Stat value={formatMoney(dashboard.data.revenueToday, locale, { compact: true })} label={t('company.stats.revenueToday')} testID="company-stat-revenue" />
-                  <Stat value={formatMoney(Math.abs(dashboard.data.feesToday), locale, { compact: true })} label={t('company.stats.feesToday')} testID="company-stat-fees" />
+                  {/* With a zero platform fee (admin setting) there is nothing to count: no "0 ₼" fees tile. */}
+                  {config.data?.requestFee === 0 && dashboard.data.feesToday === 0 ? null : (
+                    <Stat value={formatMoney(Math.abs(dashboard.data.feesToday), locale, { compact: true })} label={t('company.stats.feesToday')} testID="company-stat-fees" />
+                  )}
                 </View>
               ) : null}
             </Card>
@@ -269,12 +282,15 @@ export function CompanyOfferCard({
             {t('company.slots', { open: offer.slotsOpen, total: offer.slotsRequested })}
           </AppText>
         ) : null}
-        <View style={styles.feeBox}>
-          <Ionicons name="warning-outline" size={18} color={colors.text} />
-          <AppText variant="small" style={styles.feeText} testID={`company-offer-fee-${offer.id}`}>
-            {max > 1 ? t('company.feeNotePerWorker', { fee }) : t('company.feeNote', { fee })}
-          </AppText>
-        </View>
+        {/* A zero platform fee reserves nothing from the company balance: no note. */}
+        {offer.fee > 0 ? (
+          <View style={styles.feeBox}>
+            <Ionicons name="warning-outline" size={18} color={colors.text} />
+            <AppText variant="small" style={styles.feeText} testID={`company-offer-fee-${offer.id}`}>
+              {max > 1 ? t('company.feeNotePerWorker', { fee }) : t('company.feeNote', { fee })}
+            </AppText>
+          </View>
+        ) : null}
       </View>
       <AppText variant="h3" style={styles.section}>
         {max > 1 ? t('company.pickWorkers', { selected: selected.length, max }) : t('company.pickWorker')}
@@ -310,12 +326,16 @@ export function CompanyOfferCard({
 function WorkerRow({ w, selected, onPress }: { w: OfferCandidateWorker; selected: boolean; onPress: () => void }) {
   const { t, locale } = useT();
   const ok = isSelectableWorker(w);
+  // P1 / U-B1: "Elektrik • ★ 4.7 • 1,8 km" (the trade that matches the order, else the worker's first trade).
   const parts = [
+    w.tradeName?.trim() || null,
     w.ratingAvg !== null ? `★ ${w.ratingAvg.toFixed(1)}` : null,
     kmLabel(w.distanceM, locale),
   ].filter(Boolean);
   // UX-P03: an offline worker is labelled "Oflayn" and greyed out.
   const state = w.busy ? t('company.busy') : !w.online ? t('company.members.offline') : !w.hasTrade ? t('company.noTrade') : t('company.free');
+  // "son görünmə 2 saat əvvəl" under an offline worker (server clock, so a wrong phone clock does not skew it).
+  const seen = !w.online ? lastSeenAgo(w.lastSeenAt, serverNow()) : null;
   return (
     <Pressable
       onPress={onPress}
@@ -331,6 +351,11 @@ function WorkerRow({ w, selected, onPress }: { w: OfferCandidateWorker; selected
         <AppText variant="caption" color="textMuted">
           {parts.join(' • ')}
         </AppText>
+        {seen ? (
+          <AppText variant="caption" color="textMuted" testID={`pick-worker-seen-${w.handymanId}`}>
+            {seen.unit === 'justNow' ? t('company.lastSeen.justNow') : t(`company.lastSeen.${seen.unit}`, { count: seen.count })}
+          </AppText>
+        ) : null}
       </View>
       <Badge label={state} tone={ok ? 'success' : 'neutral'} testID={`pick-worker-state-${w.handymanId}`} />
     </Pressable>

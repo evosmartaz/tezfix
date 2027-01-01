@@ -222,7 +222,9 @@ function Bubble({ m, mine, onRetry }: { m: ChatItem; mine: boolean; onRetry: (m:
 
 const styles = StyleSheet.create({
   list: { paddingVertical: spacing.sm, flexGrow: 1 },
-  empty: { marginVertical: spacing.xl, transform: [{ scaleY: -1 }] },
+  // No transform here: the inverted list already turns its empty component back (scale -1 on Android, scaleY -1 on
+  // iOS). An own scaleY -1 replaced that and left the text mirrored on Android (QA TZ-015).
+  empty: { marginVertical: spacing.xl },
   bubbleRow: { flexDirection: 'row', marginVertical: spacing.xs },
   left: { justifyContent: 'flex-start' },
   right: { justifyContent: 'flex-end' },

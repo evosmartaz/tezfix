@@ -239,6 +239,32 @@ describe('verification states (boards U-A2, U-A3, UX-P10)', () => {
     expect(Linking.openURL).toHaveBeenCalledWith('tel:+994 12 555 00 00');
   });
 
+  it('support hours from the server config: "Dəstək 09:00–21:00" under the buttons', async () => {
+    installFakeApi([
+      route('GET', '/config/public', () => ({
+        status: 200,
+        body: { ...PUBLIC_CONFIG, supportPhone: '+994 12 555 00 00', supportHours: { from: '09:00', to: '21:00' } },
+      })),
+      ...signedIn(() => me({ handyman: PENDING_ME })),
+      route('GET', '/kyc/status', () => ({ status: 200, body: kycStatus('PENDING_REVIEW', { submittedAt: '2026-11-12T06:20:00.000Z' }) })),
+    ]);
+    await renderRouter(APP_DIR, { initialUrl: '/verification' });
+    await waitFor(() => expect(screen.getByTestId('verification-support-hours')).toBeTruthy());
+    expect(screen.getByText('Dəstək 09:00–21:00')).toBeTruthy();
+  });
+
+  it('no support hours line while SUPPORT_HOURS is not set', async () => {
+    installFakeApi([
+      route('GET', '/config/public', () => ({ status: 200, body: { ...PUBLIC_CONFIG, supportPhone: '+994 12 555 00 00', supportHours: null } })),
+      ...signedIn(() => me({ handyman: PENDING_ME })),
+      route('GET', '/kyc/status', () => ({ status: 200, body: kycStatus('PENDING_REVIEW', { submittedAt: '2026-11-12T06:20:00.000Z' }) })),
+    ]);
+    await renderRouter(APP_DIR, { initialUrl: '/verification' });
+    await waitFor(() => expect(screen.getByTestId('verification-support')).toBeTruthy());
+    expect(screen.queryByTestId('verification-support-hours')).toBeNull();
+    expect(screen.queryByText(/^Dəstək \d/)).toBeNull();
+  });
+
   it('blocked: says what the block means and offers support; without a support number the buttons are hidden', async () => {
     installFakeApi([
       ...signedIn(() => me({ handyman: { ...PENDING_ME, status: 'BLOCKED' } })),

@@ -38,6 +38,7 @@ import { useAssignmentLive, useKeyRegistry } from '../../../hooks/useAssignmentL
 import { assignmentStatusTone } from '../../../lib/orders';
 import { requestErrorInfo } from '../../../lib/requestErrors';
 import {
+  contactHasNoPhone,
   contactState,
   declineSplit,
   etaLabelMinutes,
@@ -119,6 +120,7 @@ export default function AssignmentTrackingRoute() {
 
   const phase = trackingPhase(a.status);
   const contact = contactState(a);
+  const noPhone = contactHasNoPhone(a);
   // Live ETA from acceptance: the server tracks the handyman before "Yola çıxdım" too (founder decision 2026-10-26).
   const eta = phase === 'accepted' || phase === 'enRoute' ? etaLabelMinutes(a.etaSec) : null;
   const siblings = siblingAssignments(req.data?.assignments ?? [], a.id);
@@ -171,8 +173,10 @@ export default function AssignmentTrackingRoute() {
 
   // UX-C05: the free-cancel countdown is pinned at the top, before anything else (floating over the map while it shows).
   // Board B5: black pill, clock + "Pulsuz ləğv: 4:32 qalıb" and the small "Sonra ləğv etsəniz 15 ₼ tutulur" under it.
+  // With a zero cancel penalty (admin setting) nothing is charged after the window either, so there is no countdown.
+  const cancelPenalty = config.data?.cancelPenalty ?? DEFAULT_SETTINGS.cancelPenalty;
   const freeCancel =
-    a.actions.cancel && freeLeft > 0 ? (
+    a.actions.cancel && freeLeft > 0 && cancelPenalty > 0 ? (
       <View style={[styles.freeBanner, showMap ? styles.freeFloating : null]} testID="tracking-free-cancel">
         <Ionicons name="time-outline" size={22} color={colors.textInverse} />
         <View style={styles.freeText}>
@@ -185,9 +189,7 @@ export default function AssignmentTrackingRoute() {
             onExpire={() => void q.refetch()}
           />
           <AppText variant="caption" color="textInverse" style={styles.freeAfter} testID="tracking-free-after">
-            {t('tracking.freeCancelAfter', {
-              amount: formatMoney(config.data?.cancelPenalty ?? DEFAULT_SETTINGS.cancelPenalty, locale, { compact: true }),
-            })}
+            {t('tracking.freeCancelAfter', { amount: formatMoney(cancelPenalty, locale, { compact: true }) })}
           </AppText>
         </View>
       </View>
@@ -220,10 +222,16 @@ export default function AssignmentTrackingRoute() {
       <View style={styles.contactRow}>
         <Button
           variant="secondary"
-          title={contact.canCall ? t('common:actions.call') : t('tracking.callWhenNear', { min: unlockMin })}
+          title={contact.canCall ? t('common:actions.call') : noPhone ? t('tracking.callNoPhone') : t('tracking.callWhenNear', { min: unlockMin })}
           onPress={call}
           disabled={!contact.canCall}
-          icon={<Ionicons name={contact.canCall ? 'call-outline' : 'lock-closed-outline'} size={16} color={contact.canCall ? colors.primary : colors.textMuted} />}
+          icon={
+            <Ionicons
+              name={contact.canCall || noPhone ? 'call-outline' : 'lock-closed-outline'}
+              size={16}
+              color={contact.canCall ? colors.primary : colors.textMuted}
+            />
+          }
           style={styles.flex}
           testID="tracking-call"
         />
@@ -247,12 +255,18 @@ export default function AssignmentTrackingRoute() {
           {t('tracking.lockedHint')}
         </AppText>
       ) : null}
+      {noPhone && isActiveAssignment(a.status) ? (
+        <AppText variant="caption" color="textMuted" style={styles.line} testID="tracking-no-phone-hint">
+          {t('tracking.noPhoneHint')}
+        </AppText>
+      ) : null}
     </>
   );
   const providerBlock = (
     <>
       {providerCard}
-      {contactBlock}
+      {/* A cancelled job has nobody to call or write to: no dead "Zəng · 5 dəq qalanda" / "Mesaj yaz" (QA TZ-028). */}
+      {phase === 'cancelled' ? null : contactBlock}
     </>
   );
 
@@ -302,11 +316,16 @@ export default function AssignmentTrackingRoute() {
       <ConfirmSheet
         visible={sheet === 'decline'}
         title={t('tracking.declineTitle')}
-        message={t('tracking.declineWarning', {
-          amount: formatMoney(decline.amount, locale),
-          comp: formatMoney(decline.comp, locale),
-          fee: formatMoney(decline.fee, locale),
-        })}
+        // A zero decline penalty (admin setting) charges nothing: a plain confirmation, no amounts and no debt sentence.
+        message={
+          decline.amount > 0
+            ? t('tracking.declineWarning', {
+                amount: formatMoney(decline.amount, locale),
+                comp: formatMoney(decline.comp, locale),
+                fee: formatMoney(decline.fee, locale),
+              })
+            : t('tracking.declineWarningFree')
+        }
         confirmLabel={t('tracking.declineConfirm')}
         cancelLabel={t('tracking.goBack')}
         withReason

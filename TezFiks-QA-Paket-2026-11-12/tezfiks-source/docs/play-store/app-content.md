@@ -46,8 +46,8 @@ Answer: **All or some functionality in my app is restricted** → **Add instruct
    login (2026-12-07), so `OTP_REVIEW_PHONE` is not needed.
 2. One TezFiks account can be a customer and a handyman at the same time, so the **same address works in both apps**:
    - TezFiks: customer profile completed (first and last name, so the reviewer lands on the home screen).
-   - TezFiks Usta: a **solo handyman, already approved** by an admin, with common trades (plumber, electrician) and a
-     balance of **at least 10 AZN**; 50 AZN is better, because each accepted job holds 10 AZN.
+   - TezFiks Usta: a **solo handyman, already approved** by an admin, with common trades (plumber, electrician). No
+     balance is needed: the first release is a free launch with the platform fee at 0 (README checklist, "Payments").
 3. Recommended: before submitting, staff in Baku complete one real order with the review account as the customer and a
    staff handyman (a different account), paid in cash and rated. The reviewer then sees a finished order with the final
    price, chat and rating under Orders.
@@ -83,8 +83,8 @@ Profile > Delete account: please do not confirm.
 5. On "New order": describe the problem, add photos if you like, choose "When?" (Now, Emergency or a scheduled time), the
    number of handymen and who should come, confirm the address → "Call a handyman".
 6. The "Looking for handymen nearby" screen appears. Handymen work only in Baku; at your location no one accepts, and
-   the search ends with "no handyman found", or you cancel with "Cancel order" (free before acceptance and in the first
-   5 minutes after it). Emergency orders hold 5 AZN per handyman on the balance and refund it if no handyman is found.
+   the search ends with "no handyman found", or you cancel with "Cancel order" (free of charge). Free launch: emergency
+   orders have no surcharge and nothing is held on the balance.
 7. Orders tab: the finished sample order shows the final price (labour + materials), payment method, the chat that
    unlocked when the handyman was about 5 minutes away, and the rating.
 8. Balance tab: the customer balance and its history.
@@ -103,10 +103,10 @@ record it once and keep the link ready).
 | Username | `[REVIEW EMAIL]` (same address as for TezFiks) |
 | Password | `[REVIEW CODE]` |
 
-#### Any other information required to access the app · `488 / 500`
+#### Any other information required to access the app · `490 / 500`
 
 ```text
-Login: the e-mail address, then the code (nothing is e-mailed). Approved solo handyman with at least 10 AZN balance (needed to accept a job).
+Login: the e-mail address, then the code (nothing is e-mailed). The account is an approved solo handyman; no balance is needed to accept a job.
 Home: switch OFFLINE to ONLINE, allow location "While using the app" and notifications. The persistent "Siz onlaynsınız" (You are online) notification appears and stays with the screen off; OFFLINE removes it.
 Offers come only from customers near you in Baku, never from your own TezFiks requests.
 Profile > Delete account: please do not confirm.
@@ -121,8 +121,8 @@ Profile > Delete account: please do not confirm.
 4. Press Home or lock the screen: the notification stays and location updates continue (every 15 seconds). Open the app
    and switch to OFFLINE: the notification disappears and location is no longer collected.
 5. Deny location instead: the app explains that location is needed to go online and stays OFFLINE.
-6. Orders tab: jobs and scheduled jobs. Wallet tab: current balance, transactions, earnings, payouts and "Top up balance"
-   (please do not complete a payment).
+6. Orders tab: jobs and scheduled jobs. Wallet tab: current balance, transactions, earnings and payouts (free launch:
+   the balance stays at 0 and there is no top-up button).
 7. Profile: personal data, payout method (card or IBAN), device settings (notifications, location, battery),
    Delete account (please do not confirm).
 
@@ -153,7 +153,7 @@ Fill it once per app with the same answers.
 
 | Question | Answer |
 |---|---|
-| E-mail address for the rating certificate | [ƏLAQƏ E-POÇTU] |
+| E-mail address for the rating certificate | info@evosmart.az |
 | Category | **All Other App Types** (newer versions of the questionnaire name it "Utility, Productivity, Communication, or Other"). Not a game, not social networking (chat exists only between the two sides of an order), not news or education. |
 | Violence (any depiction, realistic or not) | No |
 | Fear or horror content | No |
@@ -165,7 +165,7 @@ Fill it once per app with the same answers.
 | Does the app allow users to interact or exchange content (text, images, voice)? | **Yes**: text chat between the customer and the handyman of an order; photos attached to a request are seen by the handyman |
 | Does the app share the user's current physical location with other users? | **Yes**: the handyman's live position is shown to the customer on the way to the job, and to the company manager for company workers; the order address is shown to the handyman |
 | Does the app share user-provided personal information with third parties (if asked)? | **Yes**: the customer's name, photo, address and, after the contact unlock, phone number (if the customer added one) are shown to the handyman of the order, and the handyman's name and photo to the customer. E-mail addresses are not shown to the other side |
-| Can users buy digital goods in the app? | **No**: payments are for physical services done at the customer's address; the handyman balance pays platform fees for those services |
+| Can users buy digital goods in the app? | **No**: nothing digital is sold. Customers pay the handyman in cash for physical services done at their address; the first release has no in-app payment and no platform fee |
 | Is the app a web browser or search engine / gives unrestricted internet access? | No |
 | Does the app promote age-restricted products or activities? | No |
 
@@ -232,17 +232,19 @@ Answer (both apps): **My app doesn't provide any financial features.**
 
 Reasoning, in case Google asks:
 
-- Customers pay for physical services done at their address, in cash to the handyman or by card through a licensed
-  payment provider's checkout (once enabled).
-- The handyman balance is prepaid credit that can be used only to pay the TezFiks platform fee (flat 10 AZN per accepted
-  job). It cannot be sent to other people or spent elsewhere. It is not a bank account, e-money, a loan or a digital
-  wallet in the financial sense.
-- Payouts send a handyman's earnings to the handyman's own card or IBAN.
+- First release (free launch, decided 2026-12-10): customers pay for physical services done at their address in cash,
+  directly to the handyman. The app takes no payment, no platform fee, no cancel penalty and no emergency surcharge;
+  balances stay at 0 and cannot be topped up. Card checkout, top-ups, tips and payouts are hidden in the apps
+  (`cardPayments: false` in `/config/public`).
+- Later, with a licensed payment provider: card payment through the provider's checkout; the handyman balance becomes
+  prepaid credit that can be used only to pay the TezFiks platform fee (flat 10 AZN per accepted job). It cannot be sent
+  to other people or spent elsewhere. It is not a bank account, e-money, a loan or a digital wallet in the financial
+  sense. Payouts send a handyman's card-paid earnings to the handyman's own card or IBAN.
 - No banking, loans, buy now pay later, money transfer, remittance, crypto, trading, insurance or credit products.
 
-Payments policy note: the platform fee and the top-ups pay for real-world services (marketplace commission), so Google Play
-Billing does not apply. Do not sell digital extras (priority, boosts, subscriptions) through the balance without checking
-the Play Payments policy first.
+Payments policy note: the platform fee and the top-ups (once enabled) pay for real-world services (marketplace
+commission), so Google Play Billing does not apply. Do not sell digital extras (priority, boosts, subscriptions) through
+the balance without checking the Play Payments policy first.
 
 TO CONFIRM: review this answer with the legal adviser when the payment provider and the legal setup for holding customer
 money (README "Status") are decided. If TezFiks itself ends up holding customer funds as a payment or e-money business,
@@ -392,10 +394,10 @@ java -jar bundletool.jar dump manifest --bundle app-release.aab | grep -o 'andro
 
 1. **Review login on production:** set `OTP_REVIEW_EMAIL` / `OTP_REVIEW_CODE`, prepare the customer profile and the
    approved handyman profile on that address, and fill `[REVIEW EMAIL]` / `[REVIEW CODE]` in both App access forms.
-2. **Balance of the review account outside demo mode:** admin top-ups and test card payments work only with
-   `DEMO_MODE=true`. Decide how the review handyman (≥ 10 AZN) and, for emergency orders, the review customer get their
-   balance in production: a real top-up once the payment provider is live, or an audited admin adjustment if you allow
-   one outside the demo.
+2. **Balance of the review account outside demo mode:** resolved by the free launch (2026-12-10). The fee settings are
+   0, so neither the review handyman nor the review customer needs a balance. Before submitting, check in the admin
+   panel that `requestFee`, `emergencyFeePerSlot`, `cancelPenalty`, `penaltyCompensation`, `b2bFeePerWorkerDay` and
+   `lowBalanceThreshold` are all 0 (README checklist, "Payments").
 3. **Full job flow for reviewers:** with one review address the reviewer cannot send an offer to themselves, and arrival
    needs the handyman within 500 m. Two ways out: (a) allow a second, customer-only review address on the server
    (`OTP_REVIEW_EMAIL` takes one), so the reviewer orders in TezFiks with address B at their own location while TezFiks

@@ -527,7 +527,7 @@ export class RequestViews {
         fee,
         slotsOpen: r.slots.filter((x) => x.status === 'OPEN').length,
         slotsRequested: r.slotsRequested,
-        candidateWorkers: o.targetType === 'COMPANY' && o.companyId ? await this.eligibility.candidateWorkers(o.companyId, r) : [],
+        candidateWorkers: o.targetType === 'COMPANY' && o.companyId ? await this.eligibility.candidateWorkers(o.companyId, r, locale) : [],
       });
     }
     return out;

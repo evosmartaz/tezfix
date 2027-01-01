@@ -1,4 +1,4 @@
-import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import { router } from 'expo-router';
 import path from 'node:path';
 import { Linking, Share, StyleSheet, type ViewStyle } from 'react-native';
@@ -427,6 +427,162 @@ describe('active job (board 03 B3) — solo handyman', () => {
     expect(post.body).toEqual({ stars: 5, comment: 'Çox nəzakətli müştəri' });
     await waitFor(() => expect(screen.queryByTestId('job-rate')).toBeNull());
     expect(screen.getByTestId('job-state-done')).toBeTruthy();
+  });
+});
+
+describe('İşi tamamla screen: error and keypad (TZ-009, TZ-010)', () => {
+  /** Whether a rendered element sits inside the scrolling part of its screen (below the fold it needs a scroll). */
+  function scrolls(node: { type: unknown; parent: unknown } | null): boolean {
+    for (let p = node?.parent as { type: unknown; parent: unknown } | null; p; p = p.parent as typeof p) {
+      if (p.type === 'RCTScrollView') return true;
+    }
+    return false;
+  }
+
+  async function openPriceScreen(over: Partial<ProAssignment> = {}) {
+    const world = installPro({ assignments: [soloJob({ status: 'ARRIVED', arrivedAt: new Date().toISOString(), ...over })] });
+    await renderRouter(APP_DIR, { initialUrl: `/job/${JOB}/price` });
+    await waitFor(() => expect(screen.getByTestId('price-keypad')).toBeTruthy());
+    return world;
+  }
+  const press = async (...keys: string[]) => {
+    for (const k of keys) await fireEvent.press(screen.getByTestId(`price-keypad-${k}`));
+  };
+
+  it('TZ-009: "Məbləği daxil edin" disappears as soon as an amount is entered (labour 45 + material 15)', async () => {
+    await openPriceScreen();
+    expect(screen.queryByTestId('price-error')).toBeNull();
+    await fireEvent.press(screen.getByTestId('price-submit'));
+    await waitFor(() => expect(screen.getByTestId('price-error')).toBeTruthy());
+    expect(screen.getByTestId('price-error').props.children).toBe('Məbləği daxil edin');
+
+    await press('4');
+    expect(screen.queryByTestId('price-error')).toBeNull(); // gone with the first digit
+    await press('5');
+    await fireEvent.press(screen.getByTestId('price-materials'));
+    await press('1', '5');
+    expect(screen.getByTestId('price-total').props.children).toMatch(/^60,00\s₼$/);
+    expect(screen.queryByTestId('price-error')).toBeNull();
+    expect(screen.queryByText('Məbləği daxil edin')).toBeNull();
+
+    // and the valid amount goes to the review step
+    await fireEvent.press(screen.getByTestId('price-submit'));
+    await waitFor(() => expect(screen.getByTestId('price-confirm-body').props.children).toMatch(/^Müştəriyə 60,00\s₼ göndərilsin\?/));
+    expect(screen.queryByTestId('price-error')).toBeNull();
+  });
+
+  it('TZ-009: the error follows the amount: it stays for "0", and comes back if the amount is deleted again', async () => {
+    await openPriceScreen();
+    await fireEvent.press(screen.getByTestId('price-submit'));
+    await waitFor(() => expect(screen.getByTestId('price-error')).toBeTruthy());
+    await press('0'); // still no amount
+    expect(screen.getByTestId('price-error').props.children).toBe('Məbləği daxil edin');
+    await press('back', '7');
+    expect(screen.queryByTestId('price-error')).toBeNull();
+    await press('back');
+    expect(screen.getByTestId('price-total').props.children).toMatch(/^0,00\s₼$/);
+    expect(screen.getByTestId('price-error').props.children).toBe('Məbləği daxil edin');
+    // material alone is an amount too
+    await fireEvent.press(screen.getByTestId('price-materials'));
+    await press('3');
+    expect(screen.queryByTestId('price-error')).toBeNull();
+  });
+
+  it('TZ-009: the "too large" error also goes away once the amount is corrected', async () => {
+    await openPriceScreen();
+    await press('1', '0', '0', '0', '0', '1'); // 100 001 AZN, over the 100 000 limit
+    await fireEvent.press(screen.getByTestId('price-submit'));
+    await waitFor(() => expect(screen.getByTestId('price-error')).toBeTruthy());
+    expect(screen.getByTestId('price-error').props.children).toBe('Məbləğ çox böyükdür');
+    expect(screen.queryByTestId('price-confirm-sheet')).toBeNull();
+    await press('back'); // 10 000 AZN
+    expect(screen.queryByTestId('price-error')).toBeNull();
+  });
+
+  it('TZ-009: no error before the first "Qiyməti təsdiqlə", whatever is typed and deleted', async () => {
+    await openPriceScreen();
+    await press('5', 'back', '0');
+    expect(screen.queryByTestId('price-error')).toBeNull();
+  });
+
+  it('TZ-010: every keypad key is pinned above "Qiyməti təsdiqlə və işi bitir", none of them in the scrolling part', async () => {
+    await openPriceScreen();
+    // the amounts and the warning scroll (on a short screen they move under the keypad) …
+    for (const id of ['price-labor', 'price-materials', 'price-total', 'price-warning']) expect(scrolls(screen.getByTestId(id))).toBe(true);
+    // … the keypad and the confirm button do not: they are one pinned block, so no key can hide behind the button
+    const pinned = screen.getByTestId('price-footer');
+    expect(scrolls(pinned)).toBe(false);
+    for (const k of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'back']) {
+      expect(within(pinned).getByTestId(`price-keypad-${k}`)).toBeTruthy();
+      expect(scrolls(screen.getByTestId(`price-keypad-${k}`))).toBe(false);
+    }
+    expect(within(pinned).getByTestId('price-submit')).toBeTruthy();
+    // the keypad comes first, the button below it
+    const tree = JSON.stringify(screen.toJSON());
+    expect(tree.indexOf('"price-keypad-back"')).toBeGreaterThan(-1);
+    expect(tree.indexOf('"price-keypad-back"')).toBeLessThan(tree.indexOf('"price-submit"'));
+  });
+
+  it('TZ-010: the error line is pinned with the keypad, so it is in view without scrolling', async () => {
+    await openPriceScreen();
+    await fireEvent.press(screen.getByTestId('price-submit'));
+    await waitFor(() => expect(screen.getByTestId('price-error')).toBeTruthy());
+    expect(within(screen.getByTestId('price-footer')).getByTestId('price-error')).toBeTruthy();
+    expect(scrolls(screen.getByTestId('price-error'))).toBe(false);
+  });
+
+  it('TZ-010: a viewer who may not enter the price gets no pinned keypad or button', async () => {
+    installPro({ assignments: [soloJob({ status: 'EN_ROUTE', enRouteAt: new Date().toISOString() })] });
+    await renderRouter(APP_DIR, { initialUrl: `/job/${JOB}/price` });
+    await waitFor(() => expect(screen.getByTestId('price-not-allowed')).toBeTruthy());
+    expect(screen.queryByTestId('price-footer')).toBeNull();
+    expect(screen.queryByTestId('price-keypad')).toBeNull();
+    expect(screen.queryByTestId('price-submit')).toBeNull();
+  });
+});
+
+describe('platform fee line of a cancelled job (TZ-022)', () => {
+  const HELD = { amount: 1000, captured: false, refunded: false };
+
+  it('a job the customer cancelled for free says the reserve was returned, never "rezerv edilib"', async () => {
+    // What the server sends after a free cancel: the hold is released, the flags stay captured=false, refunded=false.
+    installPro({ assignments: [soloJob({ status: 'CANCELLED_FREE', cancelledAt: new Date().toISOString(), cancelledBy: 'CUSTOMER', fee: HELD })] });
+    await renderRouter(APP_DIR, { initialUrl: `/job/${JOB}` });
+    await waitFor(() => expect(screen.getByTestId('job-state-cancelled')).toBeTruthy());
+    expect(screen.getByTestId('job-fee').props.children).toMatch(/^Platforma haqqı: 10\s₼ · rezerv qaytarılıb$/);
+    expect(screen.queryByText(/rezerv edilib/)).toBeNull();
+  });
+
+  it('the line follows the job: "rezerv edilib" while accepted, "rezerv qaytarılıb" once the customer cancels', async () => {
+    const world = installPro({ assignments: [soloJob({ fee: HELD })] });
+    await renderRouter(APP_DIR, { initialUrl: `/job/${JOB}` });
+    await waitFor(() => expect(screen.getByTestId('job-fee')).toBeTruthy());
+    expect(screen.getByTestId('job-fee').props.children).toMatch(/^Platforma haqqı: 10\s₼ · rezerv edilib$/);
+
+    world.assignments[JOB] = {
+      ...world.assignments[JOB]!,
+      status: 'CANCELLED_FREE',
+      cancelledAt: new Date().toISOString(),
+      cancelledBy: 'CUSTOMER',
+      actions: assignment({ status: 'CANCELLED_FREE' }).actions,
+    };
+    await act(async () => {
+      emitServerEvent('assignment:updated', { assignmentId: JOB, requestId: UUID(600), status: 'CANCELLED_FREE' });
+    });
+    await waitFor(() => expect(screen.getByTestId('job-state-cancelled')).toBeTruthy());
+    expect(screen.getByTestId('job-fee').props.children).toMatch(/^Platforma haqqı: 10\s₼ · rezerv qaytarılıb$/);
+    expect(screen.queryByText(/rezerv edilib/)).toBeNull();
+  });
+
+  it.each([
+    ['declined on arrival before the fee was captured', 'DECLINED_ON_ARRIVAL', HELD, 'rezerv qaytarılıb'],
+    ['cancelled late by the customer, captured fee refunded', 'CANCELLED_BY_CUSTOMER', { amount: 1000, captured: true, refunded: true }, 'qaytarılıb'],
+    ['cancelled late by the handyman, fee kept', 'CANCELLED_BY_PROVIDER', { amount: 1000, captured: true, refunded: false }, 'tutulub'],
+  ] as const)('a job %s', async (_case, status, fee, state) => {
+    installPro({ assignments: [soloJob({ status, cancelledAt: new Date().toISOString(), fee })] });
+    await renderRouter(APP_DIR, { initialUrl: `/job/${JOB}` });
+    await waitFor(() => expect(screen.getByTestId('job-state-cancelled')).toBeTruthy());
+    expect(screen.getByTestId('job-fee').props.children).toMatch(new RegExp(`^Platforma haqqı: 10\\s₼ · ${state}$`));
   });
 });
 

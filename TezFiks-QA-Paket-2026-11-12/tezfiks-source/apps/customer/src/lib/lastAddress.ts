@@ -3,7 +3,7 @@ import type { KeyValueStorage } from '@tezfiks/mobile';
 import { ADDRESS_TEXT_FIELDS, composeFormatted, coordinatesText, emptyAddressDraft, hasPin, validateAddressDraft, type AddressDraft } from './address';
 
 /**
- * The last address the customer confirmed (typed on "Ünvanı təsdiqləyin", picked on the map or in the address search,
+ * The last address the customer confirmed (on "Ünvanı təsdiqləyin", picked on the map or in the address search,
  * or sent with a request), so the next order does not start over after an app restart (BUG-008 follow-up).
  * One slot per install, tagged with the owner's user id: another account signed in on the same phone never sees it,
  * and every sign-out removes it (see runtime.ts). SecureStore keys may contain only [A-Za-z0-9._-].

@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { api, RequestStatus } from '@tezfiks/shared';
 import { PageHeader } from '@/components/page-header';
+import { exportActions } from '@/features/admin/components/export-actions';
 import { FilterBar } from '@/features/admin/components/filter-bar';
 import { LoadError } from '@/features/admin/components/load-error';
 import { RequestsTable } from '@/features/admin/components/requests-table';
@@ -11,13 +12,22 @@ import { loadAdmin } from '@/features/admin/server';
 export default async function AdminOrdersPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const sp = await searchParams;
   const query = requestsQuery(sp);
-  const { result } = await loadAdmin((client) => client.call(api.admin.requests, { query }));
+  const { ctx, result } = await loadAdmin((client) => client.call(api.admin.requests, { query }));
   const t = await getTranslations('panel.admin.orders');
   const tc = await getTranslations('common');
+  const tx = await getTranslations('panel.admin.export');
 
   return (
     <div>
-      <PageHeader title={t('title')} description={t('description')} />
+      <PageHeader
+        title={t('title')}
+        description={t('description')}
+        actions={exportActions(ctx.admin.role, [
+          { kind: 'requests', filters: query },
+          // The jobs of the same orders: who did the work, the final price and the payment method.
+          { kind: 'assignments', filters: query, label: tx('jobs') },
+        ])}
+      />
       <FilterBar
         path="/admin/orders"
         params={flatParams(sp)}

@@ -86,7 +86,8 @@ vi.mock('@/components/map/panel-map', () => ({
 
 import { DispatchBoard, OfferCard } from '@/features/company/components/dispatch-board';
 import { PriceDialog } from '@/features/company/components/assignment-actions';
-import { TopupForm } from '@/features/company/components/balance-forms';
+import { LedgerMonthFilter, TopupForm } from '@/features/company/components/balance-forms';
+import { RecentOrdersTable, SEARCH_DEBOUNCE_MS } from '@/features/company/components/recent-orders-table';
 import { CompanySettingsForm } from '@/features/company/components/settings-form';
 import { QuoteFormView } from '@/features/company/components/project-forms';
 import { InvitesManager } from '@/features/company/components/workers-manager';
@@ -452,6 +453,80 @@ describe('InvitesManager', () => {
     const revoked = document.querySelector(`[data-invite-id="${PID.tx}"]`) as HTMLElement;
     expect(revoked.textContent).toContain('Ləğv edilib');
     expect(within(revoked).queryByRole('button', { name: /Kopyala/ })).toBeNull();
+  });
+});
+
+describe('RecentOrdersTable: server-side search, filters and sort (W1, UX-W13)', () => {
+  // 2026-10-25 14:00 in Baku.
+  const NOW = Date.parse('2026-10-25T10:00:00.000Z');
+  const loaded = [assignment({ acceptedAt: '2026-10-25T08:00:00.000Z' })];
+  const older = assignment({ id: PID.asg2, requestNumber: 1999, status: 'COMPLETED', acceptedAt: '2026-09-02T08:00:00.000Z' });
+
+  it('the default view (today, newest first) is the loaded jobs: no request', async () => {
+    renderPanel(<RecentOrdersTable companyId={CID} items={loaded} nowMs={NOW} />);
+    expect(document.querySelector(`[data-assignment-id="${PID.asg1}"]`)).toBeTruthy();
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, SEARCH_DEBOUNCE_MS + 50));
+    });
+    expect(actions.listAssignmentsAction).not.toHaveBeenCalled();
+  });
+
+  it('typing searches every job of the company on the server (debounced) and shows its rows', async () => {
+    actions.listAssignmentsAction.mockResolvedValue({ ok: true, data: { items: [older], nextCursor: null } });
+    renderPanel(<RecentOrdersTable companyId={CID} items={loaded} nowMs={NOW} />);
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '#1999' } });
+    // Until the server answers, the loaded jobs are filtered locally (nothing matches here).
+    expect(document.querySelector(`[data-assignment-id="${PID.asg1}"]`)).toBeNull();
+    await waitFor(() => expect(document.querySelector(`[data-assignment-id="${PID.asg2}"]`)).toBeTruthy());
+    expect(actions.listAssignmentsAction).toHaveBeenCalledTimes(1);
+    expect(actions.listAssignmentsAction).toHaveBeenCalledWith(CID, {
+      limit: 50,
+      sort: 'time',
+      order: 'desc',
+      q: '#1999',
+      from: '2026-10-24T20:00:00.000Z',
+    });
+    expect(screen.getByText('#1999')).toBeTruthy();
+  });
+
+  it('period, status and a column sort go to the server too', async () => {
+    actions.listAssignmentsAction.mockResolvedValue({ ok: true, data: { items: [older], nextCursor: null } });
+    renderPanel(<RecentOrdersTable companyId={CID} items={loaded} nowMs={NOW} />);
+    const [period, status] = screen.getAllByRole('combobox') as HTMLSelectElement[];
+    fireEvent.change(period!, { target: { value: 'all' } });
+    fireEvent.change(status!, { target: { value: 'completed' } });
+    await waitFor(() => expect(document.querySelector(`[data-assignment-id="${PID.asg2}"]`)).toBeTruthy());
+    expect(actions.listAssignmentsAction).toHaveBeenLastCalledWith(CID, { limit: 50, sort: 'time', order: 'desc', status: 'completed' });
+    fireEvent.click(screen.getByRole('button', { name: /Haqq/ }));
+    await waitFor(() =>
+      expect(actions.listAssignmentsAction).toHaveBeenLastCalledWith(CID, { limit: 50, sort: 'fee', order: 'desc', status: 'completed' }),
+    );
+  });
+
+  it('a failed server search keeps the loaded jobs and says so', async () => {
+    actions.listAssignmentsAction.mockResolvedValue({ ok: false, code: 'INTERNAL', message: 'Server xətası' });
+    renderPanel(<RecentOrdersTable companyId={CID} items={loaded} nowMs={NOW} />);
+    const [period] = screen.getAllByRole('combobox') as HTMLSelectElement[];
+    fireEvent.change(period!, { target: { value: 'week' } });
+    await waitFor(() => expect(screen.getByText(/Serverdə axtarış alınmadı/)).toBeTruthy());
+    expect(document.querySelector(`[data-assignment-id="${PID.asg1}"]`)).toBeTruthy();
+  });
+});
+
+describe('LedgerMonthFilter (W5)', () => {
+  it('picking a month puts it in the URL; "Bütün aylar" removes it', () => {
+    const options = [
+      { value: '2026-11', label: 'Noyabr 2026' },
+      { value: '2026-10', label: 'Oktyabr 2026' },
+    ];
+    const { rerender } = renderPanel(<LedgerMonthFilter options={options} />);
+    const select = screen.getByTestId('ledger-month') as HTMLSelectElement;
+    expect(select.value).toBe('');
+    fireEvent.change(select, { target: { value: '2026-10' } });
+    expect(router.replace).toHaveBeenLastCalledWith('/company?month=2026-10', { scroll: false });
+    rerender(<LedgerMonthFilter month="2026-10" options={options} />);
+    fireEvent.change(screen.getByTestId('ledger-month'), { target: { value: '' } });
+    expect(router.replace).toHaveBeenLastCalledWith('/company', { scroll: false });
   });
 });
 

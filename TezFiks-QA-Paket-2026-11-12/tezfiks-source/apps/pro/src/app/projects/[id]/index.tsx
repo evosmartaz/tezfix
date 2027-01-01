@@ -95,9 +95,12 @@ function ProjectBody({ p, companyId }: { p: ProviderProjectView; companyId: stri
             {t('projects.deadline', { time: formatDateTime(p.quoteDeadline) })}
           </AppText>
         ) : null}
-        <AppText variant="caption" color="textMuted" style={styles.line} testID="project-fee-rate">
-          {t('projects.feeRate', { amount: formatMoney(p.feePerWorkerDay, locale, { compact: true }) })}
-        </AppText>
+        {/* A zero B2B fee (admin setting) is not stated: no "0 ₼ / usta / gün". */}
+        {p.feePerWorkerDay > 0 ? (
+          <AppText variant="caption" color="textMuted" style={styles.line} testID="project-fee-rate">
+            {t('projects.feeRate', { amount: formatMoney(p.feePerWorkerDay, locale, { compact: true }) })}
+          </AppText>
+        ) : null}
       </Card>
       {phase === 'open' ? <QuoteFormCard p={p} companyId={companyId} /> : null}
       {p.myQuote && phase !== 'open' ? <MyQuote p={p} companyId={companyId} canWithdraw={phase === 'quoted'} /> : null}
@@ -173,11 +176,14 @@ function QuoteFormCard({ p, companyId }: { p: ProviderProjectView; companyId: st
         </View>
       </View>
       <TextField label={t('projects.quote.note')} value={form.note} onChangeText={set('note')} multiline maxLength={1000} error={errors.note} testID="quote-note" />
-      <View style={styles.feeBox} testID="quote-fee">
-        <AppText variant="small" style={styles.feeText}>
-          {t('projects.quote.feePreview', { amount: formatMoney(fee, locale, { compact: true }) })}
-        </AppText>
-      </View>
+      {/* With a zero B2B fee nothing is held for a quote: no preview. */}
+      {p.feePerWorkerDay > 0 ? (
+        <View style={styles.feeBox} testID="quote-fee">
+          <AppText variant="small" style={styles.feeText}>
+            {t('projects.quote.feePreview', { amount: formatMoney(fee, locale, { compact: true }) })}
+          </AppText>
+        </View>
+      ) : null}
       <Button title={t('projects.quote.submit')} onPress={() => void submit()} loading={busy} testID="quote-submit" />
     </Card>
   );
@@ -206,12 +212,15 @@ function MyQuote({ p, companyId, canWithdraw }: { p: ProviderProjectView; compan
           {q.note}
         </AppText>
       ) : null}
-      <AppText variant="small" color="textMuted" style={styles.line} testID="my-quote-fee">
-        {t('projects.feeHeld', {
-          amount: formatMoney(q.feeHeld, locale, { compact: true }),
-          state: q.feeCaptured ? t('projects.feeStateCaptured') : t('projects.feeStateHeld'),
-        })}
-      </AppText>
+      {/* A quote sent under a zero B2B fee holds nothing: no "0 ₼" fee line. */}
+      {q.feeHeld > 0 || p.feePerWorkerDay > 0 ? (
+        <AppText variant="small" color="textMuted" style={styles.line} testID="my-quote-fee">
+          {t('projects.feeHeld', {
+            amount: formatMoney(q.feeHeld, locale, { compact: true }),
+            state: q.feeCaptured ? t('projects.feeStateCaptured') : t('projects.feeStateHeld'),
+          })}
+        </AppText>
+      ) : null}
       {canWithdraw ? (
         <Button
           variant="outline"

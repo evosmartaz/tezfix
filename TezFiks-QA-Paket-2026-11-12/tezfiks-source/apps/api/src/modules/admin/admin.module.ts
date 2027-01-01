@@ -11,14 +11,33 @@ import { AdminRequestsService } from './admin-requests.service';
 import { AdminCustomersService } from './admin-customers.service';
 import { AdminSettingsService } from './admin-settings.service';
 import { AdminAuditService } from './admin-audit.service';
+import { CasesModule } from '../cases/cases.module';
+import { KycModule } from '../kyc/kyc.module';
+import { PaymentsModule } from '../payments/payments.module';
+import { PayoutsModule } from '../payouts/payouts.module';
+import { ProjectsModule } from '../projects/projects.module';
+import { AdminExportsController } from './exports/admin-exports.controller';
+import { AdminExportsService } from './exports/admin-exports.service';
 
 /**
  * Lane B5: /admin endpoints not owned by other lanes (me, dashboard, requests + force-cancel, customers, settings, admins,
- * audit, live map). Categories, providers, money, cases, projects and demo admin endpoints live in their own modules.
+ * audit, live map) and the Excel exports of every admin list (`exports/`). Categories, providers, money, cases, projects and
+ * demo admin endpoints live in their own modules.
  */
 @Module({
-  imports: [AssignmentsModule, CategoriesModule, RealtimeModule, RequestsModule, WalletModule],
-  controllers: [AdminController],
+  imports: [
+    AssignmentsModule,
+    CasesModule,
+    CategoriesModule,
+    KycModule,
+    PaymentsModule,
+    PayoutsModule,
+    ProjectsModule,
+    RealtimeModule,
+    RequestsModule,
+    WalletModule,
+  ],
+  controllers: [AdminController, AdminExportsController],
   providers: [
     AdminUsersService,
     AdminDashboardService,
@@ -26,6 +45,7 @@ import { AdminAuditService } from './admin-audit.service';
     AdminCustomersService,
     AdminSettingsService,
     AdminAuditService,
+    AdminExportsService,
   ],
   exports: [AdminUsersService, AdminRequestsService],
 })

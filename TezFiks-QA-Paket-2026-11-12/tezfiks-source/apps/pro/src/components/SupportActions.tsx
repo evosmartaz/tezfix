@@ -19,14 +19,16 @@ function openLink(url: string): void {
 }
 
 /**
- * "Dəstəyə yaz" (WhatsApp) / "Zəng et" (tel:) for a pending or blocked pro (UX-P10), with the prompt above them.
- * The number comes from GET /config/public `supportPhone`; without it nothing is rendered.
+ * "Dəstəyə yaz" (WhatsApp) / "Zəng et" (tel:) for a pending or blocked pro (UX-P10), with the prompt above them and the
+ * support hours below. The number comes from GET /config/public `supportPhone`; without it nothing is rendered.
  */
 export function SupportActions({ kind, testID = 'support-actions' }: { kind: 'pending' | 'blocked'; testID?: string }) {
   const { t } = useT();
   const config = usePublicConfig();
   const phone = config.data?.supportPhone?.trim() || null;
   const chat = whatsAppUrl(phone);
+  // "Dəstək 09:00–21:00" under the buttons (SUPPORT_HOURS on the server); nothing when it is not set.
+  const hours = config.data?.supportHours ?? null;
   if (!phone || !chat) return null;
   return (
     <View style={styles.box} testID={testID}>
@@ -51,6 +53,11 @@ export function SupportActions({ kind, testID = 'support-actions' }: { kind: 'pe
           testID={`${testID}-call`}
         />
       </View>
+      {hours ? (
+        <AppText variant="caption" color="textMuted" align="center" style={styles.hours} testID={`${testID}-hours`}>
+          {t('verification.support.hours', { from: hours.from, to: hours.to })}
+        </AppText>
+      ) : null}
     </View>
   );
 }
@@ -59,4 +66,5 @@ const styles = StyleSheet.create({
   box: { marginTop: spacing.lg },
   row: { flexDirection: 'row', marginTop: spacing.sm, gap: spacing.sm },
   action: { flex: 1 },
+  hours: { marginTop: spacing.sm },
 });

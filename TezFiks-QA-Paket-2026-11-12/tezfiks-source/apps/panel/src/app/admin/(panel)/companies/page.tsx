@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { api } from '@tezfiks/shared';
 import { PageHeader } from '@/components/page-header';
+import { exportActions } from '@/features/admin/components/export-actions';
 import { FilterBar } from '@/features/admin/components/filter-bar';
 import { AdminLiveRefresh } from '@/features/admin/components/live-refresh';
 import { LoadError } from '@/features/admin/components/load-error';
@@ -16,14 +17,14 @@ export default async function AdminCompaniesPage({ searchParams }: { searchParam
   const sp = await searchParams;
   const query = companiesQuery(sp);
   const params = flatParams(sp);
-  const { result } = await loadAdmin((client) => client.call(api.admin.companies, { query }));
+  const { ctx, result } = await loadAdmin((client) => client.call(api.admin.companies, { query }));
   const t = await getTranslations('panel.admin.companies');
   const activeTab = query.tab ?? 'all';
 
   return (
     <div>
       <AdminLiveRefresh types={['kyc', 'company']} />
-      <PageHeader title={t('title')} />
+      <PageHeader title={t('title')} actions={exportActions(ctx.admin.role, [{ kind: 'companies', filters: query }])} />
       <TabLinks
         className="mb-4"
         tabs={TABS.map((tab) => ({

@@ -121,7 +121,7 @@ The API address is baked in at build time. For each app:
 ```bash
 cd apps/customer                                      # or apps/pro
 export EXPO_PUBLIC_API_URL=https://evosmart.az/tezfix/api
-export EXPO_PUBLIC_MAPBOX_TOKEN=pk....                # map tiles (Mapbox public token; see "Status" below)
+export EXPO_PUBLIC_MAPBOX_TOKEN=pk....                # fallback map tiles (Mapbox public token; see "Status" below)
 export TEZFIKS_RELEASE_STORE_FILE=...                 # + _STORE_PASSWORD, _KEY_ALIAS, _KEY_PASSWORD: docs/android-release-signing.md
 npx expo prebuild --platform android --clean          # always --clean: Gradle does not notice changed EXPO_PUBLIC_* values
 cd android && ./gradlew assembleRelease               # APK: android/app/build/outputs/apk/release/app-release.apk
@@ -173,14 +173,27 @@ Before real users:
   or with only one of `SMTP_USER` / `SMTP_PASS`. Publish SPF and DKIM (and ideally DMARC) DNS records for the domain in
   `MAIL_FROM`, as the mail provider describes, or the codes land in spam. Codes: 6 digits, valid 5 minutes, 60 s resend
   cooldown, 5 per hour per address and 20 per hour per IP, 5 wrong attempts. WhatsApp / Meta is no longer needed.
-- **Maps:** the apps draw the map with MapLibre (no Google Maps SDK or Android key) from Mapbox raster tiles (Static
-  Tiles API, 512 px); `EXPO_PUBLIC_MAPBOX_TOKEN` at build time, and a build without it shows "map unavailable" instead
-  of a map. The panel uses Mapbox tiles when `NEXT_PUBLIC_MAPBOX_TOKEN` is set at image build time (or the Google map
+- **Maps:** the apps draw the map with MapLibre (no Google Maps SDK or Android key) as a vector map: OpenStreetMap
+  data in the OpenMapTiles schema from the public OpenFreeMap instance (no key, no usage limit, no SLA), styled in
+  `packages/mobile/src/map/vectorStyle.ts` with street names in the app language, house numbers and metro stations.
+  `EXPO_PUBLIC_MAP_TILES_URL` / `EXPO_PUBLIC_MAP_GLYPHS_URL` point a build at another OpenMapTiles-schema server (for
+  example a self-hosted one). The Mapbox raster tiles (Static Tiles API, 512 px, labels in English;
+  `EXPO_PUBLIC_MAPBOX_TOKEN` at build time) are the fallback: the map switches to them when its first view is not
+  drawn in 7 s and the tile server does not answer; a build without the token has no fallback. The panel uses Mapbox tiles when `NEXT_PUBLIC_MAPBOX_TOKEN` is set at image build time (or the Google map
   with `NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY`, otherwise OpenStreetMap tiles, fine for development only). Optional `*_MAPBOX_STYLE` picks a Mapbox Studio style. A secret `sk.*` token fails the build. Without a
-  payment method the Mapbox account is usage-limited (tiles stop at the limit). Address search and traffic-aware ETAs
-  still use `GOOGLE_MAPS_SERVER_KEY`.
+  payment method the Mapbox account is usage-limited (tiles stop at the limit). Traffic-aware ETAs still need
+  `GOOGLE_MAPS_SERVER_KEY`. Address search and the street under the map pin use it too; without it, and with
+  `MAPBOX_SEARCH_TOKEN` set, both go through Mapbox Search Box. Mapbox has no street data for Azerbaijan, so the street
+  under the pin is taken from the businesses within 100 m of it (one billed request per lookup, sometimes no street or
+  a wrong one; then the customer confirms the picked point), and a search lists businesses rather than streets.
 - **Payments:** in-app payments are test-mode only (a TezFiks checkout page, no real money). A real payment provider and the
-  legal setup for holding customer money are still to do.
+  legal setup for holding customer money are still to do. Until then the first public release is a **free launch**
+  (decided 2026-12-10): cash only, and in the admin settings `requestFee`, `emergencyFeePerSlot`, `cancelPenalty`,
+  `penaltyCompensation`, `b2bFeePerWorkerDay` and `lowBalanceThreshold` are set to 0, because outside demo mode nobody can
+  fund a balance and a customer in debt cannot order (`apps/api/test/b3/zero-fee.spec.ts`). The apps read
+  `cardPayments` and the fees from `/config/public` and hide card payment, top-ups and fee texts. One text is switched
+  off in the code instead: the TezFiks Usta welcome screen no longer shows the "flat 10 ₼ platform fee per job" promise
+  (`apps/pro/src/app/(auth)/login.tsx`); show it again in the release that turns the fee on.
 - **Push notifications:** `PUSH_PROVIDER=log`; offers still arrive over the socket while the app is open. Real pushes need a
   Firebase project (`PUSH_PROVIDER=fcm` + `FCM_SERVICE_ACCOUNT` on the server; `apps/customer/google-services.json` and
   `apps/pro/google-services.json`, gitignored, which `app.config.ts` picks up at build time).

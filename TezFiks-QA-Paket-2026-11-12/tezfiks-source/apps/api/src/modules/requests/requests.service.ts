@@ -7,6 +7,7 @@ import { Clock } from '../../infra/clock';
 import { RateLimiter } from '../../infra/rate-limiter';
 import { SettingsService } from '../../common/settings/settings.service';
 import { ApiException } from '../../common/http/api-exception';
+import { I18nService } from '../../common/i18n/i18n.service';
 import { num } from '../../common/mapping';
 import { LedgerService } from '../ledger/ledger.service';
 import { WalletEventsService } from '../wallet/wallet-events.service';
@@ -49,6 +50,7 @@ export class RequestsService {
     private readonly dispatch: DispatchService,
     private readonly cancellations: CancellationService,
     private readonly fees: FeesService,
+    private readonly i18n: I18nService,
   ) {}
 
   // ------------------------------------------------------------ classify
@@ -80,6 +82,12 @@ export class RequestsService {
       scheduledAt = new Date(body.scheduledAt!);
       const min = now.getTime() + s.scheduledMinLeadMin * 60_000;
       const max = now.getTime() + s.scheduledMaxLeadDays * 86_400_000;
+      // A time that has already passed is not "too soon": it gets its own code and message (the text lives with the
+      // server strings, so app versions that do not know the code yet still show the right sentence).
+      if (scheduledAt.getTime() < now.getTime()) {
+        const message = this.i18n.t(locale, 'server.requests.errors.scheduleInPast');
+        throw new ApiException('SCHEDULE_IN_PAST', { earliest: new Date(min).toISOString() }, undefined, message);
+      }
       if (scheduledAt.getTime() < min) throw new ApiException('SCHEDULE_TOO_SOON', { earliest: new Date(min).toISOString() });
       if (scheduledAt.getTime() > max) throw new ApiException('SCHEDULE_TOO_FAR', { latest: new Date(max).toISOString() });
     }

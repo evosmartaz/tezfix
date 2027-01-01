@@ -97,13 +97,18 @@ export interface MapTopBarProps {
 export function MapTopBar({ left, right, children, safeTop = true }: MapTopBarProps) {
   const insets = useSafeAreaInsets();
   return (
-    <View pointerEvents="box-none" style={[styles.topBar, { top: (safeTop ? insets.top : 0) + spacing.sm }]}>
-      <View pointerEvents="box-none" style={styles.topRow}>
-        {left ?? <View />}
-        {right ?? <View />}
+    <>
+      {/* The map runs under the status bar: a light band keeps the clock and the system icons readable over place
+          names (QA TZ-024). */}
+      {safeTop && insets.top > 0 ? <View pointerEvents="none" style={[styles.statusScrim, { height: insets.top }]} testID="map-status-scrim" /> : null}
+      <View pointerEvents="box-none" style={[styles.topBar, { top: (safeTop ? insets.top : 0) + spacing.sm }]}>
+        <View pointerEvents="box-none" style={styles.topRow}>
+          {left ?? <View />}
+          {right ?? <View />}
+        </View>
+        {children}
       </View>
-      {children}
-    </View>
+    </>
   );
 }
 
@@ -304,6 +309,7 @@ const styles = StyleSheet.create({
   },
   pillDark: { backgroundColor: colors.dark },
   pillLight: { backgroundColor: colors.surface },
+  statusScrim: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: 'rgba(255,255,255,0.85)' },
   topBar: { position: 'absolute', left: spacing.lg, right: spacing.lg, gap: spacing.sm },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   centerLayer: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },

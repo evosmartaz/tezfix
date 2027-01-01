@@ -9,5 +9,8 @@
   },
   "offer": {
     "areaFallback": "Baku"
+  },
+  "errors": {
+    "scheduleInPast": "A time in the past cannot be chosen"
   }
 }

@@ -23,6 +23,7 @@
     "feature1": "Handymen with verified documents",
     "feature2": "Average wait 1–3 minutes",
     "feature3": "Cash or card — card payments carry the TezFiks Guarantee",
+    "feature3Cash": "Pay in cash — straight to the handyman when the job is done",
     "termsWithLinks": "By continuing you accept the {{terms}} and the {{privacy}}",
     "termsLink": "terms of use",
     "privacyLink": "privacy policy",
@@ -96,6 +97,7 @@
     "change": "Change",
     "quoteOnly": "This service uses a request for quotes (business order)",
     "descriptionPlaceholder": "For example: the kitchen tap is dripping, please also check the siphon",
+    "descriptionPlaceholderAuto": "For example: the car won't start, the battery is flat",
     "when": "When?",
     "scheduleHint": "Times are shown in Baku time",
     "emergencyTitle": "Emergency order",
@@ -107,6 +109,7 @@
     "slotsMore": "More handymen",
     "preference": "Who should come?",
     "priceNote": "The handyman agrees the price on site. Payment: cash to the handyman or card through TezFiks (guaranteed).",
+    "priceNoteCash": "The handyman agrees the price on site. Payment: cash to the handyman when the job is done.",
     "submit": "Call a handyman",
     "errors": {
       "categoryRequired": "Choose a service",
@@ -115,9 +118,10 @@
       "descriptionTooLong": "The description is too long",
       "tooManyPhotos": "Too many photos",
       "addressRequired": "Choose the address on the map",
-      "addressConfirm": "Confirm the address: enter the street and building",
+      "addressConfirm": "Confirm the address: check the point picked on the map",
       "addressTooLong": "An address field is too long",
       "scheduleRequired": "Choose a date and time",
+      "scheduleInPast": "A time in the past cannot be chosen",
       "scheduleTooSoon": "The chosen time is too soon",
       "scheduleTooFar": "The chosen time is too far ahead",
       "slotsRange": "The number of handymen is out of range",
@@ -142,7 +146,7 @@
     "saveToBook": "Save this address",
     "label": "Address name",
     "labelPlaceholder": "For example: Home, Office",
-    "pinHint": "The handyman comes to the pin. The flat and entrance details are shown only to the handyman who accepts the order.",
+    "pinHint": "The handyman comes to the pin.",
     "confirm": "Confirm address",
     "blockShort": "block {{value}}",
     "entranceShort": "entrance {{value}}",
@@ -151,14 +155,8 @@
     "labelRequired": "Give the address a name to save it (for example: Home)",
     "confirmTitle": "Confirm the address",
     "streetNotFound": "No street address found",
-    "streetNotFoundInfo": "No street address was found. The point picked on the map is shown — type the address and confirm it so the handyman arrives at the right place.",
-    "streetLabel": "Street and building",
-    "streetPlaceholder": "E.g. Ataturk ave. 45",
-    "streetRequired": "Enter the street and building",
-    "unitLabel": "Flat / floor",
-    "optional": "optional",
-    "apartmentPlaceholder": "Flat, e.g. 12",
-    "floorPlaceholder": "Floor, e.g. 4",
+    "streetNotFoundInfo": "No street address was found. The handyman will come to the point picked on the map — check it and confirm.",
+    "pinAddress": "Point picked on the map",
     "pinPoint": "Point picked on the map: {{coords}}",
     "searchOpen": "Search for the address",
     "searchPlaceholder": "Street, building or place",
@@ -247,7 +245,8 @@
     "cancelReason": "Reason",
     "penalty": "Penalty charged",
     "penaltyCharged": "{{amount}} was charged to your balance",
-    "cancelNote": "You can cancel for free within {{min}} minutes after a handyman accepts. The order is closed and the handyman will not come."
+    "cancelNote": "You can cancel for free within {{min}} minutes after a handyman accepts. The order is closed and the handyman will not come.",
+    "cancelNoteSearching": "The order was cancelled before a handyman was found. Nothing was charged."
   },
   "slotStatus": {
     "OPEN": "Searching",
@@ -281,6 +280,8 @@
       "cancelled": "This handyman's job has ended"
     },
     "callWhenNear": "Call · when {{min}} min away",
+    "callNoPhone": "No phone number",
+    "noPhoneHint": "The handyman has not added a phone number. Use the chat to reach them.",
     "lockedHint": "Safety rule: calls and messages open when the handyman is about 5 minutes away.",
     "phone": "Phone: {{phone}}",
     "otherHandymen": "Other handymen on this order",
@@ -317,6 +318,7 @@
     "decline": "Decline the handyman",
     "declineTitle": "Decline on arrival",
     "declineWarning": "The handyman is already here. If you decline, {{amount}} is charged: {{comp}} goes to the handyman for the trip, {{fee}} to the platform. If your balance is short, it becomes a debt to settle before your next order.",
+    "declineWarningFree": "The handyman is already here. Are you sure you want to decline?",
     "declineConfirm": "Decline",
     "declined": "Decline recorded",
     "viewRequest": "View order"
@@ -331,6 +333,9 @@
     "cashHint": "You pay the handyman directly when the job is done",
     "card": "Card — through TezFiks",
     "cardHint": "Secure payment · TezFiks Guarantee included",
+    "autoCash": "If you do not answer within {{time}}, the order will be closed as paid in cash.",
+    "autoCashHours": "{{n}} h",
+    "autoCashMinutes": "{{n}} min",
     "guaranteeTitle": "TezFiks Guarantee",
     "guaranteeText": "If something is wrong with a job paid by card, TezFiks sends a handyman again on your request and resolves it under its own control.",
     "testCard": "Test mode: card 4242 4242 4242 4242 succeeds, 4000 0000 0000 0002 is declined",
@@ -366,8 +371,10 @@
     "thanks": "Thank you! The tip goes to the handyman",
     "notAvailable": "Tips are only possible for jobs paid by card",
     "workFee": "Work",
+    "materials": "Materials",
     "tipLine": "Tip",
-    "total": "Total paid"
+    "total": "Total paid",
+    "totalWithTip": "Total with tip"
   },
   "rate": {
     "done": "Job completed!",
@@ -521,7 +528,11 @@
       "descriptionTooShort": "Describe the work briefly (at least 3 characters)",
       "descriptionTooLong": "The description is too long",
       "tooManyPhotos": "Too many photos"
-    }
+    },
+    "footnoteHours_one": "Quotes will arrive within {{count}} hour — you compare and accept.",
+    "footnoteHours_other": "Quotes will arrive within {{count}} hours — you compare and accept.",
+    "footnoteMinutes_one": "Quotes will arrive within {{count}} minute — you compare and accept.",
+    "footnoteMinutes_other": "Quotes will arrive within {{count}} minutes — you compare and accept."
   },
   "invoice": {
     "title": "Invoice {{number}}",

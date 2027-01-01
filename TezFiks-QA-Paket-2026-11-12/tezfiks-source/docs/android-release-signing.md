@@ -65,7 +65,7 @@ The four values come from environment variables or from Gradle properties (`~/.g
 ```bash
 cd apps/customer                                   # then the same for apps/pro
 export EXPO_PUBLIC_API_URL=https://evosmart.az/tezfix/api
-export EXPO_PUBLIC_MAPBOX_TOKEN=pk...              # map tiles (see step 3)
+export EXPO_PUBLIC_MAPBOX_TOKEN=pk...              # fallback map tiles (see step 3)
 export TEZFIKS_RELEASE_STORE_FILE=~/.tezfiks-signing/tezfiks-release.jks TEZFIKS_RELEASE_KEY_ALIAS=tezfiks-release
 read -rs TEZFIKS_RELEASE_STORE_PASSWORD && export TEZFIKS_RELEASE_STORE_PASSWORD TEZFIKS_RELEASE_KEY_PASSWORD=$TEZFIKS_RELEASE_STORE_PASSWORD
 npx expo prebuild --platform android --clean
@@ -90,7 +90,7 @@ but keep the backups anyway. The **first upload fixes the upload key**, so never
 ```bash
 export TEZFIKS_RELEASE_STORE_FILE=~/.tezfiks-signing/tezfiks-release.jks TEZFIKS_RELEASE_KEY_ALIAS=tezfiks-release
 read -rs TEZFIKS_RELEASE_STORE_PASSWORD && export TEZFIKS_RELEASE_STORE_PASSWORD TEZFIKS_RELEASE_KEY_PASSWORD=$TEZFIKS_RELEASE_STORE_PASSWORD
-export EXPO_PUBLIC_MAPBOX_TOKEN=pk...                      # map tiles
+export EXPO_PUBLIC_MAPBOX_TOKEN=pk...                      # fallback map tiles
 export TEZFIKS_RELEASE_SHA256=AB:CD:...                    # optional: fail on any other signer
 # Firebase (push): apps/customer/google-services.json and apps/pro/google-services.json (gitignored)
 scripts/android-release-bundle.sh customer --apk           # dist/play/az.tezfiks.app-1.0.0-4.aab (+ .apk, + .txt report)
@@ -105,9 +105,10 @@ Raise `versionCode` in both `app.config.ts` files before every new upload.
 
 ## 3. Maps
 
-Since 0.1.2 the apps draw the map with MapLibre and Mapbox tiles (`EXPO_PUBLIC_MAPBOX_TOKEN`), so the APKs need no
-Google Maps Android key and no SHA-1 registration (BUG-003: with a placeholder key the Google Maps SDK showed a black
-map). The server key `GOOGLE_MAPS_SERVER_KEY` (address search, street names, ETAs) is still separate and still needed.
+Since 0.1.2 the apps draw the map with MapLibre, so the APKs need no Google Maps Android key and no SHA-1
+registration (BUG-003: with a placeholder key the Google Maps SDK showed a black map). Since 2026-12-25 the map is a
+vector map (OpenStreetMap data from OpenFreeMap, no key); the Mapbox tiles (`EXPO_PUBLIC_MAPBOX_TOKEN`) are its
+fallback, so the token stays in the build. The server key `GOOGLE_MAPS_SERVER_KEY` (address search, street names, ETAs) is still separate and still needed.
 
 The steps below applied to builds up to 0.1.1 only. In the Google Cloud project that owns the key used as `GOOGLE_MAPS_ANDROID_KEY` (the 0.1.0 APKs carried `AIzaSyC7…vrjEg`):
 

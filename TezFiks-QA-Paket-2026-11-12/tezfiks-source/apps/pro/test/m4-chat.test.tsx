@@ -1,8 +1,8 @@
-import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import path from 'node:path';
 import type { ChatMessage } from '@tezfiks/shared';
 import { emitServerEvent, resetApp, UUID } from './pro-helpers';
-import { assignment } from './fixtures';
+import { assignment, companyView } from './fixtures';
 import { apiError, installPro, ok, on } from './m4-helpers';
 import { mergeMessages } from '../src/lib/chat';
 import { notificationHref } from '../src/lib/notifications';
@@ -83,6 +83,81 @@ describe('chat with the customer', () => {
     await waitFor(() => expect(screen.getByTestId('chat-locked')).toBeTruthy());
     expect(screen.getByText('Söhbət müştəriyə təxminən 5 dəqiqə qalmış açılacaq')).toBeTruthy();
     expect(screen.queryByTestId('chat-input')).toBeNull();
+  });
+
+  describe('header (TZ-030): whom the handyman writes to', () => {
+    const chatRoutes = (items: ChatMessage[] = [msg(1)]) => [
+      on('GET', `/assignments/${JOB}/messages`, () => ok({ items, nextCursor: null })),
+      on('POST', `/assignments/${JOB}/messages/read`, () => ok({ ok: true })),
+      on('POST', `/assignments/${JOB}/messages`, (c) =>
+        ok(msg(2, { senderSide: 'PROVIDER', senderUserId: UUID(2), senderName: 'Elvin M.', body: (c.body as { body: string }).body })),
+      ),
+    ];
+    /** The one heading of the screen (the Header title). */
+    const title = () => screen.getByRole('header').props.children;
+
+    it("shows the customer's name as the title and \"Mesajlar\" under it", async () => {
+      const job = assignment({ id: JOB, status: 'EN_ROUTE', contactUnlocked: true, chatEnabled: true });
+      // the API sends the initial with its period ("T."): the title still reads "Nizami T."
+      installPro({ assignments: [{ ...job, customer: { ...job.customer, lastInitial: 'T.' } }], routes: chatRoutes() });
+      await renderRouter(APP_DIR, { initialUrl: `/job/${JOB}/chat` });
+      await waitFor(() => expect(title()).toBe('Nizami T.'));
+      expect(screen.getByText('Mesajlar')).toBeTruthy(); // the screen name stays, as the subtitle
+      expect(screen.getByText('Salam 1')).toBeTruthy();
+      expect(screen.getByTestId('chat-input')).toBeTruthy();
+    });
+
+    it('opened from the job screen it names the customer at once (the job is already loaded)', async () => {
+      installPro({ assignments: [assignment({ id: JOB, status: 'EN_ROUTE', contactUnlocked: true, chatEnabled: true })], routes: chatRoutes([]) });
+      const r = await renderRouter(APP_DIR, { initialUrl: `/job/${JOB}` });
+      await waitFor(() => expect(screen.getByTestId('job-chat')).toBeTruthy());
+      await fireEvent.press(screen.getByTestId('job-chat'));
+      await waitFor(() => expect(r.getPathname()).toBe(`/job/${JOB}/chat`));
+      await waitFor(() => expect(screen.getByTestId('chat-screen')).toBeTruthy());
+      expect(within(screen.getByTestId('chat-screen')).getByRole('header').props.children).toBe('Nizami T.');
+    });
+
+    it('while the name cannot be loaded the title stays "Mesajlar" and the chat keeps working', async () => {
+      const world = installPro({
+        assignments: [],
+        routes: [on('GET', `/pro/assignments/${JOB}`, () => apiError(503, 'INTERNAL')), ...chatRoutes()],
+      });
+      await renderRouter(APP_DIR, { initialUrl: `/job/${JOB}/chat` });
+      await waitFor(() => expect(screen.getByText('Salam 1')).toBeTruthy());
+      expect(title()).toBe('Mesajlar');
+      expect(screen.getAllByText('Mesajlar')).toHaveLength(1); // not repeated as a subtitle
+      expect(screen.queryByTestId('chat-locked')).toBeNull();
+
+      await fireEvent.changeText(screen.getByTestId('chat-input'), 'Salam, yoldayam');
+      await fireEvent.press(screen.getByTestId('chat-send'));
+      await waitFor(() => expect(screen.getByText('Salam, yoldayam')).toBeTruthy());
+      expect(world.calls.find((c) => c.method === 'POST' && c.path === `/assignments/${JOB}/messages`)!.body).toEqual({ body: 'Salam, yoldayam' });
+      expect(title()).toBe('Mesajlar');
+    });
+
+    it("a manager's chat names the customer too, read through the company endpoint", async () => {
+      const CID = UUID(9);
+      const job = assignment({
+        id: JOB,
+        providerType: 'COMPANY',
+        status: 'EN_ROUTE',
+        contactUnlocked: true,
+        chatEnabled: true,
+        company: { id: CID, name: 'FixPro MMC' },
+        customer: { ...assignment().customer, firstName: 'Aysel', lastInitial: 'Q' },
+      });
+      const world = installPro({
+        me: { handyman: null, companies: [{ companyId: CID, companyName: 'FixPro MMC', role: 'MANAGER', companyStatus: 'APPROVED' }] },
+        profile: null,
+        managedCompanies: [{ id: CID, name: 'FixPro MMC', status: 'APPROVED', role: 'MANAGER' }],
+        routes: [on('GET', `/company/${CID}`, () => ok(companyView())), on('GET', `/company/${CID}/assignments/${JOB}`, () => ok(job)), ...chatRoutes([])],
+      });
+      await renderRouter(APP_DIR, { initialUrl: `/job/${JOB}/chat?companyId=${CID}` });
+      await waitFor(() => expect(title()).toBe('Aysel Q.'));
+      expect(screen.getByText('Mesajlar')).toBeTruthy();
+      // a manager is not the assigned worker: the personal endpoint would answer NOT_FOUND
+      expect(world.calls.some((c) => c.method === 'GET' && c.path.startsWith(`/pro/assignments/${JOB}`))).toBe(false);
+    });
   });
 
   it('a proposed price paid by card shows the pending payment state', async () => {
