@@ -93,7 +93,8 @@ The build runs in waves of parallel lanes (implement, then adversarial review, t
   Suites at 7edfbd8: API 692/692, panel 423, customer 383, pro 222, mobile 201, shared 34, i18n 5; all typechecks clean.
 - Live: API https://evosmart.az/tezfix/api, panels https://tezfiks.evosmart.az (own vhost + Let's Encrypt), APKs at `/download/`.
   Server: Docker Compose project `tezfiks` in `/opt/tezfiks` (deploy: `git archive HEAD | ssh ... tar -x`, then `up -d --build`; README "Deployment").
-  It runs with DEMO_MODE=true; the launch checklist (leave demo mode, SMTP mail sender for login codes, Maps billing, payments, push) is in README "Status".
+  Since 2026-12-27 it runs with DEMO_MODE=false as the free launch: cash only, the six fees saved as 0 in the platform settings, demo login
+  bypass and test payments off (login codes by SMTP). Still open from README "Status": push (Firebase), Maps billing, a payment provider.
 - Maestro tours: `e2e/maestro/*.yaml`, five screen sizes via `e2e/run-screen-sizes.sh` (Maestro 2.11 in `~/tools/maestro-2.11.0`).
 - Device-only bugs already fixed: R8 stripping WorkManager in release APKs (aaf43cd); photo uploads through expo/fetch (4d54e96).
 - Gradle does not see changes in `packages/*` or `EXPO_PUBLIC_*`: rebuild the JS with
